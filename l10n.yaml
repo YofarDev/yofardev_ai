@@ -14,6 +14,12 @@ output-localization-file: app_localizations.dart
 # Using lib/core/l10n/generated allows importing with a package URI
 output-dir: lib/core/l10n/generated
 
+# Listed first in AppLocalizations.supportedLocales, so a device in a language
+# the app does not have gets the template language. Without it gen-l10n sorts
+# by code and that device gets the first one, e.g. Arabic once `ar` is added.
+preferred-supported-locales:
+  - en
+
 # Nullable getter - determines if AppLocalizations.of(context) can return null
 # Set to false for null safety (recommended)
 nullable-getter: false

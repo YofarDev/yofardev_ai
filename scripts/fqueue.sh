@@ -27,9 +27,11 @@
 #
 # A slot records its holder pid and the pid of the command it runs. It is
 # reclaimed only when BOTH are gone, so a hard-killed script whose `flutter
-# test` is still running keeps its slot until that run ends. A process that
-# already holds a slot (FQUEUE_HELD=1 in its environment) does not queue
-# again, so nesting never deadlocks. Bash 3.2 compatible (macOS stock bash).
+# test` is still running keeps its slot until that run ends. A pid that the
+# system has given to a later process counts as gone. A process whose parent
+# holds a slot (FQUEUE_HELD=1 in its environment) does not queue again, so
+# nesting never deadlocks; it records itself in the parent's slot
+# (FQUEUE_HELD_SLOT) while it runs. Bash 3.2 compatible (macOS stock bash).
 # =============================================================================
 
 FQUEUE_SLOT_DIR=""
@@ -38,8 +40,8 @@ FQUEUE_SLOT_DIR=""
 fqueue_release() {
   if [ -n "$FQUEUE_SLOT_DIR" ]; then
     local child
-    child="$(sed -n '1p' "$FQUEUE_SLOT_DIR/child" 2>/dev/null || true)"
-    if [ -n "$child" ] && kill -0 "$child" 2>/dev/null; then
+    child="$(_fqueue_first_line "$FQUEUE_SLOT_DIR/child")"
+    if _fqueue_running "$FQUEUE_SLOT_DIR/child"; then
       kill -TERM "$child" 2>/dev/null || true
     fi
     rm -rf "$FQUEUE_SLOT_DIR"
@@ -57,12 +59,44 @@ _fqueue_alive() {
   [ -n "$1" ] && kill -0 "$1" 2>/dev/null
 }
 
+# Seconds since a file was written; empty when unknown.
+_fqueue_file_age() {
+  local written
+  written="$(stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || true)"
+  case "$written" in ''|*[!0-9]*) return 0 ;; esac
+  echo $(($(date +%s) - written))
+}
+
+# Seconds since a process started, from ps's [[days-]hours:]minutes:seconds.
+_fqueue_process_age() {
+  (env LC_ALL=C ps -o etime= -p "$1" 2>/dev/null || true) | awk '
+    /[0-9]:[0-9]/ {
+      gsub(/[ \t]/, ""); gsub(/-/, ":"); n = split($0, t, ":")
+      print t[n] + 60 * t[n - 1] + (n > 2 ? 3600 * t[n - 2] : 0) + (n > 3 ? 86400 * t[n - 3] : 0)
+    }'
+}
+
+# Status 0 while the process named in pid file "$1" runs. A process that
+# started well after the file was written only has the same number: the real one
+# is gone.
+_fqueue_running() {
+  local pid file_age process_age
+  pid="$(_fqueue_first_line "$1")"
+  _fqueue_alive "$pid" || return 1
+  file_age="$(_fqueue_file_age "$1")"
+  process_age="$(_fqueue_process_age "$pid")"
+  if [ -z "$file_age" ] || [ -z "$process_age" ]; then
+    return 0
+  fi
+  [ $((process_age + 60)) -ge "$file_age" ]
+}
+
 # Removes a slot whose holder and command are both gone (status 0 when it
 # did). A slot with no owner file yet is either being created right now or
 # was abandoned between mkdir and the write; only the latter (older than a
 # minute) goes.
 _fqueue_reclaim_if_stale() {
-  local slot="$1" pid child
+  local slot="$1" pid
   pid="$(_fqueue_first_line "$slot/owner")"
   if [ -z "$pid" ]; then
     if [ -n "$(find "$slot" -maxdepth 0 -mmin +1 2>/dev/null || true)" ]; then
@@ -71,8 +105,7 @@ _fqueue_reclaim_if_stale() {
     fi
     return 1
   fi
-  child="$(_fqueue_first_line "$slot/child")"
-  if _fqueue_alive "$pid" || _fqueue_alive "$child"; then
+  if _fqueue_running "$slot/owner" || _fqueue_running "$slot/child"; then
     return 1
   fi
   # Re-check right before removing: never remove a slot re-taken meanwhile.
@@ -111,7 +144,7 @@ fqueue_acquire() {
       if mkdir "$slot" 2>/dev/null; then
         printf '%s\n%s\n%s\n' "$$" "$PWD" "$label" > "$slot/owner"
         FQUEUE_SLOT_DIR="$slot"
-        export FQUEUE_HELD=1
+        export FQUEUE_HELD=1 FQUEUE_HELD_SLOT="$slot" FQUEUE_HELD_PID="$$"
         trap 'fqueue_release' EXIT
         trap 'fqueue_release; exit 130' INT
         trap 'fqueue_release; exit 143' TERM
@@ -130,7 +163,7 @@ fqueue_acquire() {
     fi
     if [ "$announced" = false ]; then
       holder="$( (sed -n '2p;3p' "$dir/$lane-slot-0/owner" 2>/dev/null || true) | tr '\n' ' ')"
-      echo "[queue] another $lane Flutter run is in progress${holder:+ ($holder)}; waiting for a free slot..."
+      echo "[queue] another $lane Flutter run is in progress${holder:+ ($holder)}; waiting for a free slot. This is normal: do not kill or retry this command."
       announced=true
     elif [ $((waited % 60)) -eq 0 ]; then
       echo "[queue] still waiting (${waited}s)..."
@@ -142,19 +175,29 @@ fqueue_acquire() {
 
 # Runs "$@" at reduced CPU priority. Inside a held slot the command runs as a
 # recorded child (so the slot outlives a killed holder while it still runs)
-# and is stopped when the holder is interrupted.
+# and is stopped when the holder is interrupted. In a script started by the
+# holder (fverify.sh runs ftest.sh), the script itself is recorded.
 fqueue_nice() {
   local level="${FORGE_NICE:-10}"
   local -a runner=()
   if [ "$level" != "0" ] && command -v nice >/dev/null 2>&1; then
     runner=(nice -n "$level")
   fi
+  local status=0
   if [ -z "$FQUEUE_SLOT_DIR" ]; then
-    "${runner[@]+"${runner[@]}"}" "$@"
-    return $?
+    local held="${FQUEUE_HELD_SLOT:-}" recorded=false
+    if [ -n "$held" ] && [ "$(_fqueue_first_line "$held/owner")" = "${FQUEUE_HELD_PID:-}" ] \
+      && ! _fqueue_running "$held/child"; then
+      { printf '%s\n' "$$" > "$held/child"; } 2>/dev/null && recorded=true
+    fi
+    "${runner[@]+"${runner[@]}"}" "$@" || status=$?
+    if [ "$recorded" = true ] && [ "$(_fqueue_first_line "$held/child")" = "$$" ]; then
+      rm -f "$held/child"
+    fi
+    return "$status"
   fi
   "${runner[@]+"${runner[@]}"}" "$@" < /dev/null &
-  local child=$! status=0
+  local child=$!
   printf '%s\n' "$child" > "$FQUEUE_SLOT_DIR/child"
   wait "$child" || status=$?
   rm -f "$FQUEUE_SLOT_DIR/child"

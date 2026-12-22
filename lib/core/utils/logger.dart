@@ -41,6 +41,12 @@ class AppLogger {
   /// this to `false` there to log plain text.
   static bool useColors = true;
 
+  /// Release builds log an error's type only, without its message or stack
+  /// trace: exceptions from data providers can carry user content, and device
+  /// logs are readable by more than the developer. A crash reporter added
+  /// later should receive the raw error through its own SDK, not this log.
+  static bool redactErrors = kReleaseMode;
+
   static final RegExp _ansiEscape = RegExp('\x1B\\[[0-9;]*m');
 
   static void _print(String line) =>
@@ -181,6 +187,15 @@ class AppLogger {
 
     _print(buffer.toString());
 
+    if (redactErrors) {
+      if (error != null) {
+        _print(
+          '$_italic$_dim${_callerColor(level)}  └─ Error: ${error.runtimeType}$_reset',
+        );
+      }
+      return; // no stack trace either
+    }
+
     if (error != null) {
       _print('$_italic$_dim${_callerColor(level)}  ┌─ Error$_reset');
       _print('$_italic${_messageColor(level)}  └─ $error$_reset');
@@ -199,9 +214,10 @@ class AppLogger {
   static String? _resolveCallerInfo() {
     final List<String> lines = StackTrace.current.toString().split('\n');
     for (final String line in lines) {
-      if (line.contains('logger.dart')) continue;
+      if (line.contains('/core/utils/logger.dart')) continue;
       if (line.contains('#')) {
-        final Match? match = RegExp(r'\(([^:]+):(\d+):\d+\)').firstMatch(line);
+        // The file is a URI (`package:app/x.dart`): it holds a colon itself.
+        final Match? match = RegExp(r'\(([^()]+):(\d+):\d+\)').firstMatch(line);
         if (match != null) {
           final String fileName = (match.group(1) ?? 'unknown').split('/').last;
           final String lineNumber = match.group(2) ?? '?';

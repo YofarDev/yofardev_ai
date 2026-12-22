@@ -25,11 +25,12 @@
 
 ```bash
 flutter pub get                                            # install dependencies
-dart run build_runner build --delete-conflicting-outputs   # regen freezed/json code (after model changes)
-flutter gen-l10n                                           # regen localizations (after .arb edits)
+./scripts/fcodegen.sh --models                             # regen freezed/json code (after model changes)
+./scripts/fcodegen.sh --l10n                               # regen localizations (after .arb edits)
 ./scripts/ftest.sh                                         # all tests (includes architecture_test.dart)
 ./scripts/ftest.sh test/features/chat                      # focused: one directory
-flutter test --update-goldens test/features/avatar         # regenerate golden images (intentionally only)
+./scripts/ftest.sh --changed                               # only the tests the git diff can affect
+./scripts/ftest.sh --update-goldens test/features/avatar   # regenerate golden images (intentionally only)
 
 # Before finishing ANY change (quality gate):
 ./scripts/fverify.sh    # non-mutating gate (format check + analyze + test)
@@ -42,24 +43,41 @@ compiles full runs into parallel shards instead of per-file isolates, and a
 file that only passes alone can keep its own isolate with a `// ftest:isolate`
 line. `./scripts/fverify.sh` without `--fix` never rewrites source — resolve
 deps/codegen yourself first. `--fix` refuses `dart fix` when it would touch
-more than 25 files (an SDK migration — decide on it separately).
+more than 25 files (an SDK migration — decide on it separately). Both end with one
+verdict line (`FTEST ok …`, `FVERIFY failed steps=… log=<path>`): after a failure read
+that log, do not run the tests again to see more. A pre-commit hook (`scripts/fguard.sh`)
+refuses app code that has not passed `fverify.sh`.
 
 ---
 
 ## Helper Scripts (`scripts/`, details in `scripts/README.md`)
 
-| Script | Purpose |
-|--------|---------|
-| `./scripts/fverify.sh` | Quality gate — run before finishing any change (tests through `ftest.sh`) |
-| `./scripts/ftest.sh [paths]` | Run tests (queued machine-wide, sharded full runs); use instead of bare `flutter test` |
-| `./scripts/fmap.sh` | Read-only project map: one line per feature (routes, wiring, layers, barrel dependencies) |
-| `./scripts/fgen.sh "name" [--with-service] [--with-dto]` | Scaffold a new Clean Architecture feature (module, barrel, tests, translations) and wire it at the `// fgen:` markers; refuses existing feature directories |
-| `./scripts/fstr.sh "key" "FR" "EN" [key "FR" "EN"]...` | Add l10n keys to both ARB files (several triples in one call), then regenerate once |
-| `./scripts/fl10n.sh` | Find hardcoded user-facing strings missing `AppLocalizations` |
-| `./scripts/fimp.sh [--apply]` | Preview (default) or apply broken-import repairs |
-| `./scripts/fanal.sh` / `fdead.sh` / `fcheck.sh` | Advisory audits: analysis report / unreferenced files / dependency inventory — findings need manual review |
+Run a tool when its question comes up, not as a routine check. `./scripts/fverify.sh --fix`
+is the gate: run it once when the change is done, and again only after fixing what it reported.
 
-Scripts `fgen`, `fstr`, `fl10n`, `fimp` require [uv](https://docs.astral.sh/uv/) on PATH.
+| Command | When to use it | Effects |
+| --- | --- | --- |
+| `./scripts/fmap.sh [feature [--api]]` | Start of a session, before exploring files; with a feature: its routes, consumers, tests and a test command; `--api`: the feature's public contracts (what its barrel exports) instead of reading its files. | Read-only: one line per feature (one block with a feature; needs `uv`). |
+| `./scripts/ftest.sh [paths] [--changed[=REF]] [--slowest[=N]]` | Running tests, with paths or `--changed[=REF]` (tests affected by the git diff, against HEAD or merge-base(REF, HEAD); full suite when in doubt) while iterating; never a bare `flutter test`. | Waits in a machine-wide queue. Ends with up to 3 failing tests and why, then `FTEST ok` or `FTEST failed … log=<path>`: read that log, do not run the tests again to see more. Full runs share isolates: tests must not leak global state. |
+| `./scripts/fverify.sh --fix` | Before finishing any app change. | Applies `dart fix` + `dart format`, then checks format, ARB, analysis and tests. Ends like `ftest.sh`, with `FVERIFY ok` or `FVERIFY failed steps=… log=<path>`. Without `--fix`: no rewrites. A pre-commit hook refuses app code that has not passed it. |
+| `./scripts/fgen.sh feature_name [--with-service] [--with-dto] \| [--screen-only]` | Add a new feature; `--screen-only` for a standalone page with no data (help, legal, about). | Writes the scaffold, tests and translations, and wires DI and router (router only with `--screen-only`: module routes, screen, flow test). |
+| `./scripts/fgen.sh --batch features.yaml` | Add several features at once (YAML `features:` list with `name`, `screen_only`, `service`, `dto`): wiring, `gen-l10n` and `build_runner` run once. Only the features the task implements. | Same writes as one `fgen` per feature, then one `FGEN ok features=N files=M` line. Nothing is rolled back after publication: on failure run `./scripts/fgen.sh --check`. Needs `uv`; usage errors exit 64. |
+| `./scripts/fgen.sh [feature_name] --check` | After a refactor that touches wiring (DI, router, route constants, DI smoke test), or to see what a feature lacks; no name: every feature. | Read-only, resolved by the analyzer (`fdart.dart`). Lines `✓` ok, `✗` proven problem, `!` warning, `–` not applicable, `i` cannot decide. Exit 0, 1 on any `✗`, 2 unknown feature, 64 usage. |
+| `./scripts/fstr.sh key "French" "English" [key "French" "English"]...` | Add localization keys (several triples per call). | Updates both ARB files, regenerates localization, lists the languages that still lack a key. |
+| `./scripts/fstr.sh [--update] --from file.json` | Same for any language: new keys, the languages a key still lacks, or (`--update`) changed texts. File (`-` = stdin): `{"key": {"en": "…", "de": "…"}}`. Instead of editing ARB files by hand. | Refuses, before writing, what `farb.sh check` would refuse. |
+| `./scripts/fstr.sh --update key "French" "English" [...]` | Change the text of existing keys. | Rewrites both ARB values in place (position and `@key` metadata kept), regenerates localization. |
+| `./scripts/fstr.sh --rename old new [--apply]` | Rename a key everywhere (every ARB file and the Dart code). | Preview by default: the exact edit list, written nowhere; references are resolved by the analyzer, dynamic uses are listed under "To check by hand". `--apply` writes, runs `gen-l10n` and `dart analyze`, and restores on failure. |
+| `./scripts/fl10n.sh [paths] [--changed[=REF]]` | Find hardcoded user-facing strings; with paths or `--changed` only in those files or the lines changed against HEAD (or merge-base(REF, HEAD)). | Read-only. |
+| `./scripts/farb.sh check [arb-dir] [--lang xx]` | After changing translations. | Read-only, blocking. |
+| `./scripts/farb.sh diff [arb-dir] [--base REF] [--lang xx] [--json]` | After the source text of keys changed: which translations to look at again (potentially outdated, missing, kept after a deletion). Pair with `check --lang xx`. | Read-only, advisory; against merge-base(REF, HEAD), uncommitted changes included. Exit 0 whatever it finds, 2 on usage or an unresolved base. |
+| `./scripts/fimp.sh`, then `--apply` | Repair broken imports. | Preview writes nothing: review it first. Apply keeps its edits even if it then fails. |
+| `./scripts/fdead.sh` | Find potentially unreferenced files. | Read-only; resolved imports, from production roots and from tests: dead files, and a test-only section (reachable only from tests). Needs `uv`; cannot prove deletion is safe. |
+| `./scripts/fcheck.sh [package_name]` | Review dependencies or one package's imports. | Read-only; check indirect usage before removing a package. |
+| `./scripts/fcodegen.sh [--deps] [--l10n] [--models] [--verbose]` | Regenerate code: `pub get`, `gen-l10n`, `build_runner` (no flag: all three, in that order). | Writes generated files. One `FCODEGEN ok ...` line on success; on failure a short block ending in `Log:`. Exit 0, 1 failure, 2 usage. |
+| `./scripts/fclean.sh [app_path...]`, then `--apply` | Disk space is low, or when leaving an app for a while; `--except build` keeps build caches of an app in use. | Dry run lists sizes. Apply removes git-ignored build caches (with the app's Xcode DerivedData), old store renders, `node_modules`/`.venv`, clean idle agent worktrees and merged agent branches (unmerged ones kept), then runs `flutter pub get`. `--xcode-orphans` adds machine-wide DerivedData of deleted projects. |
+| `./scripts/fanal.sh [project_path]` | Gather leads for an audit. | Overwrites `flutter_analysis.md`; heuristic. |
+
+Most tools also need [uv](https://docs.astral.sh/uv/) on PATH.
 
 ---
 
@@ -500,7 +518,10 @@ Each feature except `home` exposes a public API barrel at
 
 ---
 
-**Last Updated**: 2026-11-19 (third FlutterForge upgrade to 6b03f63: ftest.sh +
+**Last Updated**: 2026-12-22 (fourth FlutterForge upgrade to 2cc1a24: verdict lines and
+logs, `ftest --changed`, commit guard, `fcodegen`/`farb`/`fclean`, `fgen --check`/`--batch`/
+`--screen-only`, refresh that keeps the content on screen, stricter architecture checker;
+`flayout.sh` left out: this app's theme comes from the scene; third upgrade 6b03f63: ftest.sh +
 machine-wide test queue wired into fverify, scoped `build.yaml` codegen,
 leaner fgen output — flow test only —, checker self-tests moved to the template
 repo, checker learns the app-state layer; second upgrade 8a48cd4: Flutter 3.50 +

@@ -350,11 +350,17 @@
   "failureConfig": "Configuration error",
   "failureUnknown": "An unexpected error occurred",
   "googleSearchApiTitle": "Google Search API",
+  "@googleSearchApiTitle": {
+    "x-doNotTranslate": true
+  },
   "googleSearchApiKeyHint": "Enter your Google Search API key",
   "searchEngineIdHint": "Enter your Search Engine ID",
   "openWeatherApiTitle": "OpenWeather API",
   "openWeatherApiKeyHint": "Enter your OpenWeather API key",
   "nytApiTitle": "New York Times API",
+  "@nytApiTitle": {
+    "x-doNotTranslate": true
+  },
   "nytApiKeyHint": "Enter your New York Times API key",
   "chatMessageCount": "{count, plural, =1{1 message} other{{count} messages}}",
   "@chatMessageCount": {
@@ -484,5 +490,6 @@
   "chatDownloadConversation": "Download conversation",
   "functionCallingToggle": "Toggle function calling",
   "pickerPickFromGallery": "Pick from gallery",
-  "pickerTakePhoto": "Take a photo"
+  "pickerTakePhoto": "Take a photo",
+  "commonLoading": "Loading…"
 }

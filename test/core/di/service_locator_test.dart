@@ -1,4 +1,5 @@
 // ftest:isolate
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yofardev_ai/core/di/service_locator.dart';
@@ -113,6 +114,7 @@ void main() {
     expect(getIt<DemoCubit>(), isNotNull);
     expect(getIt<TalkingCubit>(), isNotNull);
     expect(getIt<CaptionCubit>(), isNotNull);
+    // fgen:route-cubits
 
     // M11 ruling 18: reduce motion is followed live by the services that
     // are not widgets (the camera locks medium the moment it flips).
@@ -131,4 +133,14 @@ void main() {
         const FakeAccessibilityFeatures();
     expect(getIt<ReduceMotionSource>().value, isFalse);
   });
+}
+
+/// Resolves [T] twice: each route must get its own instance. `fgen` calls it
+/// for every new feature.
+void expectFreshInstances<T extends BlocBase<Object?>>() {
+  final T first = getIt<T>();
+  final T second = getIt<T>();
+  addTearDown(first.close);
+  addTearDown(second.close);
+  expect(identical(first, second), isFalse, reason: '$T');
 }

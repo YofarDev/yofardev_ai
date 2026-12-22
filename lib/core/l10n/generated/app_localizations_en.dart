@@ -800,4 +800,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickerTakePhoto => 'Take a photo';
+
+  @override
+  String get commonLoading => 'Loading…';
 }

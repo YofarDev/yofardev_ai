@@ -17,8 +17,12 @@ arb-dir: lib/core/l10n
 template-arb-file: app_localizations_en.arb
 output-localization-file: app_localizations.dart
 output-dir: lib/core/l10n/generated
+preferred-supported-locales: [en]
 nullable-getter: false
 ```
+
+`preferred-supported-locales` keeps English first in `supportedLocales`: a
+device in a language the app does not have gets the first one.
 
 **Note:** The `synthetic-package` option has been deprecated and removed.
 We now use `output-dir` to specify where generated files are created.

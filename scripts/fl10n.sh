@@ -17,6 +17,9 @@
 # Usage:
 #   ./fl10n.sh              # scan lib/
 #   ./fl10n.sh --test       # scan lib/ + test/
+#   ./fl10n.sh PATH...      # scan only these files or directories
+#   ./fl10n.sh --changed    # only lines changed against HEAD (+ untracked files)
+#   ./fl10n.sh --changed=REF  # only lines changed since merge-base(REF, HEAD)
 #
 # Requires: uv (for the embedded Python scanner)
 # =============================================================================
@@ -25,10 +28,27 @@ set -euo pipefail
 
 # -- Flags --------------------------------------------------------------------
 INCLUDE_TEST=false
+CHANGED=false
+CHANGED_REF=""
+USER_PATHS=()
 for arg in "$@"; do
   case $arg in
     --test) INCLUDE_TEST=true ;;
-    *) echo "Unknown argument: $arg  (supported: --test)"; exit 1 ;;
+    --changed) CHANGED=true ;;
+    --changed=*) CHANGED=true; CHANGED_REF="${arg#--changed=}" ;;
+    -*) echo "Unknown argument: $arg  (supported: --test, --changed[=REF], PATH...)"; exit 1 ;;
+    *)
+      # Resolve against the caller's directory: the script cd's to the project root.
+      if [[ -e "$arg" ]]; then
+        if [[ -d "$arg" ]]; then
+          USER_PATHS+=("$(cd "$arg" && pwd)")
+        else
+          USER_PATHS+=("$(cd "$(dirname "$arg")" && pwd)/$(basename "$arg")")
+        fi
+      else
+        echo "No such file or directory: $arg"; echo "Next: pass an existing file or directory under lib/ (or test/)."; exit 2
+      fi
+      ;;
   esac
 done
 
@@ -42,6 +62,8 @@ if [ ! -t 1 ] || [ -n "${NO_COLOR:-}" ]; then
 fi
 
 ok() { echo -e "${GREEN}[ ok ]${RESET} $*"; }
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # -- Find project root --------------------------------------------------------
 PROJECT_ROOT=""
@@ -60,7 +82,9 @@ TEST_DIR="$PROJECT_ROOT/test"
 
 log() { echo -e "${CYAN}[info]${RESET} $*"; }
 log "Project root: $PROJECT_ROOT"
-if [[ "$INCLUDE_TEST" == true ]]; then
+if [[ ${#USER_PATHS[@]} -gt 0 ]]; then
+  log "Scanning ${#USER_PATHS[@]} given path(s)"
+elif [[ "$INCLUDE_TEST" == true ]]; then
   log "Scanning lib/ and test/"
 else
   log "Scanning lib/ only  (use --test to include test/)"
@@ -69,6 +93,8 @@ fi
 # -- Collect dart files -------------------------------------------------------
 SCAN_DIRS=("$LIB_DIR")
 [[ "$INCLUDE_TEST" == true ]] && [[ -d "$TEST_DIR" ]] && SCAN_DIRS+=("$TEST_DIR")
+# Explicit paths replace the default roots (generated files stay excluded).
+[[ ${#USER_PATHS[@]} -gt 0 ]] && SCAN_DIRS=("${USER_PATHS[@]}")
 
 # Portable collection loop (no `mapfile`): the shipped helpers must run under
 # macOS's stock Bash 3.2 as well as modern Bash — see docs/compatibility.md.
@@ -86,6 +112,23 @@ done < <(
 )
 
 log "Found ${#DART_FILES[@]} dart files to scan."
+
+# -- --changed: line ranges from git (shared helper) ---------------------------
+RANGES_FILE=""
+BASE_LABEL=""; BASE_SHA=""
+if [[ "$CHANGED" == true ]]; then
+  RANGES_FILE="$(mktemp)"
+  GIT_ERR="$(mktemp)"
+  if ! uv run --no-project python "$SCRIPT_DIR/internal/git_changes.py" ranges "$PROJECT_ROOT" "$CHANGED_REF" \
+      > "$RANGES_FILE" 2> "$GIT_ERR"; then
+    echo "fl10n: --changed failed: $(cat "$GIT_ERR")"
+    echo "Next: run inside a git repository with at least one commit, and pass a ref that exists (--changed=main)."
+    rm -f "$RANGES_FILE" "$GIT_ERR"
+    exit 2
+  fi
+  rm -f "$GIT_ERR"
+  IFS=$'\t' read -r _ BASE_LABEL BASE_SHA < <(head -n 1 "$RANGES_FILE")
+fi
 echo ""
 
 # -- Scan (single Python pass; env carries the file list) ----------------------
@@ -94,16 +137,29 @@ echo ""
 # Bash 3.2 fails to parse quoted heredocs inside command substitutions whose
 # body contains quotes or parentheses — see docs/compatibility.md.
 SCAN_OUTPUT="$(mktemp)"
-trap 'rm -f "$SCAN_OUTPUT"' EXIT
+trap 'rm -f "$SCAN_OUTPUT" ${RANGES_FILE:+"$RANGES_FILE"}' EXIT
 
 DART_FILES="$(printf '%s\n' ${DART_FILES[@]+"${DART_FILES[@]}"})" \
 PROJECT_ROOT="$PROJECT_ROOT" \
+RANGES_FILE="$RANGES_FILE" \
 uv run --no-project python << 'PYEOF' > "$SCAN_OUTPUT"
 import os
 import re
 
 PROJECT_ROOT = os.environ["PROJECT_ROOT"]
 dart_files = [f for f in os.environ["DART_FILES"].split("\n") if f.strip()]
+
+# --changed: {relative path: [(start, end)]}; None means scan everything.
+ranges = None
+if os.environ.get("RANGES_FILE"):
+    ranges = {}
+    with open(os.environ["RANGES_FILE"], encoding="utf-8") as fh:
+        for row in fh:
+            parts = row.rstrip("\n").split("\t")
+            if len(parts) == 3 and not parts[0].startswith("#"):
+                ranges.setdefault(parts[0], []).append((int(parts[1]), int(parts[2])))
+    dart_files = [f for f in dart_files if f.replace(PROJECT_ROOT + "/", "") in ranges]
+    print(f"#FILES\t{len(dart_files)}")
 
 # Lines matching any of these are skipped entirely
 SKIP_LINE_PATTERNS = [
@@ -198,6 +254,8 @@ for filepath in dart_files:
 
         for match in re.finditer(r"""(['"])((?:(?!\1)[^\\]|\\.)*)(\1)""", line):
             value = match.group(2)
+            if ranges is not None and not any(a <= lineno <= b for a, b in ranges[rel]):
+                continue
             display = value.replace("\\n", " ").replace("\\t", " ").strip()
             if should_skip_value(display):
                 continue
@@ -210,9 +268,11 @@ PYEOF
 # -- Format and display results -----------------------------------------------
 TOTAL_FINDINGS=0
 CURRENT_FILE=""
+CHANGED_FILES=0
 
 while IFS=$'\t' read -r filepath lineno value; do
   [[ -z "$filepath" ]] && continue
+  if [[ "$filepath" == "#FILES" ]]; then CHANGED_FILES="$lineno"; continue; fi
   (( TOTAL_FINDINGS++ )) || true
 
   if [[ "$filepath" != "$CURRENT_FILE" ]]; then
@@ -226,12 +286,15 @@ done < "$SCAN_OUTPUT"
 
 # -- Summary ------------------------------------------------------------------
 echo ""
+if [[ "$CHANGED" == true ]]; then
+  echo "fl10n: $CHANGED_FILES changed files since $BASE_LABEL $BASE_SHA, $TOTAL_FINDINGS findings"
+fi
 echo -e "${BOLD}-- Summary ----------------------------------------------------------${RESET}"
 if [[ $TOTAL_FINDINGS -eq 0 ]]; then
   ok "No unlocalized strings found."
 else
   echo -e "  ${YELLOW}${BOLD}$TOTAL_FINDINGS potential unlocalized string(s) found.${RESET}"
   echo -e "  ${DIM}Review each — some may be intentional (domain messages, fake API data).${RESET}"
-  echo -e "  ${DIM}To localize one: fstr <camelCaseKey> \"<fr>\" \"<en>\"${RESET}"
+  echo -e "  ${DIM}To localize one: ./scripts/fstr.sh <camelCaseKey> \"<fr>\" \"<en>\" (more languages: --from <file.json>)${RESET}"
 fi
 echo ""

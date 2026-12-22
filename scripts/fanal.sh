@@ -346,7 +346,8 @@ scan_lines() {
       n=$(grep -Ec 'register(LazySingleton|Singleton|Factory|FactoryParam)' "$m" 2>/dev/null || true)
       MODULE_REGS=$((MODULE_REGS + ${n:-0}))
       fn=$(grep -oE 'void register[A-Za-z0-9_]+Feature' "$m" | head -n 1 | sed 's/^void //' || true)
-      if [[ -z "$fn" ]] || ! grep -vE '^[[:space:]]*//' "$SL_FILE" | grep -q "${fn}("; then
+      # Not `grep -q`: it stops reading early, and pipefail then reports a failure.
+      if [[ -z "$fn" ]] || ! grep -vE '^[[:space:]]*//' "$SL_FILE" | grep "${fn}(" >/dev/null; then
         UNWIRED="$UNWIRED \`$(relpath "$m")\`"
       fi
     done < <(module_files)
@@ -412,7 +413,7 @@ scan_lines() {
       n=$(grep -c 'path:' "$m" 2>/dev/null || true)
       MODULE_ROUTES=$((MODULE_ROUTES + ${n:-0}))
       fn=$(grep -oE '^List<RouteBase> [A-Za-z0-9_]+Routes' "$m" | head -n 1 | sed 's/^List<RouteBase> //' || true)
-      if [[ -n "$fn" ]] && ! grep -vE '^[[:space:]]*//' "$ROUTER_FILE" | grep -q "\.\.\.${fn}("; then
+      if [[ -n "$fn" ]] && ! grep -vE '^[[:space:]]*//' "$ROUTER_FILE" | grep "\.\.\.${fn}(" >/dev/null; then
         UNROUTED="$UNROUTED \`$(relpath "$m")\`"
       fi
     done < <(module_files)

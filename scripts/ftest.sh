@@ -8,6 +8,9 @@
 #                                               # affected tests ("light" lane)
 #   ./scripts/ftest.sh                          # full suite ("heavy" lane)
 #   ./scripts/ftest.sh --slowest[=N] [paths]    # + the N slowest files/tests
+#   ./scripts/ftest.sh --changed[=REF]          # only the tests the git diff
+#                                               # (vs HEAD, or the merge-base of
+#                                               # REF and HEAD) can affect
 #   ./scripts/ftest.sh --reporter expanded test/core/
 #
 # What it does:
@@ -24,22 +27,41 @@
 #     run separately: golden tests (paths are relative to the test file),
 #     files with library-level @TestOn/@Tags/@Timeout/@Skip/@OnPlatform, files
 #     with a `// ftest:isolate` line (state a shared isolate breaks, e.g. a
-#     full app boot that needs fresh plugins), and everything when a nested
-#     flutter_test_config.dart exists.
+#     full app boot that needs fresh plugins), files whose main() returns a
+#     Future (a shard cannot await it, so tests declared after an await would
+#     come too late), and everything when a nested flutter_test_config.dart
+#     exists.
 #     FORGE_TEST_AGGREGATE=0 restores one isolate per file;
 #   - FULL runs skip test/architecture_test.dart when lib/, pubspec.lock and
 #     the checker are unchanged since its last green run (stamp in
-#     .dart_tool/flutterforge/). It always runs on CI (CI=true) or with
+#     .dart_tool/flutterforge/). Only an unfiltered full run records that
+#     stamp: any option besides --reporter/--concurrency (--name, --tags, ...)
+#     may filter the gate out. It always runs on CI (CI=true) or with
 #     FORGE_ARCH_ALWAYS=1;
 #   - prints each compile error once (a broken file used to repeat it for
 #     every test file importing it), without flutter_tools stack frames and
 #     with project-relative paths;
 #   - passing tests print nothing (`--reporter failures-only`) unless a
-#     reporter is given.
+#     reporter is given;
+#   - always ends with one verdict line, so `| tail` or a lost exit code never
+#     hides the result: `FTEST ok tests=12 duration=8.1s`, or
+#       ✗ test/features/a/a_flow_test.dart: shows the total
+#           Expected: <3> · Actual: <2>
+#       FTEST failed tests=1 duration=8.1s log=.dart_tool/flutterforge/logs/...
+#     (at most 3 failures; the log holds everything the run printed, so read
+#     it instead of running the tests again). No verdict with a JSON reporter.
 #
 # --slowest[=N] measures before optimizing (one isolate per file, so file
 # load times are visible): it records the run with the JSON file reporter and
 # prints the N slowest test files (load + run) and tests. Needs `uv`.
+#
+# --changed[=REF] maps the git diff against `git merge-base REF HEAD` (so
+# commits added to REF after the branch point select nothing; default HEAD:
+# staged + unstaged) plus untracked files to tests with scripts/fdeps.py (needs `uv`): a feature's
+# tests and its consumers', never less than needed; core/, pubspec, ARB,
+# helpers or anything unplaceable runs the FULL suite (one line says why).
+# Only non-code changes: "nothing to test". A scoped run never stamps the
+# architecture gate; finish with fverify.sh, which always runs everything.
 #
 # Environment: FORGE_QUEUE=0 (no queue), FORGE_QUEUE_SLOTS /
 # FORGE_QUEUE_LIGHT_SLOTS (default 1 each), FORGE_NICE (default 10),
@@ -52,6 +74,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=fqueue.sh
 . "$SCRIPT_DIR/fqueue.sh"
+# shellcheck source=fout.sh
+. "$SCRIPT_DIR/fout.sh"
 
 PROJECT_ROOT=""
 dir="$PWD"
@@ -67,24 +91,53 @@ if [ -z "$PROJECT_ROOT" ]; then
   exit 1
 fi
 
+FOUT_CALLER_DIR="$PWD"
+
 # -- Arguments (Bash 3.2 + `set -u`: rebuild "$@", no arrays) -----------------
 HAS_REPORTER=false
 HAS_CONCURRENCY=false
 HAS_PATHS=false
+# Allowlist: any option not known to keep every test (reporter, concurrency)
+# may filter the architecture test out, so its green run proves nothing.
+STAMPABLE=true
 SLOWEST=""
+CHANGED=false
+CHANGED_REF=""
+VERDICT=true      # false when stdout is JSON for another tool
+TAKES_VALUE=false # the previous option may read this argument as its value
+PREVIOUS=""
 remaining=$#
 while [ "$remaining" -gt 0 ]; do
   arg="$1"; shift
+  after_option=$TAKES_VALUE
+  TAKES_VALUE=false
+  case "$arg" in
+    --*=*|--slowest|--changed|--no-*|--pub|--coverage|--merge-coverage|--branch-coverage) ;;
+    --update-goldens|--fail-fast|--run-skipped|--start-paused|--ignore-timeouts|--machine|--verbose|-v|--wasm) ;;
+    --track-widget-creation|--test-assets|--enable-impeller|--experimental-faster-testing) ;;
+    --*|-[a-zA-Z]) TAKES_VALUE=true ;;
+  esac
+  case "$PREVIOUS $arg" in
+    *" --machine"|*" --reporter=json"|"-r json"|"--reporter json") VERDICT=false ;;
+  esac
+  PREVIOUS="$arg"
   case "$arg" in
     --slowest) SLOWEST=10 ;;
     --slowest=*) SLOWEST="${arg#--slowest=}" ;;
+    --changed) CHANGED=true ;;
+    --changed=*) CHANGED=true; CHANGED_REF="${arg#--changed=}" ;;
     -r|--reporter|--reporter=*) HAS_REPORTER=true; set -- "$@" "$arg" ;;
     -j|--concurrency|--concurrency=*|-j[0-9]*) HAS_CONCURRENCY=true; set -- "$@" "$arg" ;;
-    -*) set -- "$@" "$arg" ;;
+    -*) STAMPABLE=false; set -- "$@" "$arg" ;;
     *)
-      # An existing path (relative to the current directory) scopes the run.
-      if [ -e "$arg" ]; then
+      # An existing path (relative to the current directory) scopes the run;
+      # `file_test.dart?line=12` selects one test of it.
+      if [ -e "${arg%%\?*}" ]; then
         HAS_PATHS=true
+      elif [ "$after_option" = false ]; then
+        # Dropped silently, it would turn a scoped run into the full suite.
+        echo "No such test file or folder: $arg" >&2
+        exit 2
       fi
       set -- "$@" "$arg"
       ;;
@@ -95,6 +148,46 @@ case "$SLOWEST" in
   '') ;;
   *[!0-9]*|0) echo "--slowest takes a positive number (e.g. --slowest=20)." >&2; exit 2 ;;
 esac
+# -- --changed: map the git diff to test paths (or the full suite) -----------------
+if [ "$CHANGED" = true ]; then
+  if ! command -v uv >/dev/null 2>&1; then
+    echo "[ftest] --changed: uv not found → full suite"
+  else
+    cd "$PROJECT_ROOT"
+    CHANGED_STATUS=0
+    if [ -n "$CHANGED_REF" ]; then
+      CHANGED_OUT="$(uv run --no-project "$SCRIPT_DIR/fdeps.py" tests-for --ref "$CHANGED_REF")" || CHANGED_STATUS=$?
+    else
+      CHANGED_OUT="$(uv run --no-project "$SCRIPT_DIR/fdeps.py" tests-for)" || CHANGED_STATUS=$?
+    fi
+    if [ "$CHANGED_STATUS" -eq 2 ]; then
+      echo "[ftest] --changed: could not use ref '$CHANGED_REF'." >&2
+      exit 2
+    elif [ "$CHANGED_STATUS" -ne 0 ]; then
+      echo "[ftest] --changed: fdeps failed → full suite"
+    else
+      CHANGED_KIND="$(printf '%s\n' "$CHANGED_OUT" | head -n 1)"
+      CHANGED_SUMMARY="$(printf '%s\n' "$CHANGED_OUT" | sed -n 's/^SUMMARY //p')"
+      echo "[ftest] --changed: $CHANGED_SUMMARY"
+      case "$CHANGED_KIND" in
+        NONE)
+          fout_init FTEST "$PROJECT_ROOT"
+          fout_ok "tests=0"
+          exit 0
+          ;;
+        PATHS)
+          while IFS= read -r changed_path; do
+            [ -z "$changed_path" ] && continue
+            set -- "$@" "$changed_path"
+            HAS_PATHS=true
+          done <<EOF_CHANGED
+$(printf '%s\n' "$CHANGED_OUT" | sed '1d;/^SUMMARY /d')
+EOF_CHANGED
+          ;;
+      esac
+    fi
+  fi
+fi
 LANE=heavy
 if [ "$HAS_PATHS" = true ]; then
   LANE=light
@@ -150,17 +243,221 @@ filter_output() {
   '
 }
 
-# Runs flutter test through the queue and the filter; returns its status.
+# Runs flutter test through the queue and the filter, printing the output and
+# keeping it in the run's log; returns flutter's status.
 run_flutter_test() {
   local status=0
   set +e
-  fqueue_nice flutter test "$@" 2>&1 | filter_output
+  fqueue_nice flutter test "$@" 2>&1 | filter_output | tee "$FOUT_LOG"
   status=${PIPESTATUS[0]}
   set -e
   return "$status"
 }
 
+# Reads a finished run's log. First line: the counts (`tests=3`, or
+# `tests=12 skipped=1` when nothing failed; empty when the run printed none).
+# Then at most 3 failures, two lines each: `✗ file: test`, and its reason.
+# Works on the failures-only, expanded and compact reporters. In the C locale:
+# in a UTF-8 one, macOS awk aborts on a character cut in two. Always through
+# `env`: a bare `LC_ALL=C cmd` in a subshell makes Homebrew's bash change its own
+# locale after a fork, which crashes it now and then on macOS (exit 139).
+summarize_run() {
+  env LC_ALL=C awk -v limit=3 '
+    function clip(text, max,    cut) {
+      if (length(text) <= max) return text
+      cut = substr(text, 1, max)
+      # At a space, else without the last multi-byte character: it may be cut.
+      if (match(cut, /^.* /) && RLENGTH > max / 2) cut = substr(cut, 1, RLENGTH - 1)
+      else sub(/[\300-\377][\200-\277]*$/, "", cut)
+      return cut "…"
+    }
+    function trim(text) { gsub(/^[ \t]+|[ \t]+$/, "", text); return text }
+    # One more line of a failure message. A long "Actual:" goes on over deeply
+    # indented lines; dropping them keeps the "Which:" that follows in sight.
+    # A plain list or map ("Actual: [") keeps its first element.
+    function add(text, more) {
+      if (more ~ /^         / && text != "") {
+        return text ~ /Actual: [^ ]*[[{]$/ ? text " " clip(trim(more), 160) " …" : text
+      }
+      more = trim(more)
+      if (more ~ /^(Expected|Actual):/) more = clip(more, 110)
+      return text == "" ? more : text " · " more
+    }
+    # "path: name" -> "path: name" of the real test file (aggregated runs put
+    # the file name in a group of a generated entrypoint).
+    function title(key) {
+      sub(/^\.dart_tool\/flutterforge\/shard_[0-9]+_test\.dart: /, "", key)
+      if (match(key, /^test\/[^ :]*_test\.dart /)) {
+        key = substr(key, 1, RLENGTH - 1) ": " substr(key, RLENGTH + 1)
+      }
+      return key
+    }
+    function finish_failure() {
+      if (current == "") return
+      if (reason[current] == "") reason[current] = direct
+      current = ""; direct = ""
+    }
+    # The compact reporter overwrites its line: only the last one counts.
+    /\r/ { sub(/\r+$/, ""); sub(/^.*\r/, ""); sub(/ +$/, "") }
+    # A progress line: "+3 ~1 -2: name", with a time in the other reporters.
+    /^([0-9]+:[0-9][0-9] )?\+[0-9]+( ~[0-9]+)?( -[0-9]+)?: / {
+      finish_failure()
+      in_block = 0
+      match($0, /\+[0-9]+( ~[0-9]+)?( -[0-9]+)?: /)
+      counts = substr($0, RSTART, RLENGTH - 2)
+      key = substr($0, RSTART + RLENGTH)
+      if (!match(key, / \[E\]( \(attempt [0-9]+ of [0-9]+\))?$/)) { running = key; next }
+      attempt = substr(key, RSTART, RLENGTH)
+      key = substr(key, 1, RSTART - 1)
+      # A test that is tried again has not failed yet.
+      if (split(attempt, part, /[^0-9]+/) > 2 && part[2] < part[3]) { running = key; next }
+      incomplete = sub(/ - did not complete$/, "", key)
+      unfinished += incomplete
+      if (key ~ /^loading [^ ]*_test\.dart$/) {
+        # One broken library fails every file importing it: one entry. Its
+        # errors come before the first of them, and are not printed again.
+        sub(/^loading /, "", key)
+        if (new_error == "" && causes == 1) new_error = only_cause
+        if (new_error == "" && causes > 1) new_error = "a compile error printed before: see the log"
+        loading = new_error == "" ? key : new_error
+        if (!(loading in load_count)) { order[++failures] = "load " loading; load_file[loading] = key }
+        load_count[loading]++
+        current = "load " loading
+        reason[current] = new_error
+        new_error = ""
+        next
+      }
+      if (!(key in failed)) { failed[key] = 1; order[++failures] = key }
+      if (incomplete && reason[key] == "") reason[key] = "did not complete"
+      current = key
+      next
+    }
+    # A compile error; those printed together have one cause. Indented, it is
+    # part of the "Failed to load" message of the file just named.
+    /^ *[^ ]+\.dart:[0-9]+:[0-9]+: Error: / {
+      if (current ~ /^load / && /^ /) { if (reason[current] == "") reason[current] = trim($0) }
+      else if (new_error == "") { new_error = only_cause = trim($0); causes++ }
+      next
+    }
+    # Where it failed: the first line of its own test file in the stack trace.
+    /_test\.dart(:| |  *line )[0-9]/ && !/flutterforge\/shard_/ {
+      key = current != "" ? current : running
+      if (!(key in line_of) && match($0, /[^ (]*_test\.dart(:| |  *line )[0-9]+/)) {
+        line = substr($0, RSTART, RLENGTH)
+        file = line
+        sub(/_test\.dart.*$/, "_test.dart", file)
+        sub(/^.*[^0-9]/, "", line)
+        if (title(key) !~ /^[^ :]*_test\.dart: / || index(title(key), file ": ") == 1) {
+          file_of[key] = file
+          line_of[key] = line
+        }
+      }
+    }
+    # flutter_test prints the exception before the "[E]" line of its test.
+    /^══╡ EXCEPTION CAUGHT BY / { in_block = 1; message = ""; next }
+    # "The following X was thrown building Foo(dirty,": may wrap up to its colon.
+    in_block == 1 && /^The following / { in_block = 2 }
+    in_block == 2 { if (/:$/) in_block = 3; next }
+    in_block == 3 {
+      if ($0 ~ /^[ \t]*$/ || $0 ~ /^#[0-9]/) {
+        if (message == "") next
+        if (reason[running] == "") reason[running] = message
+        in_block = 0
+      } else {
+        message = add(message, $0)
+      }
+      next
+    }
+    # Plain test() failures: the message follows the "[E]" line, indented, up
+    # to its stack trace.
+    current != "" && /^  / && !stack[current] {
+      line = trim($0)
+      if (line ~ /^(package:|dart:|#[0-9])/ || line ~ /^[^ ]+\.dart [0-9]+:[0-9]+ /) { stack[current] = 1; next }
+      if (line == "" || line == "." || line ~ /^Test failed\. See exception logs above/ \
+        || line ~ /^The test description was:/ || line ~ /^Failed to load /) next
+      if (length(direct) < 400) direct = add(direct, substr($0, 3))
+    }
+    END {
+      finish_failure()
+      passed = skipped = bad = 0
+      if (match(counts, /\+[0-9]+/)) passed = substr(counts, RSTART + 1, RLENGTH - 1)
+      if (match(counts, /~[0-9]+/)) skipped = substr(counts, RSTART + 1, RLENGTH - 1)
+      if (match(counts, /-[0-9]+/)) bad = substr(counts, RSTART + 1, RLENGTH - 1)
+      # Tests still running when the run ended are not in the count.
+      bad += unfinished
+      if (bad < failures) bad = failures
+      if (counts == "") print ""
+      else if (bad > 0) print "tests=" bad (failures > limit ? " shown=" limit : "")
+      else print "tests=" passed (skipped > 0 ? " skipped=" skipped : "")
+      for (i = 1; i <= failures && i <= limit; i++) {
+        key = order[i]
+        if (key ~ /^load /) {
+          loading = substr(key, 6)
+          name = load_file[loading]
+          if (name ~ /^\.dart_tool\//) name = "test files"
+          else if (load_count[loading] > 1) name = name " and " (load_count[loading] - 1) " more"
+          name = name ": failed to load"
+        } else {
+          name = title(key)
+          # A run of one file prints its tests without the file name.
+          file = key in file_of ? file_of[key] : only
+          if (file != "" && name !~ /_test\.dart: /) name = file ": " name
+        }
+        print "✗ " clip(name, 160) (key in line_of && key !~ /^load / ? " (line " line_of[key] ")" : "")
+        print "    " (reason[key] == "" ? "no reason printed: see the log" : clip(reason[key], 240))
+      }
+    }
+  ' "only=$ONLY_FILE" "$FOUT_LOG"
+}
+
+# Ends the run: failures and the verdict last, whatever the reporter printed.
+finish() {
+  local status="$1" summary counts
+  if [ "$VERDICT" = false ]; then
+    exit "$status"
+  fi
+  summary="$(summarize_run || true)"
+  counts="$(printf '%s\n' "$summary" | sed -n '1p')"
+  if [ "$status" -eq 0 ]; then
+    fout_ok "${counts:-tests=0}"
+    exit 0
+  fi
+  case "$summary" in
+    *"✗ "*) printf '%s\n' "$summary" | sed '1d' ;;
+    # Nothing failed by name (no test matched, a crash): flutter's last lines,
+    # just above, say why.
+    *) counts="exit=$status" ;;
+  esac
+  # Inside fverify.sh its own verdict, printed next, names the log.
+  if [ "${FORGE_FTEST_NESTED:-0}" = "1" ]; then
+    fout_verdict failed "$counts"
+  else
+    fout_verdict failed "$counts" "log=$(fout_log_path)"
+  fi
+  exit "$status"
+}
+
+# The file of a run of one file (the reporter then leaves it out of the names).
+ONLY_FILE=""
+if [ "$LANE" = light ]; then
+  for arg in "$@"; do
+    case "$arg" in
+      *_test.dart|*_test.dart\?*)
+        if [ -n "$ONLY_FILE" ]; then ONLY_FILE=""; break; fi
+        ONLY_FILE="${arg%%\?*}"
+        ;;
+    esac
+  done
+fi
+
 fqueue_acquire "ftest" "$LANE"
+fout_init FTEST "$PROJECT_ROOT"
+# As fqueue.sh sets them, plus the verdict. Not inside fverify.sh, which stops
+# this script itself.
+if [ "${FORGE_FTEST_NESTED:-0}" != "1" ]; then
+  trap 'fqueue_release; fout_verdict failed interrupted "log=$(fout_log_path)"; exit 130' INT
+  trap 'fqueue_release; fout_verdict failed interrupted "log=$(fout_log_path)"; exit 143' TERM
+fi
 
 # -- --slowest: one isolate per file, timings summarized ------------------------
 if [ -n "$SLOWEST" ]; then
@@ -209,14 +506,14 @@ print("tests:")
 for elapsed, file, name in sorted(per_test, reverse=True)[:limit]:
     print(f"  {elapsed / 1000:7.2f}s  {file}: {name}")
 PYEOF
-  exit "$STATUS"
+  finish "$STATUS"
 fi
 
 # -- Scoped runs, or aggregation disabled: plain flutter test ------------------
 if [ "$LANE" = light ] || [ "${FORGE_TEST_AGGREGATE:-1}" = "0" ] || [ ! -d "$PROJECT_ROOT/test" ]; then
   STATUS=0
   run_flutter_test "$@" || STATUS=$?
-  exit "$STATUS"
+  finish "$STATUS"
 fi
 
 # -- Full run: one aggregated entrypoint + files that need their own isolate ---
@@ -226,12 +523,12 @@ mkdir -p "$STATE_DIR"
 ARCH_TEST="test/architecture_test.dart"
 ARCH_STAMP="$STATE_DIR/architecture.stamp"
 
-ALL_FILES="$(find test -name '*_test.dart' -type f | LC_ALL=C sort)"
+ALL_FILES="$(find test -name '*_test.dart' -type f | env LC_ALL=C sort)"
 if [ -z "$ALL_FILES" ]; then
   # No test files: let flutter test report that in its own words.
   STATUS=0
   run_flutter_test "$@" || STATUS=$?
-  exit "$STATUS"
+  finish "$STATUS"
 fi
 NESTED_CONFIG="$(find test -mindepth 2 -name 'flutter_test_config.dart' | head -n 1)"
 
@@ -239,7 +536,7 @@ NESTED_CONFIG="$(find test -mindepth 2 -name 'flutter_test_config.dart' | head -
 # keep their own isolate — also when they go through a shared helper
 # (test/**/golden_harness.dart calling matchesGoldenFile).
 GOLDEN_HELPERS="$(grep -rl 'matchesGoldenFile' test --include='*.dart' 2>/dev/null \
-  | grep -v '_test\.dart$' | sed 's|.*/||' | LC_ALL=C sort -u || true)"
+  | grep -v '_test\.dart$' | sed 's|.*/||' | env LC_ALL=C sort -u || true)"
 uses_golden_helper() {
   local helper
   for helper in $GOLDEN_HELPERS; do
@@ -250,6 +547,14 @@ uses_golden_helper() {
   return 1
 }
 
+# A main() declared as returning a Future, or marked async, possibly over
+# several lines (newlines joined first). A false positive only costs one
+# extra isolate.
+returns_future_main() {
+  tr '\n' ' ' < "$1" | grep -Eq \
+    '(^|[^A-Za-z0-9_])Future[[:space:]]*(<[^>]*>)?[[:space:]]+main[[:space:]]*\(|(^|[^A-Za-z0-9_.])main[[:space:]]*\([^)]*\)[[:space:]]*async'
+}
+
 AGGREGATED=""
 STANDALONE=""
 for file in $ALL_FILES; do
@@ -258,6 +563,7 @@ for file in $ALL_FILES; do
     || grep -q 'matchesGoldenFile' "$file" \
     || uses_golden_helper "$file" \
     || grep -q '^// ftest:isolate' "$file" \
+    || returns_future_main "$file" \
     || grep -Eq '^@(TestOn|Tags|Timeout|Skip|OnPlatform)' "$file" \
     || ! grep -Eq '(^|[^A-Za-z0-9_])main *\( *\)' "$file"; then
     STANDALONE="$STANDALONE $file"
@@ -266,9 +572,12 @@ for file in $ALL_FILES; do
   fi
 done
 
+# "v2": stamps from before the filtered-run fix may be wrong; the format
+# change makes the first run after the upgrade run the gate.
 arch_fingerprint() {
+  printf 'v2 '
   {
-    find lib -type f -name '*.dart' | LC_ALL=C sort | while IFS= read -r source; do
+    find lib -type f -name '*.dart' | env LC_ALL=C sort | while IFS= read -r source; do
       cksum "$source"
     done
     for extra in pubspec.lock "$ARCH_TEST" test/support/architecture_checker.dart; do
@@ -343,7 +652,7 @@ case "$SHARDS" in ''|*[!0-9]*|0) SHARDS=4 ;; esac
 TARGETS=""
 if [ -n "$AGGREGATED" ]; then
   ASSIGNMENT="$(for file in $AGGREGATED; do printf '%s %s\n' "$(wc -c < "$file" | tr -d ' ')" "$file"; done \
-    | LC_ALL=C sort -k1,1nr -k2,2 \
+    | env LC_ALL=C sort -k1,1nr -k2,2 \
     | awk -v n="$SHARDS" '{
         best = 0
         for (i = 1; i < n; i++) if (load[i] < load[best]) best = i
@@ -352,7 +661,7 @@ if [ -n "$AGGREGATED" ]; then
       }')"
   shard=0
   while [ "$shard" -lt "$SHARDS" ]; do
-    SHARD_FILES="$(printf '%s\n' "$ASSIGNMENT" | awk -v s="$shard" '$1 == s { print $2 }' | LC_ALL=C sort)"
+    SHARD_FILES="$(printf '%s\n' "$ASSIGNMENT" | awk -v s="$shard" '$1 == s { print $2 }' | env LC_ALL=C sort)"
     if [ -n "$SHARD_FILES" ]; then
       # shellcheck disable=SC2086 # plain test paths
       write_shard "$STATE_DIR/shard_${shard}_test.dart" $SHARD_FILES
@@ -368,13 +677,14 @@ fi
 
 if [ -z "${TARGETS// /}" ]; then
   echo "[ftest] nothing to run."
+  fout_ok "tests=0"
   exit 0
 fi
 
 STATUS=0
 # shellcheck disable=SC2086 # TARGETS holds plain test paths (no spaces)
 run_flutter_test "$@" $TARGETS || STATUS=$?
-if [ "$STATUS" -eq 0 ] && [ "$RUN_ARCH" = true ]; then
+if [ "$STATUS" -eq 0 ] && [ "$RUN_ARCH" = true ] && [ "$STAMPABLE" = true ]; then
   printf '%s\n' "$FINGERPRINT" > "$ARCH_STAMP"
 fi
-exit "$STATUS"
+finish "$STATUS"

@@ -244,5 +244,6 @@
   "chatDownloadConversation": "Télécharger la conversation",
   "functionCallingToggle": "Basculer l'appel de fonctions",
   "pickerPickFromGallery": "Choisir dans la galerie",
-  "pickerTakePhoto": "Prendre une photo"
+  "pickerTakePhoto": "Prendre une photo",
+  "commonLoading": "Chargement…"
 }

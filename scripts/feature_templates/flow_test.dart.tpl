@@ -25,6 +25,9 @@ class _Scripted{{FEATURE_PASCAL}}DataSource
 
 Future<{{DATA_SOURCE_RETURN_TYPE}}> _success() async => {{FLOW_TEST_DATA}};
 
+Future<{{DATA_SOURCE_RETURN_TYPE}}> _updated() async =>
+    (await _success()).copyWith(name: 'Updated');
+
 Future<{{DATA_SOURCE_RETURN_TYPE}}> _timeout() async =>
     throw TimeoutException('flow test');
 
@@ -34,7 +37,8 @@ Future<{{DATA_SOURCE_RETURN_TYPE}}> _timeout() async =>
 ///
 /// This is the feature's only generated test. Add repository, cubit or
 /// screen tests when real mapping, rules or interaction logic lands — see
-/// test/README.md for what each kind covers.
+/// the flutter-testing skill (.agents/skills/flutter-testing/SKILL.md) for
+/// what each kind covers.
 void main() {
   final AppLocalizations en = lookupAppLocalizations(const Locale('en'));
 
@@ -65,31 +69,45 @@ void main() {
     return dataSource;
   }
 
-  testWidgets('renders the loaded data', (WidgetTester tester) async {
-    await pumpRoute(tester, <Future<{{DATA_SOURCE_RETURN_TYPE}}> Function()>[_success]);
-
-    expect(find.text(en.{{L10N_DATA_KEY}}('Flow')), findsOneWidget);
-  });
-
-  testWidgets('a timeout shows the localized network failure', (
-    WidgetTester tester,
-  ) async {
-    await pumpRoute(tester, <Future<{{DATA_SOURCE_RETURN_TYPE}}> Function()>[_timeout]);
-
+  testWidgets('refresh keeps content through a failure; retry shows the new data', (WidgetTester tester) async {
+    final Completer<{{DATA_SOURCE_RETURN_TYPE}}> refresh = Completer<{{DATA_SOURCE_RETURN_TYPE}}>();
+    await pumpRoute(tester, <Future<{{DATA_SOURCE_RETURN_TYPE}}> Function()>[_success, () => refresh.future, _updated]);
+    final Finder content = find.text(en.{{L10N_DATA_KEY}}('Flow'));
+    expect(content, findsOneWidget);
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pump();
+    expect(content, findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    refresh.completeError(TimeoutException('refresh'));
+    await tester.pump();
+    expect(content, findsOneWidget);
     expect(find.text(en.failureNetwork), findsOneWidget);
-    expect(find.text(en.{{L10N_DATA_KEY}}('Flow')), findsNothing);
+    await tester.tap(find.text(en.commonRetry));
+    await tester.pump();
+    expect(find.text(en.{{L10N_DATA_KEY}}('Updated')), findsOneWidget);
+    expect(content, findsNothing);
+    expect(find.text(en.failureNetwork), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
-  testWidgets('retry after a failure loads the data', (
+  testWidgets('a timeout shows the localized failure; retry reloads', (
     WidgetTester tester,
   ) async {
+    final Completer<{{DATA_SOURCE_RETURN_TYPE}}> retry =
+        Completer<{{DATA_SOURCE_RETURN_TYPE}}>();
     final _Scripted{{FEATURE_PASCAL}}DataSource dataSource = await pumpRoute(
       tester,
-      <Future<{{DATA_SOURCE_RETURN_TYPE}}> Function()>[_timeout, _success],
+      <Future<{{DATA_SOURCE_RETURN_TYPE}}> Function()>[_timeout, () => retry.future],
     );
     expect(find.text(en.failureNetwork), findsOneWidget);
+    expect(find.text(en.{{L10N_DATA_KEY}}('Flow')), findsNothing);
 
     await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text(en.failureNetwork), findsNothing);
+
+    retry.complete(await _success());
     await tester.pump();
 
     expect(find.text(en.{{L10N_DATA_KEY}}('Flow')), findsOneWidget);

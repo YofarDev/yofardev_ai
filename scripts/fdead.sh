@@ -4,29 +4,33 @@
 #
 # ADVISORY ONLY — this script never deletes anything.
 #
-# Reports potentially unreferenced Dart files — files whose basename appears
-# in no import/export/part statement, which often means they were orphaned by
-# a refactor. The scan is purely textual (basenames in import/export/part
-# lines), so a finding is a HINT for manual review, never proof that a file
-# is safe to delete:
+# Reports lib/ files that no import/export/part chain reaches, using the
+# resolved file graph of `fdeps.py imports` (not file names):
 #
-#   - Conditional directives (`if (dart.library.io) ...`) can reference files
-#     in branches this scan treats loosely.
-#   - Custom entry points (tools/, bin/, scripts/) are not scanned as
-#     referencing sources.
-#   - Filename collisions: a file is considered referenced if its BASENAME
-#     appears anywhere in any import — two files named the same thing mask
-#     each other.
+#   Dead       reachable from neither the production roots (lib/main*.dart,
+#              bin/, tool/) nor the test roots (test/**/*_test.dart,
+#              test/flutter_test_config.dart, integration_test/). Files that
+#              only import each other are grouped as one cluster.
+#   Test-only  reachable from tests but not from production, with the shortest
+#              test path as evidence (test/a_test.dart → lib/x.dart → ...).
+#
+# A finding is a HINT for manual review, never proof that a file is safe to
+# delete:
+#
+#   - Conditional imports: every branch counts as reachable, so a branch no
+#     platform uses is never reported.
+#   - Custom entry points (scripts/, other roots, code run by name through
+#     reflection or build_runner) are not production roots.
 #
 # Exclusions (never reported):
-#   - main.dart (app entry point)
-#   - *_test.dart files (test entry points)
+#   - lib/main*.dart, test entry points, test/flutter_test_config.dart
 #   - *.g.dart / *.freezed.dart / *.gen.dart (generated files)
-#   - Any file exported via a barrel file (index.dart or any *_exports.dart)
+#   - Feature barrels (lib/features/<name>/<name>.dart), index.dart and
+#     *_exports.dart
 #
 # Usage:
 #   ./fdead.sh            # scan lib/ only
-#   ./fdead.sh --test     # scan lib/ and test/
+#   ./fdead.sh --test     # scan lib/ and the helper files of test/
 #
 # The former --clean-dead / --clean-empty flags are rejected: deletion is
 # disabled because findings require manual review.
@@ -87,92 +91,64 @@ log "Project root: $PROJECT_ROOT"
 [[ "$INCLUDE_TEST" == true ]] && log "Scanning lib/ and test/" \
                                || log "Scanning lib/ only  (use --test to include test/)"
 
-# -- Step 1: collect all dart files to check ----------------------------------
-SCAN_DIRS=("$LIB_DIR")
-[[ "$INCLUDE_TEST" == true ]] && [[ -d "$TEST_DIR" ]] && SCAN_DIRS+=("$TEST_DIR")
+# -- Reachability (file graph from fdeps.py) -----------------------------------
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if ! command -v uv >/dev/null 2>&1; then
+  echo "fdead needs uv (it runs fdeps.py)." >&2
+  exit 1
+fi
 
-# Portable collection loop (no `mapfile`): the shipped helpers must run under
-# macOS's stock Bash 3.2 as well as modern Bash — see docs/compatibility.md.
-ALL_DART_FILES=()
-while IFS= read -r f; do
-  ALL_DART_FILES+=("$f")
-done < <(find "${SCAN_DIRS[@]}" -type f -name "*.dart" | sort)
-
-# -- Step 2: collect all import/export statements across the whole project ----
-SEARCH_DIRS=("$LIB_DIR")
-[[ -d "$TEST_DIR" ]] && SEARCH_DIRS+=("$TEST_DIR")
-
-ALL_REFERENCES=$(
-  grep -rh \
-    -e "^import ['\"]" \
-    -e "^export ['\"]" \
-    -e "^part ['\"]" \
-    "${SEARCH_DIRS[@]}" \
-    --include="*.dart" 2>/dev/null || true
-)
-
-# -- Steps 3-4: one awk pass (no per-file processes) ---------------------------
-# A file is skipped when it is an entry point, generated, a feature barrel, or
-# re-exported by a barrel (by basename); otherwise it is reported when its
-# file name appears in no import/export/part line (substring match).
-EXPORTED_NAMES="$(
-  grep -rh "^export ['\"]" "${SCAN_DIRS[@]}" --include="*.dart" 2>/dev/null \
-    | grep -oE "['\"][^'\"]+\.dart['\"]" \
-    | tr -d "'\"" \
-    | sed 's#.*/##' \
-    || true
-)"
-
-UNREFERENCED_FILES=()
-SKIPPED=0
+FDEPS_ARGS=(dead)
+[[ "$INCLUDE_TEST" == true ]] && FDEPS_ARGS+=(--test)
+FDEPS_OUT="$(uv run --no-project "$SCRIPT_DIR/fdeps.py" "${FDEPS_ARGS[@]}")" || {
+  echo "fdead: fdeps.py failed." >&2
+  exit 1
+}
+DEAD_LINES=()
 while IFS= read -r line; do
+  DEAD_LINES+=("$line")
+done <<<"$FDEPS_OUT"
+
+CLUSTER_COUNT=0; DEAD_COUNT=0; TESTONLY_COUNT=0; CHECKED=0; SKIPPED=0
+for line in ${DEAD_LINES[@]+"${DEAD_LINES[@]}"}; do
   case "$line" in
-    SKIPPED\ *) SKIPPED="${line#SKIPPED }" ;;
-    *) UNREFERENCED_FILES+=("$line") ;;
+    CLUSTER\ *) CLUSTER_COUNT=$(( CLUSTER_COUNT + 1 )) ;;
+    DEAD\ *) DEAD_COUNT=$(( DEAD_COUNT + 1 )) ;;
+    TESTONLY\ *) TESTONLY_COUNT=$(( TESTONLY_COUNT + 1 )) ;;
+    STATS\ *) read -r _ CHECKED SKIPPED <<<"$line" ;;
   esac
-done < <(
-  awk -v root="$PROJECT_ROOT/" '
-    FILENAME == ARGV[1] { refs = refs "\n" $0; next }
-    FILENAME == ARGV[2] { if ($0 != "") exported[$0] = 1; next }
-    {
-      rel = substr($0, 1, length(root)) == root ? substr($0, length(root) + 1) : $0
-      n = split($0, parts, "/"); name = parts[n]; stem = substr(name, 1, length(name) - 5)
-      if (name == "main.dart" || rel ~ /^lib\/main_[^\/]*\.dart$/ || rel == "test/flutter_test_config.dart" || name ~ /_test\.dart$/ || name ~ /\.(g|freezed|gen)\.dart$/ ||
-          rel == "lib/features/" stem "/" name || (name in exported)) { skipped++; next }
-      if (index(refs, name) == 0) print rel
-    }
-    END { print "SKIPPED " skipped + 0 }
-  ' <(printf '%s\n' "$ALL_REFERENCES") <(printf '%s\n' "$EXPORTED_NAMES") \
-    <(printf '%s\n' ${ALL_DART_FILES[@]+"${ALL_DART_FILES[@]}"})
-)
+done
 
-# -- Step 5: report (advisory only — nothing is ever deleted) ------------------
+# -- Report (advisory only — nothing is ever deleted) --------------------------
 echo ""
-TOTAL=${#ALL_DART_FILES[@]}
-UNREFERENCED_COUNT=${#UNREFERENCED_FILES[@]}
-CHECKED=$(( TOTAL - SKIPPED ))
-
-echo -e "${BOLD}-- Potentially Unreferenced Files ------------------------------------${RESET}"
-
-if [[ $UNREFERENCED_COUNT -eq 0 ]]; then
-  ok "No potentially unreferenced files found. All $CHECKED checked files are referenced."
+echo -e "${BOLD}-- Potentially Unreferenced Files (dead: no production or test path) --${RESET}"
+if [[ $CLUSTER_COUNT -eq 0 && $DEAD_COUNT -eq 0 ]]; then
+  ok "No dead files found. All $CHECKED checked files are reachable."
 else
-  echo -e "  ${RED}${BOLD}$UNREFERENCED_COUNT potentially unreferenced file(s) found:${RESET}"
-  echo ""
-
-  current_dir=""
-  for f in "${UNREFERENCED_FILES[@]}"; do
-    dir=$(dirname "$f")
-    if [[ "$dir" != "$current_dir" ]]; then
-      echo -e "  ${DIM}$dir/${RESET}"
-      current_dir="$dir"
-    fi
-    dead "$(basename "$f")"
+  for line in ${DEAD_LINES[@]+"${DEAD_LINES[@]}"}; do
+    case "$line" in
+      DEAD\ *) dead "${line#DEAD }" ;;
+      CLUSTER\ *) dead "cluster (import each other): ${line#CLUSTER }" ;;
+    esac
   done
+fi
 
+echo ""
+echo -e "${BOLD}-- Test-only files (reached by tests, not by production) --------------${RESET}"
+if [[ $TESTONLY_COUNT -eq 0 ]]; then
+  ok "No test-only files found."
+else
+  for line in ${DEAD_LINES[@]+"${DEAD_LINES[@]}"}; do
+    case "$line" in
+      TESTONLY\ *) echo -e "  ${YELLOW}~${RESET}  ${line#TESTONLY }" ;;
+    esac
+  done
+fi
+
+if [[ $CLUSTER_COUNT -gt 0 || $DEAD_COUNT -gt 0 || $TESTONLY_COUNT -gt 0 ]]; then
   echo ""
-  warn "This scan is textual and advisory: conditional directives, custom entry"
-  warn "points (lib/main*.dart flavors, test/flutter_test_config.dart), and filename collisions can affect findings. Nothing was deleted;"
+  warn "Advisory: conditional-import branches all count as reachable, and custom entry"
+  warn "points (scripts/, reflection, build_runner) are not roots. Nothing was deleted;"
   warn "review each file manually before removing anything yourself."
 fi
 
@@ -206,5 +182,5 @@ else
 fi
 
 echo ""
-echo -e "${DIM}  Scanned $CHECKED files  •  Skipped $SKIPPED (main/tests/generated/barrels)  •  $EMPTY_COUNT empty dir(s)${RESET}"
+echo -e "${DIM}  Checked $CHECKED files  •  Skipped $SKIPPED (entry points/generated/barrels)  •  $EMPTY_COUNT empty dir(s)${RESET}"
 echo ""

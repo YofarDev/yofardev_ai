@@ -811,4 +811,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pickerTakePhoto => 'Prendre une photo';
+
+  @override
+  String get commonLoading => 'Chargement…';
 }

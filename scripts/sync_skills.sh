@@ -24,6 +24,11 @@
 # never written: running this from an older app would otherwise overwrite
 # the template's canonical skills with the app's older copies.
 #
+# With --user, run from the template checkout, a skill missing from a user-level
+# target is reported with the command that links it, and fails --check: Claude
+# Code only lists the skills it finds there. Generated apps skip this, their
+# copies are not the canonical ones.
+#
 # Usage:
 #   ./scripts/sync_skills.sh            # sync project-local targets
 #   ./scripts/sync_skills.sh --user     # also sync user-level targets
@@ -72,6 +77,13 @@ fi
 
 DRIFT=0
 SYNCED=0
+MISSING=0
+# Only the template has the generator at its root. A git worktree of it (.git is
+# a file) is temporary: never suggest linking to it.
+IS_TEMPLATE=false
+if [[ -f "$TEMPLATE_ROOT/create_project.dart" && ! -f "$TEMPLATE_ROOT/.git" ]]; then
+  IS_TEMPLATE=true
+fi
 
 REAL_HOME="$(cd "$HOME" && pwd -P)"
 SYNCED_REAL_DIRS=" "
@@ -86,6 +98,15 @@ for target in "${TARGETS[@]}"; do
     src_dir="$CANONICAL/$skill"
     dst_dir="$target/$skill"
     if [[ ! -d "$dst_dir" ]]; then
+      if [[ "$IS_TEMPLATE" == true && "$target" == "$HOME"/* ]]; then
+        if [[ -L "$dst_dir" ]]; then
+          diff_ "$skill is a broken link: ln -sfn \"$src_dir\" \"$dst_dir\""
+        else
+          diff_ "$skill is missing: ln -s \"$src_dir\" \"$dst_dir\""
+        fi
+        MISSING=$((MISSING + 1))
+        continue
+      fi
       skip "$skill (not present in target — skipped)"
       continue
     fi
@@ -145,6 +166,10 @@ if [[ "$CHECK_ONLY" == true ]]; then
     echo -e "${YELLOW}${BOLD}Drift detected: $DRIFT file(s) differ from .agents/skills${RESET}"
     exit 1
   fi
+  if [[ "$MISSING" -gt 0 ]]; then
+    echo -e "${YELLOW}${BOLD}$MISSING skill link(s) missing at user level (commands above)${RESET}"
+    exit 1
+  fi
   if [[ "${#PRESENT_TARGETS[@]}" -eq 0 ]]; then
     echo -e "${GREEN}No sync targets present — nothing to check (targets are optional).${RESET}"
   else
@@ -152,6 +177,9 @@ if [[ "$CHECK_ONLY" == true ]]; then
   fi
 else
   echo -e "${GREEN}Synced $SYNCED file(s) from .agents/skills (targets present: ${PRESENT_TARGETS[*]:-none})${RESET}"
+  if [[ "$MISSING" -gt 0 ]]; then
+    echo -e "${YELLOW}$MISSING skill link(s) missing at user level (commands above, nothing was linked)${RESET}"
+  fi
   echo -e "${DIM}Missing target directories are skipped — they are optional (canonical source:"
   echo -e "     .agents/skills). Tip: run with --check in CI to catch drift, and --user to update"
   echo -e "     the user-level copies (~/.agents/skills, ~/.claude/skills).${RESET}"
