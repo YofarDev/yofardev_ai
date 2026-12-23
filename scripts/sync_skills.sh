@@ -37,6 +37,21 @@
 
 set -euo pipefail
 
+# -- Help (before anything else runs) --
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help)
+      cat <<'USAGE'
+Usage: ./scripts/sync_skills.sh            copy .agents/skills to the project's copies
+       ./scripts/sync_skills.sh --user     also to the user-level copies
+       ./scripts/sync_skills.sh --check    report differences only (exit 1 if any)
+
+Never deletes anything from a copy.
+USAGE
+      exit 0 ;;
+  esac
+done
+
 # -- Flags --------------------------------------------------------------------
 USER_SCOPE=false
 CHECK_ONLY=false
