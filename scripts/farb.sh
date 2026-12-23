@@ -51,6 +51,7 @@ for a in "${@:2}"; do
   if [ "$SKIP" = 1 ]; then SKIP=0; continue; fi
   case "$a" in
     --lang|--glossary|--base) SKIP=1 ;;
+    -h|--help) usage; exit 0 ;;
     -*) ;;
     *) HAS_DIR=1 ;;
   esac

@@ -17,7 +17,8 @@
 #   - waits for a slot in the queue shared by every project on this machine
 #     (scripts/fqueue.sh): runs scoped to explicit paths use a separate light
 #     lane, so a one-file check never waits behind another project's full
-#     suite; tests run at lower CPU priority;
+#     suite, and runs on a device have their own; tests run at lower CPU
+#     priority;
 #   - FULL runs compile per shard, not per file: test files are imported into
 #     FORGE_TEST_SHARDS generated entrypoints (default = concurrency, 4;
 #     .dart_tool/flutterforge/shard_<n>_test.dart, each file in a group named
@@ -32,6 +33,10 @@
 #     come too late), and everything when a nested flutter_test_config.dart
 #     exists.
 #     FORGE_TEST_AGGREGATE=0 restores one isolate per file;
+#   - runs of 4 test files or more (a folder, several files, --changed) are
+#     grouped the same way, into 2 entrypoints of their own: a 17-file folder
+#     takes 9 s instead of 19. Fewer files, a `?line=` path, or any option
+#     besides --reporter/--concurrency keep one isolate per file;
 #   - FULL runs skip test/architecture_test.dart when lib/, pubspec.lock and
 #     the checker are unchanged since its last green run (stamp in
 #     .dart_tool/flutterforge/). Only an unfiltered full run records that
@@ -63,13 +68,37 @@
 # Only non-code changes: "nothing to test". A scoped run never stamps the
 # architecture gate; finish with fverify.sh, which always runs everything.
 #
-# Environment: FORGE_QUEUE=0 (no queue), FORGE_QUEUE_SLOTS /
-# FORGE_QUEUE_LIGHT_SLOTS (default 1 each), FORGE_NICE (default 10),
+# Environment: FORGE_QUEUE=0 (no queue), FORGE_QUEUE_SLOTS and the other queue
+# settings (see scripts/fqueue.sh), FORGE_NICE (default 10),
 # FORGE_TEST_CONCURRENCY (flutter test -j; default 4 full, 2 scoped),
 # FORGE_TEST_AGGREGATE=0, FORGE_ARCH_ALWAYS=1.
 # =============================================================================
 
 set -euo pipefail
+
+# -- Help (before anything else runs) --
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help)
+      cat <<'USAGE'
+Usage: ./scripts/ftest.sh [PATH...] [--changed[=REF]] [--slowest[=N]] [flutter test options]
+
+  PATH...         only these test files or folders (use this while iterating)
+  --changed       only the tests the git diff against HEAD can affect
+  --changed=REF   the same against merge-base(REF, HEAD)
+  --slowest[=N]   also list the N slowest files and tests (default 10)
+  (no path)       the full suite
+
+Four test files or more are grouped into a few entrypoints
+(FORGE_TEST_AGGREGATE=0: one per file).
+Waits for its turn in a machine-wide queue. Ends with up to 3 failures, then
+`FTEST ok ...` or `FTEST failed ... log=<path>`: read that log for the rest.
+Exit 0 ok, 1 failure, 2 usage. For the options of `flutter test` itself:
+flutter test --help
+USAGE
+      exit 0 ;;
+  esac
+done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=fqueue.sh
@@ -104,6 +133,8 @@ SLOWEST=""
 CHANGED=false
 CHANGED_REF=""
 VERDICT=true      # false when stdout is JSON for another tool
+SCOPE=""          # the paths of a scoped run, one per line
+MAY_GROUP=true    # false when a path is more than a plain test file or folder
 TAKES_VALUE=false # the previous option may read this argument as its value
 PREVIOUS=""
 remaining=$#
@@ -134,6 +165,14 @@ while [ "$remaining" -gt 0 ]; do
       # `file_test.dart?line=12` selects one test of it.
       if [ -e "${arg%%\?*}" ]; then
         HAS_PATHS=true
+        case "$arg" in
+          *[!A-Za-z0-9_./-]*|*..*) MAY_GROUP=false ;;
+          test/*_test.dart) ;;
+          test|test/*) [ -d "$arg" ] || MAY_GROUP=false ;;
+          *) MAY_GROUP=false ;;
+        esac
+        SCOPE="$SCOPE$arg
+"
       elif [ "$after_option" = false ]; then
         # Dropped silently, it would turn a scoped run into the full suite.
         echo "No such test file or folder: $arg" >&2
@@ -179,6 +218,8 @@ if [ "$CHANGED" = true ]; then
           while IFS= read -r changed_path; do
             [ -z "$changed_path" ] && continue
             set -- "$@" "$changed_path"
+            SCOPE="$SCOPE$changed_path
+"
             HAS_PATHS=true
           done <<EOF_CHANGED
 $(printf '%s\n' "$CHANGED_OUT" | sed '1d;/^SUMMARY /d')
@@ -191,12 +232,15 @@ fi
 LANE=heavy
 if [ "$HAS_PATHS" = true ]; then
   LANE=light
+  if fqueue_is_device_run "$@"; then
+    LANE=device
+  fi
 fi
 [ "$HAS_REPORTER" = true ] || set -- --reporter failures-only "$@"
 if [ "$HAS_CONCURRENCY" = false ]; then
   if [ -n "${FORGE_TEST_CONCURRENCY:-}" ]; then
     set -- "--concurrency=$FORGE_TEST_CONCURRENCY" "$@"
-  elif [ "$LANE" = light ]; then
+  elif [ "$LANE" != heavy ]; then
     set -- --concurrency=2 "$@"
   else
     # Measured: -j8 was no faster than -j5 (compiles are serialized) and -j4
@@ -439,7 +483,7 @@ finish() {
 
 # The file of a run of one file (the reporter then leaves it out of the names).
 ONLY_FILE=""
-if [ "$LANE" = light ]; then
+if [ "$LANE" != heavy ]; then
   for arg in "$@"; do
     case "$arg" in
       *_test.dart|*_test.dart\?*)
@@ -509,8 +553,35 @@ PYEOF
   finish "$STATUS"
 fi
 
-# -- Scoped runs, or aggregation disabled: plain flutter test ------------------
-if [ "$LANE" = light ] || [ "${FORGE_TEST_AGGREGATE:-1}" = "0" ] || [ ! -d "$PROJECT_ROOT/test" ]; then
+# -- Scoped runs of several files: grouped like a full run ----------------------
+SCOPE_FILES=""
+if [ "$LANE" = light ] && [ "$MAY_GROUP" = true ] && [ "$STAMPABLE" = true ] && [ "$PWD" = "$PROJECT_ROOT" ] \
+  && [ "${FORGE_TEST_AGGREGATE:-1}" != "0" ]; then
+  SCOPE_FILES="$(printf '%s' "$SCOPE" | while IFS= read -r path; do
+    find "$path" -name '*_test.dart' -type f
+  done | sed 's|//*|/|g' | env LC_ALL=C sort -u)"
+  # A name the generated Dart or the word splitting below could break on.
+  if [ -n "$(printf '%s\n' "$SCOPE_FILES" | sed -n '/[^A-Za-z0-9_.\/-]/p')" ]; then SCOPE_FILES=""; fi
+  if [ "$(printf '%s\n' "$SCOPE_FILES" | wc -l)" -lt 4 ]; then SCOPE_FILES=""; fi
+fi
+if [ -n "$SCOPE_FILES" ]; then
+  # Without the paths: the entrypoints replace them.
+  remaining=$#
+  while [ "$remaining" -gt 0 ]; do
+    arg="$1"; shift
+    case "
+$SCOPE" in
+      *"
+$arg
+"*) ;;
+      *) set -- "$@" "$arg" ;;
+    esac
+    remaining=$((remaining - 1))
+  done
+fi
+
+# -- Other scoped runs, or aggregation disabled: plain flutter test ------------
+if { [ "$LANE" != heavy ] && [ -z "$SCOPE_FILES" ]; } || [ "${FORGE_TEST_AGGREGATE:-1}" = "0" ] || [ ! -d "$PROJECT_ROOT/test" ]; then
   STATUS=0
   run_flutter_test "$@" || STATUS=$?
   finish "$STATUS"
@@ -523,7 +594,8 @@ mkdir -p "$STATE_DIR"
 ARCH_TEST="test/architecture_test.dart"
 ARCH_STAMP="$STATE_DIR/architecture.stamp"
 
-ALL_FILES="$(find test -name '*_test.dart' -type f | env LC_ALL=C sort)"
+ALL_FILES="$SCOPE_FILES"
+[ -n "$ALL_FILES" ] || ALL_FILES="$(find test -name '*_test.dart' -type f | env LC_ALL=C sort)"
 if [ -z "$ALL_FILES" ]; then
   # No test files: let flutter test report that in its own words.
   STATUS=0
@@ -558,7 +630,10 @@ returns_future_main() {
 AGGREGATED=""
 STANDALONE=""
 for file in $ALL_FILES; do
-  [ "$file" = "$ARCH_TEST" ] && continue
+  if [ "$file" = "$ARCH_TEST" ]; then
+    if [ -n "$SCOPE_FILES" ]; then STANDALONE="$STANDALONE $file"; fi
+    continue
+  fi
   if [ -n "$NESTED_CONFIG" ] \
     || grep -q 'matchesGoldenFile' "$file" \
     || uses_golden_helper "$file" \
@@ -590,7 +665,7 @@ arch_fingerprint() {
 
 RUN_ARCH=false
 FINGERPRINT=""
-if [ -f "$ARCH_TEST" ]; then
+if [ -z "$SCOPE_FILES" ] && [ -f "$ARCH_TEST" ]; then
   FINGERPRINT="$(arch_fingerprint)"
   if [ "${CI:-}" = "true" ] || [ "${FORGE_ARCH_ALWAYS:-0}" = "1" ] \
     || [ "$(cat "$ARCH_STAMP" 2>/dev/null || true)" != "$FINGERPRINT" ]; then
@@ -648,6 +723,14 @@ write_shard() {
 # parallelism; compiles drop from one per file to one per shard). Files are
 # balanced by size, largest first, onto the lightest shard.
 SHARDS="${FORGE_TEST_SHARDS:-${FORGE_TEST_CONCURRENCY:-4}}"
+SHARD_PREFIX="$STATE_DIR/shard_"
+if [ -n "$SCOPE_FILES" ]; then
+  # Its own files: a full run of this folder may be using the others.
+  SHARDS=2
+  SHARD_PREFIX="$STATE_DIR/shard_0$$"
+  trap 'rm -f "${SHARD_PREFIX}0_test.dart" "${SHARD_PREFIX}1_test.dart"; fqueue_release' EXIT
+  find "$STATE_DIR" -maxdepth 1 -name 'shard_0?*_test.dart' -mtime +1 -exec rm -f {} + # of killed runs
+fi
 case "$SHARDS" in ''|*[!0-9]*|0) SHARDS=4 ;; esac
 TARGETS=""
 if [ -n "$AGGREGATED" ]; then
@@ -664,8 +747,8 @@ if [ -n "$AGGREGATED" ]; then
     SHARD_FILES="$(printf '%s\n' "$ASSIGNMENT" | awk -v s="$shard" '$1 == s { print $2 }' | env LC_ALL=C sort)"
     if [ -n "$SHARD_FILES" ]; then
       # shellcheck disable=SC2086 # plain test paths
-      write_shard "$STATE_DIR/shard_${shard}_test.dart" $SHARD_FILES
-      TARGETS="$TARGETS $STATE_DIR/shard_${shard}_test.dart"
+      write_shard "${SHARD_PREFIX}${shard}_test.dart" $SHARD_FILES
+      TARGETS="$TARGETS ${SHARD_PREFIX}${shard}_test.dart"
     fi
     shard=$((shard + 1))
   done

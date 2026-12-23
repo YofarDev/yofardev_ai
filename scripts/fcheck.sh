@@ -16,6 +16,19 @@
 #   ./fcheck.sh <package_name>   # show where a specific package is imported
 # =============================================================================
 
+# -- Help (before anything else runs) --
+case "${1:-}" in
+  -h|--help)
+    cat <<'USAGE'
+Usage: ./scripts/fcheck.sh                  every dependency
+       ./scripts/fcheck.sh <package_name>   where one package is imported
+
+Read-only, run from the app root. Lists the dependencies that lib/ never
+imports: to review, not proven removable.
+USAGE
+    exit 0 ;;
+esac
+
 # Codegen annotation packages: keep them while their generator is declared.
 # value -> packages that justify keeping it
 COMPANIONS="freezed_annotation:freezed json_annotation:json_serializable"

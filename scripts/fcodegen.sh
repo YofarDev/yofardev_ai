@@ -45,7 +45,7 @@ for arg in "$@"; do
     --l10n) DO_L10N=true ;;
     --models) DO_MODELS=true ;;
     --verbose) FOUT_VERBOSE=1 ;;
-    -h|--help) usage; exit 0 ;;
+    -h|--help) usage 2>&1; exit 0 ;;
     *) echo "fcodegen: unknown argument '$arg'" >&2; usage; exit 2 ;;
   esac
 done

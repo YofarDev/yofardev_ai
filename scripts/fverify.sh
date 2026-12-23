@@ -34,6 +34,12 @@
 # pre-commit hook, installed on the first run outside CI, refuses app code that
 # has not passed. Runs narrowed by extra test arguments are not recorded.
 #
+# Already passed: when this exact content (every file, generated code, resolved
+# packages, Flutter version) passed a full run in the last 12 hours, in this
+# checkout or another worktree of it, the gate says so and ends green at once.
+# FORGE_VERIFY_ALWAYS=1 runs it anyway; CI, --coverage and runs with other
+# arguments always run. A state passed without --fix does not skip --fix.
+#
 # Codegen prerequisites: `flutter pub get`, `flutter gen-l10n` and
 # `dart run build_runner build --delete-conflicting-outputs` must already have
 # been run, or analysis will fail on missing generated parts.
@@ -45,7 +51,7 @@
 # FlutterForge app on this machine (scripts/fqueue.sh), so parallel agents in
 # several projects take turns instead of freezing the machine, and analysis
 # and tests run at lower CPU priority. FORGE_QUEUE=0 disables it (CI);
-# FORGE_QUEUE_SLOTS, FORGE_NICE and FORGE_TEST_CONCURRENCY tune it.
+# FORGE_QUEUE_SLOTS (see scripts/fqueue.sh), FORGE_NICE and FORGE_TEST_CONCURRENCY tune it.
 #
 # Usage:
 #   ./scripts/fverify.sh          # check only
@@ -53,6 +59,28 @@
 # =============================================================================
 
 set -euo pipefail
+
+# -- Help (before anything else runs) --
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help)
+      cat <<'USAGE'
+Usage: ./scripts/fverify.sh [--fix] [flutter test options]
+
+The gate to run once a change is done: format check, translation check,
+analysis, then every test.
+
+  --fix   first run `dart fix --apply` and `dart format` (rewrites files)
+
+Content that already passed in the last 12 hours is not run again
+(FORGE_VERIFY_ALWAYS=1 forces it).
+Ends with the first problems of each failed step, then `FVERIFY ok ...` or
+`FVERIFY failed steps=... log=<path>`: read that log for the rest.
+Exit 0 ok, 1 failure, 2 usage. While iterating use ./scripts/ftest.sh PATH.
+USAGE
+      exit 0 ;;
+  esac
+done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=fqueue.sh
@@ -132,6 +160,7 @@ finish_red() {
 FIX=false
 HAS_REPORTER=false
 FULL_RUN=true # false once an argument could narrow the test run
+MAY_SKIP=true  # false when the run must produce something, or test less
 SKIP_VALUE=false
 remaining=$#
 while [ "$remaining" -gt 0 ]; do
@@ -145,6 +174,7 @@ while [ "$remaining" -gt 0 ]; do
       *) FULL_RUN=false ;;
     esac
   fi
+  if [ "$arg" = --coverage ]; then MAY_SKIP=false; fi
   case "$arg" in
     --changed|--changed=*)
       echo "fverify always runs the full gate; use ./scripts/ftest.sh --changed while iterating." >&2
@@ -168,6 +198,31 @@ done
 [[ -z "$PROJECT_ROOT" ]] && fail "Could not find pubspec.yaml." && exit 1
 cd "$PROJECT_ROOT"
 
+# -- Already passed? ----------------------------------------------------------
+if [ "$FULL_RUN" = false ] || [ "${CI:-}" = "true" ] || [ "${FORGE_VERIFY_ALWAYS:-0}" = "1" ] \
+  || [ ! -f "$SCRIPT_DIR/fguard.sh" ]; then
+  MAY_SKIP=false
+fi
+MODE=check
+[ "$FIX" = false ] || MODE=fix
+PASSED_STATE=""
+# Ends the run green when the content now in the folder has already passed.
+skip_if_passed() {
+  [ "$MAY_SKIP" = true ] || return 0
+  local minutes
+  PASSED_STATE="$(bash "$SCRIPT_DIR/fguard.sh" state || true)"
+  [ -n "$PASSED_STATE" ] || return 0
+  minutes="$(bash "$SCRIPT_DIR/fguard.sh" was-passed "$MODE" "$PASSED_STATE")" || return 0
+  bash "$SCRIPT_DIR/fguard.sh" install || true
+  bash "$SCRIPT_DIR/fguard.sh" record "$(bash "$SCRIPT_DIR/fguard.sh" fingerprint || true)" || true
+  [ -n "$FOUT_LOG" ] || fout_init FVERIFY "$PROJECT_ROOT"
+  VERIFY_LOG="$FOUT_LOG"
+  ok "this exact content passed the gate $minutes min ago: not run again (FORGE_VERIFY_ALWAYS=1 runs it)."
+  fout_ok "already-passed=${minutes}min" | tee -a "$VERIFY_LOG"
+  exit 0
+}
+skip_if_passed # before waiting in the queue
+
 fqueue_acquire "fverify"
 START_TS=$SECONDS
 fout_init FVERIFY "$PROJECT_ROOT"
@@ -175,6 +230,9 @@ VERIFY_LOG="$FOUT_LOG"
 # As fqueue.sh sets them, plus the verdict.
 trap 'fqueue_release; fout_verdict failed interrupted "log=$(fout_log_path)"; exit 130' INT
 trap 'fqueue_release; fout_verdict failed interrupted "log=$(fout_log_path)"; exit 143' TERM
+
+# Another worktree may have passed the same content during the wait.
+if [ "$SECONDS" -gt 5 ]; then skip_if_passed; fi
 
 # Formatting covers the Dart source roots only. A bare `dart format .` also
 # walks gitignored trees such as build/ (Swift Package Manager checkouts,
@@ -236,6 +294,12 @@ if [ "${CI:-}" != "true" ] && [ -f "$SCRIPT_DIR/fguard.sh" ]; then
   [ "$FULL_RUN" = false ] || GUARD_FINGERPRINT="$(bash "$SCRIPT_DIR/fguard.sh" fingerprint || true)"
 fi
 
+# The content to record if it passes: as it is now, after --fix rewrote it.
+if [ "$FULL_RUN" = true ] && [ "${CI:-}" != "true" ] && [ -f "$SCRIPT_DIR/fguard.sh" ] \
+  && { [ "$FIX" = true ] || [ -z "$PASSED_STATE" ]; }; then
+  PASSED_STATE="$(bash "$SCRIPT_DIR/fguard.sh" state || true)"
+fi
+
 # -- 1. Format check (non-mutating) ---------------------------------------------
 FORMAT_OK=true
 step "dart format check"
@@ -259,6 +323,7 @@ fi
 # format check, so analysis and tests still report in the same pass.
 ARB_OK=true
 ARB_RAN=false
+ARB_SKIPPED=false
 if [ -f "$SCRIPT_DIR/farb.sh" ] && { [ -f l10n.yaml ] || [ -f lib/l10n/app_en.arb ]; }; then
   step "ARB gate (scripts/farb.sh check)"
   if ! command -v uv >/dev/null 2>&1 && [ "${CI:-}" = "true" ]; then
@@ -266,6 +331,7 @@ if [ -f "$SCRIPT_DIR/farb.sh" ] && { [ -f l10n.yaml ] || [ -f lib/l10n/app_en.ar
     fail "uv not found — the ARB gate cannot run on CI. Install uv in the workflow (astral-sh/setup-uv)."
     step_failed arb "✗ arb: uv not found"
   elif ! command -v uv >/dev/null 2>&1; then
+    ARB_SKIPPED=true
     say "[verify] uv not found — ARB gate skipped (install uv to enforce it)."
   elif logged bash "$SCRIPT_DIR/farb.sh" check; then
     ARB_RAN=true
@@ -333,6 +399,11 @@ if [ "$FORMAT_OK" = false ]; then
 fi
 if [ -n "$GUARD_FINGERPRINT" ]; then
   bash "$SCRIPT_DIR/fguard.sh" record "$GUARD_FINGERPRINT" || true
+fi
+# Only what was the same from start to end, with every step run, is skipped later.
+if [ -n "$PASSED_STATE" ] && [ "$ARB_SKIPPED" = false ] \
+  && [ "$(bash "$SCRIPT_DIR/fguard.sh" state || true)" = "$PASSED_STATE" ]; then
+  bash "$SCRIPT_DIR/fguard.sh" passed "$MODE" "$PASSED_STATE" || true
 fi
 echo ""
 echo -e "${BOLD}-- verify -----------------------------------------------------------${RESET}"

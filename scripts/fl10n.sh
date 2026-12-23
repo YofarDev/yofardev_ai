@@ -26,6 +26,24 @@
 
 set -euo pipefail
 
+# -- Help (before anything else runs) --
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help)
+      cat <<'USAGE'
+Usage: ./scripts/fl10n.sh [--test] [PATH...] [--changed[=REF]]
+
+Read-only. Lists hardcoded user-facing strings of lib/ (add them with fstr.sh).
+
+  --test          also scan test/
+  PATH...         only these files or directories
+  --changed       only the lines changed against HEAD, and untracked files
+  --changed=REF   only the lines changed since merge-base(REF, HEAD)
+USAGE
+      exit 0 ;;
+  esac
+done
+
 # -- Flags --------------------------------------------------------------------
 INCLUDE_TEST=false
 CHANGED=false

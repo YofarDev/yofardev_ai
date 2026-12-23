@@ -52,11 +52,20 @@ usage() {
     echo "  --update    - change existing keys instead of adding new ones"
     echo "  --rename old new [--apply] [projectPath]"
     echo "              - rename a key everywhere (preview by default; --apply writes)"
+    echo "  -h, --help  - print this text and do nothing"
     echo ""
     echo "Example:"
     echo "  fstr.sh myNewKey \"Bonjour\" \"Hello\""
     echo "  fstr.sh titleKey \"Titre\" \"Title\" bodyKey \"Corps\" \"Body\""
 }
+# Fewer than three arguments cannot be a key and its texts, so --help is not one.
+if [ $# -lt 3 ]; then
+    for arg in "$@"; do
+        case "$arg" in
+            -h|--help) usage; exit 0 ;;
+        esac
+    done
+fi
 if [ "${1:-}" = "--rename" ]; then
     shift
     RENAME_APPLY=""

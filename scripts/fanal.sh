@@ -13,6 +13,18 @@
 
 set -euo pipefail
 
+# -- Help (before anything else runs) --
+case "${1:-}" in
+  -h|--help)
+    cat <<'USAGE'
+Usage: ./scripts/fanal.sh [project_path]
+
+Gathers leads for an audit and writes them to <project>/flutter_analysis.md,
+overwriting it. Default: the current directory. Heuristic: check each lead.
+USAGE
+    exit 0 ;;
+esac
+
 PROJECT_DIR="${1:-.}"
 PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
 LIB_DIR="$PROJECT_DIR/lib"

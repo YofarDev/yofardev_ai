@@ -38,6 +38,22 @@
 
 set -euo pipefail
 
+# -- Help (before anything else runs) --
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help)
+      cat <<'USAGE'
+Usage: ./scripts/fdead.sh [--test]
+
+Read-only. Lists the lib/ files that nothing imports, and those reachable only
+from tests. Advisory: it cannot prove that a file is safe to delete. Needs uv.
+
+  --test   also scan the helper files of test/
+USAGE
+      exit 0 ;;
+  esac
+done
+
 # -- Flags --------------------------------------------------------------------
 INCLUDE_TEST=false
 

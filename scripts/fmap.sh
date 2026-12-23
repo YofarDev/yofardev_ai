@@ -2,11 +2,12 @@
 # =============================================================================
 # fmap.sh — compact project map for orienting at the start of a session.
 #
-# One line per feature: routes, optional layers (service/dto), module/barrel
-# presence, whether the module is wired into DI and the router, and which
-# other features it imports (through their barrels). Read-only, text-based:
-# it reads `// fgen:`-style wiring and import lines, not the analyzer, so
-# treat it as orientation, not proof (architecture_test.dart is the gate).
+# The translation folder with its languages, then one line per feature: routes,
+# optional layers (service/dto), module/barrel presence, whether the module is
+# wired into DI and the router, and which other features it imports (through
+# their barrels). Read-only, text-based: it reads `// fgen:`-style wiring and
+# import lines, not the analyzer, so treat it as orientation, not proof
+# (architecture_test.dart is the gate).
 #
 # Usage: ./scripts/fmap.sh            # overview, one line per feature
 #        ./scripts/fmap.sh <feature>  # one feature: routes, consumers, tests
@@ -17,6 +18,23 @@
 #                                     # `fdart.dart api`; unknown feature: exit 2
 # =============================================================================
 set -euo pipefail
+
+# -- Help (before anything else runs) --
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help)
+      cat <<'USAGE'
+Usage: ./scripts/fmap.sh                   the project: core, translations, one
+                                           line per feature
+       ./scripts/fmap.sh <feature>         its routes, consumers, tests and a
+                                           test command
+       ./scripts/fmap.sh <feature> --api   its public contracts
+
+Read-only. With a feature it needs uv; unknown feature: exit 2.
+USAGE
+      exit 0 ;;
+  esac
+done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT=""
@@ -81,6 +99,23 @@ count() { find "$1" -name '*.dart' ! -name '*.g.dart' ! -name '*.freezed.dart' !
 
 echo "$PACKAGE — lib: $(count lib) files, test: $(count test) files (excl. generated)"
 echo "core: $(ls -d lib/core/*/ 2>/dev/null | xargs -n1 basename 2>/dev/null | tr '\n' ' ')"
+
+# Where the texts are (l10n.yaml; Flutter's default folder is lib/l10n) and in
+# which languages, the template's first.
+if [[ -f l10n.yaml ]]; then
+  l10n_value() { sed -nE "s/^$1:[[:space:]]*([^#]*).*/\\1/p" l10n.yaml | head -n 1 | tr -d "\"'\r" | sed -E 's/[[:space:]]+$//'; }
+  arb_language() { basename "$1" | sed -E 's/^(.*_)?([a-z]{2,3}(_[A-Za-z0-9]+)*)\.arb$/\2/'; }
+  ARB_DIR="$(l10n_value arb-dir)"; ARB_DIR="${ARB_DIR:-lib/l10n}"; ARB_DIR="${ARB_DIR%/}"
+  TEMPLATE_ARB="$(l10n_value template-arb-file)"
+  TEMPLATE_LANGUAGE="$(arb_language "${TEMPLATE_ARB:-app_en.arb}")"
+  languages=""
+  for arb in "$ARB_DIR"/*.arb; do
+    [[ -f "$arb" ]] || continue
+    language="$(arb_language "$arb")"
+    [[ "$language" == "$TEMPLATE_LANGUAGE" ]] || languages="$languages, $language"
+  done
+  echo "translations: $ARB_DIR/*.arb — $TEMPLATE_LANGUAGE (template)$languages; add or change texts with ./scripts/fstr.sh"
+fi
 
 if [[ ! -d lib/features ]]; then
   echo "features: none"
