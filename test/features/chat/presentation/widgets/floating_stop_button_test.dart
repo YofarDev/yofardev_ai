@@ -36,6 +36,7 @@ import 'package:yofardev_ai/core/repositories/settings_repository.dart';
 import 'package:yofardev_ai/features/sound/domain/tts_queue_item.dart';
 import 'package:yofardev_ai/features/talking/domain/services/tts_playback_service.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/talking_cubit.dart';
+import 'package:yofardev_ai/features/talking/presentation/bloc/talking_state.dart';
 import 'package:yofardev_ai/core/l10n/app_localization_delegates.dart';
 
 class MockAvatarRepository extends Mock implements AvatarRepository {}
@@ -529,7 +530,7 @@ void main() {
     });
 
     testWidgets('should show while speaking', (WidgetTester tester) async {
-      talkingCubit.setSpeakingState();
+      talkingCubit.emit(const TalkingState.speaking());
 
       await tester.pumpWidget(
         MaterialApp(

@@ -73,12 +73,13 @@ sealed class Chat with _$Chat {
           (dynamic x) => ChatEntry.fromJson(x as Map<String, dynamic>),
         ),
       ),
-      avatar: Avatar.fromMap(
-        map['avatar'] as Map<String, dynamic>? ?? <String, dynamic>{},
-      ),
+      avatar: switch (map['avatar']) {
+        final Map<String, dynamic> avatar => Avatar.fromMap(avatar),
+        _ => const Avatar(),
+      },
       language: map['language'] as String? ?? 'en',
       persona: ChatPersona.fromName(map['persona'] as String?),
-      // NEW FIELDS (with defaults for backward compatibility):
+      // Chats saved before titles existed have neither key.
       title: map['title'] as String? ?? '',
       titleGenerated: map['titleGenerated'] as bool? ?? false,
     );

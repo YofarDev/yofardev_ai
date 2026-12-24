@@ -6,8 +6,7 @@ import '../../../../../core/models/talking_phase.dart';
 ///
 /// 1. [listening] (push-to-talk open) → listening;
 /// 2. [error] (the short flash after a failed reply) → error;
-/// 3. audio playing ([TalkingPhase.speaking] / [TalkingPhase.waiting]) →
-///    speaking;
+/// 3. audio playing ([TalkingPhase.speaking]) → speaking;
 /// 4. a reply in flight ([TalkingPhase.generating], [ChatStatus.typing] /
 ///    [ChatStatus.streaming], or the composer's own [submitting]) →
 ///    thinking (the composer may hold speaking over it between two
@@ -28,7 +27,7 @@ ComposerOrbState resolveComposerMode({
   if (error) {
     return ComposerOrbState.error;
   }
-  if (phase == TalkingPhase.speaking || phase == TalkingPhase.waiting) {
+  if (phase == TalkingPhase.speaking) {
     return ComposerOrbState.speaking;
   }
   if (phase == TalkingPhase.generating ||

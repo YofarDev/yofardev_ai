@@ -27,7 +27,6 @@ void main() {
       expect(_mode(chatStatus: ChatStatus.loaded), ComposerOrbState.idle);
       expect(_mode(chatStatus: ChatStatus.initial), ComposerOrbState.idle);
       expect(_mode(chatStatus: ChatStatus.interrupted), ComposerOrbState.idle);
-      expect(_mode(phase: TalkingPhase.error), ComposerOrbState.idle);
     });
 
     test('a draft: typing', () {
@@ -47,7 +46,6 @@ void main() {
 
     test('audio playing: speaking, over thinking', () {
       expect(_mode(phase: TalkingPhase.speaking), ComposerOrbState.speaking);
-      expect(_mode(phase: TalkingPhase.waiting), ComposerOrbState.speaking);
       expect(
         _mode(
           phase: TalkingPhase.speaking,

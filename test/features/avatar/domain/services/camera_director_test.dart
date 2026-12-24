@@ -115,7 +115,7 @@ void main() {
           d.setJourney(true);
           d.onSceneEvent();
           d.setProp(AvatarProp.tablet);
-          d.setPhase(TalkingPhase.waiting);
+          d.setPhase(TalkingPhase.generating);
           d.setComposing(true);
           d.setSpeaking(true);
           d.onSentence('Really?', intensity: 0.9);
@@ -270,7 +270,7 @@ void main() {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setProp(AvatarProp.newspaper);
           d.setComposing(true);
-          d.setPhase(TalkingPhase.waiting);
+          d.setPhase(TalkingPhase.generating);
           expect(shots, hasLength(1));
           expect(shots.single.shot, Shot.propInsert);
         });
@@ -546,21 +546,15 @@ void main() {
         });
       });
 
-      test('waiting and generating push to medium, idle and error do not', () {
-        for (final TalkingPhase phase in <TalkingPhase>[
-          TalkingPhase.waiting,
-          TalkingPhase.generating,
-        ]) {
-          _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
-            d.setPhase(phase);
-            expect(shots, hasLength(1), reason: phase.name);
-            _expectShot(shots.single, Shot.medium, CameraMove.ease, ms: 1200);
-          });
-        }
+      test('generating pushes to medium, idle and speaking do not', () {
+        _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
+          d.setPhase(TalkingPhase.generating);
+          expect(shots, hasLength(1));
+          _expectShot(shots.single, Shot.medium, CameraMove.ease, ms: 1200);
+        });
         for (final TalkingPhase phase in <TalkingPhase>[
           TalkingPhase.idle,
           TalkingPhase.speaking,
-          TalkingPhase.error,
         ]) {
           _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
             d.setPhase(phase);
@@ -572,7 +566,7 @@ void main() {
       test('stays medium while either condition holds', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setComposing(true);
-          d.setPhase(TalkingPhase.waiting);
+          d.setPhase(TalkingPhase.generating);
           d.setComposing(false);
           async.elapse(const Duration(seconds: 10));
           expect(shots, hasLength(1));
@@ -672,7 +666,7 @@ void main() {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setComposing(true);
           d.setComposing(true);
-          d.setPhase(TalkingPhase.waiting);
+          d.setPhase(TalkingPhase.generating);
           d.setPhase(TalkingPhase.generating);
           expect(shots, hasLength(1));
           d.setProp(AvatarProp.tablet);

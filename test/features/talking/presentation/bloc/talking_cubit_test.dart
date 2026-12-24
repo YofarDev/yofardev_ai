@@ -6,7 +6,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/models/performance/speech_timeline.dart';
 import 'package:yofardev_ai/core/models/performance/viseme.dart';
 import 'package:yofardev_ai/core/models/chat_status.dart';
-import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
 import 'package:yofardev_ai/core/services/audio/interruption_service.dart';
 import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
@@ -89,30 +88,16 @@ void main() {
     test('initial state should be idle', () {
       expect(cubit.state, isA<IdleState>());
       expect(cubit.state.shouldShowTalking, isFalse);
-      expect(cubit.state.isPlaying, isFalse);
-      expect(cubit.state.isTalking, isFalse);
-      expect(cubit.state.status, TalkingStatus.idle);
     });
 
     group('init', () {
       test('should set state to idle', () async {
-        cubit.setSpeakingState();
+        cubit.emit(const TalkingState.speaking());
         expect(cubit.state, isA<SpeakingState>());
 
         await cubit.init();
 
         expect(cubit.state, isA<IdleState>());
-      });
-    });
-
-    group('setSpeakingState', () {
-      test('should emit speaking state', () {
-        cubit.setSpeakingState();
-
-        expect(cubit.state, isA<SpeakingState>());
-        expect(cubit.state.shouldShowTalking, isTrue);
-        expect(cubit.state.isPlaying, isTrue);
-        expect(cubit.state.status, TalkingStatus.success);
       });
     });
 
@@ -127,24 +112,14 @@ void main() {
     });
 
     group('State extensions', () {
-      test('generating shows talking without playing audio', () {
+      test('generating shows talking', () {
         const TalkingState state = TalkingState.generating();
 
         expect(state.shouldShowTalking, isTrue);
-        expect(state.isPlaying, isFalse);
-        expect(state.status, TalkingStatus.loading);
       });
 
-      test('waiting plays audio without showing talking', () {
-        const TalkingState state = TalkingState.waiting();
-
-        expect(state.shouldShowTalking, isFalse);
-        expect(state.isPlaying, isTrue);
-      });
-
-      test('idle does neither', () {
+      test('idle does not', () {
         expect(cubit.state.shouldShowTalking, isFalse);
-        expect(cubit.state.isPlaying, isFalse);
       });
     });
 
@@ -157,40 +132,11 @@ void main() {
         expect(state1.hashCode, equals(state2.hashCode));
       });
 
-      test('waiting states are equal', () {
-        const TalkingState state1 = TalkingState.waiting();
-        const TalkingState state2 = TalkingState.waiting();
-
-        expect(state1, equals(state2));
-      });
-
       test('speaking states are equal', () {
         const TalkingState state1 = TalkingState.speaking();
         const TalkingState state2 = TalkingState.speaking();
 
         expect(state1, equals(state2));
-      });
-
-      test('error states with same message are equal', () {
-        const TalkingState state1 = TalkingState.error(
-          UnknownFailure('Test error'),
-        );
-        const TalkingState state2 = TalkingState.error(
-          UnknownFailure('Test error'),
-        );
-
-        expect(state1, equals(state2));
-      });
-
-      test('error states with different messages are not equal', () {
-        const TalkingState state1 = TalkingState.error(
-          UnknownFailure('Error 1'),
-        );
-        const TalkingState state2 = TalkingState.error(
-          UnknownFailure('Error 2'),
-        );
-
-        expect(state1, isNot(equals(state2)));
       });
 
       test('different state types are not equal', () {
@@ -206,9 +152,9 @@ void main() {
         'multiple rapid state changes',
         build: () => cubit,
         act: (TalkingCubit c) async {
-          c.setSpeakingState();
+          c.emit(const TalkingState.speaking());
           await c.stop();
-          c.setSpeakingState();
+          c.emit(const TalkingState.speaking());
           await c.stop();
         },
         expect: () => <TalkingState>[
@@ -257,7 +203,7 @@ void main() {
           return cubit;
         },
         act: (TalkingCubit c) async {
-          c.setSpeakingState();
+          c.emit(const TalkingState.speaking());
           await interruptionService.interrupt();
           await Future<void>.delayed(const Duration(milliseconds: 100));
         },

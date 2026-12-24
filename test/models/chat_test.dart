@@ -159,6 +159,13 @@ void main() {
       expect(chat.toMap(), isNot(contains('systemPrompt')));
     });
 
+    test('should load a chat saved without an avatar', () {
+      final Chat chat = Chat.fromMap(<String, dynamic>{'id': 'chat123'});
+
+      expect(chat.id, 'chat123');
+      expect(chat.avatar, const Avatar());
+    });
+
     test('should handle empty entries list', () {
       const Chat chat = Chat(id: 'chat123', entries: <ChatEntry>[]);
 

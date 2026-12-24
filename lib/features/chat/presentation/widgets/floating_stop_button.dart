@@ -33,9 +33,7 @@ class FloatingStopButton extends StatelessWidget {
         );
     final bool shouldShow =
         (!onlyText && chatStatus == ChatStatus.streaming) ||
-        talkingPhase == TalkingPhase.speaking ||
-        talkingPhase == TalkingPhase.generating ||
-        talkingPhase == TalkingPhase.waiting;
+        talkingPhase != TalkingPhase.idle;
 
     if (!shouldShow) {
       return const SizedBox.shrink();

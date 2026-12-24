@@ -40,9 +40,10 @@ void main() {
         ToolIconKind.values.map((ToolIconKind k) => k.name),
         orderedEquals(UiKitContract.toolKindValues),
       );
+      // The artwork also draws phases the app never enters.
       expect(
-        TalkingPhase.values.map((TalkingPhase p) => p.name),
-        orderedEquals(UiKitContract.glowPhaseValues),
+        UiKitContract.glowPhaseValues,
+        containsAllInOrder(TalkingPhase.values.map((TalkingPhase p) => p.name)),
       );
     });
   });

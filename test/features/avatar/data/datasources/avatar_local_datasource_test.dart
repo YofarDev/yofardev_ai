@@ -73,24 +73,30 @@ void main() {
     );
   });
 
-  test(
-    'an unknown exception maps through the mapper, never to not-found',
-    () async {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      // Valid JSON whose persona name does not exist → ArgumentError inside
-      // Chat.fromMap; it must not come back as ok(null) ("chat absent").
-      await prefs.setString(
-        'chat_badPersona',
-        jsonEncode(<String, dynamic>{'id': 'badPersona', 'persona': 'bogus'}),
-      );
+  test('an avatar without its fields is corrupt, not absent', () async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'chat_badAvatar',
+      jsonEncode(<String, dynamic>{
+        'id': 'badAvatar',
+        'avatar': <String, dynamic>{},
+      }),
+    );
 
-      final Result<Chat?> result = await datasource.getChat('badPersona');
+    final Result<Chat?> result = await datasource.getChat('badAvatar');
 
-      expect(result.isOk, false);
-      expect(
-        result.when(err: (Failure f) => f, ok: (_) => throw StateError('err')),
-        isA<Failure>(),
-      );
-    },
-  );
+    expect(result.isOk, false);
+  });
+
+  test('an unknown persona falls back to the default one', () async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'chat_badPersona',
+      jsonEncode(<String, dynamic>{'id': 'badPersona', 'persona': 'bogus'}),
+    );
+
+    final Result<Chat?> result = await datasource.getChat('badPersona');
+
+    expect(result.getOrNull?.persona, const Chat().persona);
+  });
 }

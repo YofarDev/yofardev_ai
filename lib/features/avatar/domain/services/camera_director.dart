@@ -15,7 +15,7 @@ import '../../../../core/models/talking_phase.dart';
 /// 4. a prop out: `propInsert`, eased 700 ms;
 /// 5. speaking: the framing changes only in [onSentence], as a cut (see
 ///    there), and every sentence pushes in slowly (creep);
-/// 6. composing, or the phase waiting / generating: `medium`, eased 1.2 s;
+/// 6. composing, or the phase generating: `medium`, eased 1.2 s;
 /// 7. otherwise, 2.5 s later: `wide`, eased 1.5 s.
 ///
 /// Cuts only come from [onSentence] (and the one reduce-motion lock); every
@@ -241,9 +241,7 @@ class CameraDirector {
       _ease(Shot.propInsert, propPush);
     } else if (_speaking) {
       _cancelIdle();
-    } else if (_composing ||
-        _phase == TalkingPhase.waiting ||
-        _phase == TalkingPhase.generating) {
+    } else if (_composing || _phase == TalkingPhase.generating) {
       _ease(Shot.medium, thinkPush);
     } else if (_idleTimer == null && _shot.value.shot != Shot.wide) {
       _idleTimer = Timer(idleDelay, () {
@@ -262,7 +260,6 @@ class CameraDirector {
       _prop == AvatarProp.none &&
       !_speaking &&
       !_composing &&
-      _phase != TalkingPhase.waiting &&
       _phase != TalkingPhase.generating;
 
   void _ease(Shot target, Duration duration) {

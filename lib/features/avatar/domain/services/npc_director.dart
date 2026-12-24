@@ -496,10 +496,9 @@ class NpcDirector {
     _update();
   }
 
-  /// The talking phase: waiting and generating are the avatar thinking.
+  /// The talking phase: generating is the avatar thinking.
   void setPhase(TalkingPhase phase) {
-    final bool thinking =
-        phase == TalkingPhase.waiting || phase == TalkingPhase.generating;
+    final bool thinking = phase == TalkingPhase.generating;
     if (thinking == _thinking) {
       return;
     }

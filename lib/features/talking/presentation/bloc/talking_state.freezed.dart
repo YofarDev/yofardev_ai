@@ -92,15 +92,13 @@ extension TalkingStatePatterns on TalkingState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( IdleState value)?  idle,TResult Function( WaitingState value)?  waiting,TResult Function( GeneratingState value)?  generating,TResult Function( SpeakingState value)?  speaking,TResult Function( ErrorState value)?  error,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( IdleState value)?  idle,TResult Function( GeneratingState value)?  generating,TResult Function( SpeakingState value)?  speaking,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case IdleState() when idle != null:
-return idle(_that);case WaitingState() when waiting != null:
-return waiting(_that);case GeneratingState() when generating != null:
+return idle(_that);case GeneratingState() when generating != null:
 return generating(_that);case SpeakingState() when speaking != null:
-return speaking(_that);case ErrorState() when error != null:
-return error(_that);case _:
+return speaking(_that);case _:
   return orElse();
 
 }
@@ -118,15 +116,13 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( IdleState value)  idle,required TResult Function( WaitingState value)  waiting,required TResult Function( GeneratingState value)  generating,required TResult Function( SpeakingState value)  speaking,required TResult Function( ErrorState value)  error,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( IdleState value)  idle,required TResult Function( GeneratingState value)  generating,required TResult Function( SpeakingState value)  speaking,}){
 final _that = this;
 switch (_that) {
 case IdleState():
-return idle(_that);case WaitingState():
-return waiting(_that);case GeneratingState():
+return idle(_that);case GeneratingState():
 return generating(_that);case SpeakingState():
-return speaking(_that);case ErrorState():
-return error(_that);}
+return speaking(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -140,15 +136,13 @@ return error(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( IdleState value)?  idle,TResult? Function( WaitingState value)?  waiting,TResult? Function( GeneratingState value)?  generating,TResult? Function( SpeakingState value)?  speaking,TResult? Function( ErrorState value)?  error,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( IdleState value)?  idle,TResult? Function( GeneratingState value)?  generating,TResult? Function( SpeakingState value)?  speaking,}){
 final _that = this;
 switch (_that) {
 case IdleState() when idle != null:
-return idle(_that);case WaitingState() when waiting != null:
-return waiting(_that);case GeneratingState() when generating != null:
+return idle(_that);case GeneratingState() when generating != null:
 return generating(_that);case SpeakingState() when speaking != null:
-return speaking(_that);case ErrorState() when error != null:
-return error(_that);case _:
+return speaking(_that);case _:
   return null;
 
 }
@@ -165,14 +159,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( MouthState mouthState)?  idle,TResult Function( MouthState mouthState)?  waiting,TResult Function( MouthState mouthState)?  generating,TResult Function( MouthState mouthState)?  speaking,TResult Function( Failure failure,  MouthState mouthState)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( MouthState mouthState)?  idle,TResult Function( MouthState mouthState)?  generating,TResult Function( MouthState mouthState)?  speaking,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case IdleState() when idle != null:
-return idle(_that.mouthState);case WaitingState() when waiting != null:
-return waiting(_that.mouthState);case GeneratingState() when generating != null:
+return idle(_that.mouthState);case GeneratingState() when generating != null:
 return generating(_that.mouthState);case SpeakingState() when speaking != null:
-return speaking(_that.mouthState);case ErrorState() when error != null:
-return error(_that.failure,_that.mouthState);case _:
+return speaking(_that.mouthState);case _:
   return orElse();
 
 }
@@ -190,14 +182,12 @@ return error(_that.failure,_that.mouthState);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( MouthState mouthState)  idle,required TResult Function( MouthState mouthState)  waiting,required TResult Function( MouthState mouthState)  generating,required TResult Function( MouthState mouthState)  speaking,required TResult Function( Failure failure,  MouthState mouthState)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( MouthState mouthState)  idle,required TResult Function( MouthState mouthState)  generating,required TResult Function( MouthState mouthState)  speaking,}) {final _that = this;
 switch (_that) {
 case IdleState():
-return idle(_that.mouthState);case WaitingState():
-return waiting(_that.mouthState);case GeneratingState():
+return idle(_that.mouthState);case GeneratingState():
 return generating(_that.mouthState);case SpeakingState():
-return speaking(_that.mouthState);case ErrorState():
-return error(_that.failure,_that.mouthState);}
+return speaking(_that.mouthState);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -211,14 +201,12 @@ return error(_that.failure,_that.mouthState);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( MouthState mouthState)?  idle,TResult? Function( MouthState mouthState)?  waiting,TResult? Function( MouthState mouthState)?  generating,TResult? Function( MouthState mouthState)?  speaking,TResult? Function( Failure failure,  MouthState mouthState)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( MouthState mouthState)?  idle,TResult? Function( MouthState mouthState)?  generating,TResult? Function( MouthState mouthState)?  speaking,}) {final _that = this;
 switch (_that) {
 case IdleState() when idle != null:
-return idle(_that.mouthState);case WaitingState() when waiting != null:
-return waiting(_that.mouthState);case GeneratingState() when generating != null:
+return idle(_that.mouthState);case GeneratingState() when generating != null:
 return generating(_that.mouthState);case SpeakingState() when speaking != null:
-return speaking(_that.mouthState);case ErrorState() when error != null:
-return error(_that.failure,_that.mouthState);case _:
+return speaking(_that.mouthState);case _:
   return null;
 
 }
@@ -286,74 +274,6 @@ class _$IdleStateCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @override @pragma('vm:prefer-inline') $Res call({Object? mouthState = null,}) {
   return _then(IdleState(
-null == mouthState ? _self.mouthState : mouthState // ignore: cast_nullable_to_non_nullable
-as MouthState,
-  ));
-}
-
-
-}
-
-/// @nodoc
-
-
-class WaitingState implements TalkingState {
-  const WaitingState([this.mouthState = MouthState.closed]);
-  
-
-@override@JsonKey() final  MouthState mouthState;
-
-/// Create a copy of TalkingState
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$WaitingStateCopyWith<WaitingState> get copyWith => _$WaitingStateCopyWithImpl<WaitingState>(this, _$identity);
-
-
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is WaitingState&&(identical(other.mouthState, mouthState) || other.mouthState == mouthState));
-}
-
-
-@override
-int get hashCode {
-    return Object.hash(runtimeType,mouthState);
-}
-
-@override
-String toString() {
-    return 'TalkingState.waiting(mouthState: $mouthState)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $WaitingStateCopyWith<$Res> implements $TalkingStateCopyWith<$Res> {
-  factory $WaitingStateCopyWith(WaitingState value, $Res Function(WaitingState) _then) = _$WaitingStateCopyWithImpl;
-@override @useResult
-$Res call({
- MouthState mouthState
-});
-
-
-
-
-}
-/// @nodoc
-class _$WaitingStateCopyWithImpl<$Res>
-    implements $WaitingStateCopyWith<$Res> {
-  _$WaitingStateCopyWithImpl(this._self, this._then);
-
-  final WaitingState _self;
-  final $Res Function(WaitingState) _then;
-
-/// Create a copy of TalkingState
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mouthState = null,}) {
-  return _then(WaitingState(
 null == mouthState ? _self.mouthState : mouthState // ignore: cast_nullable_to_non_nullable
 as MouthState,
   ));
@@ -491,76 +411,6 @@ class _$SpeakingStateCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? mouthState = null,}) {
   return _then(SpeakingState(
 null == mouthState ? _self.mouthState : mouthState // ignore: cast_nullable_to_non_nullable
-as MouthState,
-  ));
-}
-
-
-}
-
-/// @nodoc
-
-
-class ErrorState implements TalkingState {
-  const ErrorState(this.failure, [this.mouthState = MouthState.closed]);
-  
-
- final  Failure failure;
-@override@JsonKey() final  MouthState mouthState;
-
-/// Create a copy of TalkingState
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ErrorStateCopyWith<ErrorState> get copyWith => _$ErrorStateCopyWithImpl<ErrorState>(this, _$identity);
-
-
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ErrorState&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.mouthState, mouthState) || other.mouthState == mouthState));
-}
-
-
-@override
-int get hashCode {
-    return Object.hash(runtimeType,failure,mouthState);
-}
-
-@override
-String toString() {
-    return 'TalkingState.error(failure: $failure, mouthState: $mouthState)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ErrorStateCopyWith<$Res> implements $TalkingStateCopyWith<$Res> {
-  factory $ErrorStateCopyWith(ErrorState value, $Res Function(ErrorState) _then) = _$ErrorStateCopyWithImpl;
-@override @useResult
-$Res call({
- Failure failure, MouthState mouthState
-});
-
-
-
-
-}
-/// @nodoc
-class _$ErrorStateCopyWithImpl<$Res>
-    implements $ErrorStateCopyWith<$Res> {
-  _$ErrorStateCopyWithImpl(this._self, this._then);
-
-  final ErrorState _self;
-  final $Res Function(ErrorState) _then;
-
-/// Create a copy of TalkingState
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? failure = null,Object? mouthState = null,}) {
-  return _then(ErrorState(
-null == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
-as Failure,null == mouthState ? _self.mouthState : mouthState // ignore: cast_nullable_to_non_nullable
 as MouthState,
   ));
 }

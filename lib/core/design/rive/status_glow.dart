@@ -38,13 +38,9 @@ class StatusGlow extends StatelessWidget {
                     : UiKitContract.statusGlowSize.height,
                 child: UiKitArtboard(
                   artboard: UiKitContract.statusGlowArtboard,
-                  // The glow breathes while the avatar waits, thinks or
-                  // speaks; idle and error are static.
-                  ambient:
-                      !reduceMotion &&
-                      (phase == TalkingPhase.waiting ||
-                          phase == TalkingPhase.generating ||
-                          phase == TalkingPhase.speaking),
+                  // The glow breathes while the avatar thinks or
+                  // speaks; idle is static.
+                  ambient: !reduceMotion && phase != TalkingPhase.idle,
                   fit: Fit.fill,
                   apply: (RiveVmBinding binding) {
                     binding.setEnum(
@@ -80,10 +76,8 @@ class StatusGlow extends StatelessWidget {
 
   static double _opacityFor(TalkingPhase phase) => switch (phase) {
     TalkingPhase.idle => 0.35,
-    TalkingPhase.waiting => 0.6,
     TalkingPhase.generating => 0.8,
     TalkingPhase.speaking => 1,
-    TalkingPhase.error => 0.45,
   };
 }
 

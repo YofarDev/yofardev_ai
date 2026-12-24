@@ -7,7 +7,6 @@ import '../../../../core/utils/logger.dart';
 import '../../../sound/sound.dart';
 import '../../domain/services/tts_playback_service.dart';
 import '../../../../core/models/chat_status.dart';
-import '../../../../core/models/failure.dart';
 import '../../../../core/models/talking_phase.dart';
 import 'talking_state.dart';
 
@@ -192,18 +191,6 @@ class TalkingCubit extends Cubit<TalkingState> {
     emit(const TalkingState.idle());
   }
 
-  void setSpeakingState() {
-    AppLogger.debug(
-      'TalkingCubit: setSpeakingState called, current state: ${state.runtimeType}, about to emit SpeakingState',
-      tag: 'TalkingCubit',
-    );
-    emit(const TalkingState.speaking());
-    AppLogger.debug(
-      'TalkingCubit: Emitted SpeakingState, new state: ${state.runtimeType}',
-      tag: 'TalkingCubit',
-    );
-  }
-
   Future<void> stop() async {
     _sentencePlaying = false;
     _idleCooldownTimer?.cancel();
@@ -214,24 +201,10 @@ class TalkingCubit extends Cubit<TalkingState> {
   }
 
   void _updateMouthStateFromService(int mouthState) {
-    final MouthState newMouthState = _mapMouthStateFromInt(mouthState);
-
-    final TalkingState currentState = state;
-    if (currentState.mouthState != newMouthState) {
-      currentState.when(
-        idle: (MouthState m) => emit(TalkingState.idle(newMouthState)),
-        waiting: (MouthState m) => emit(TalkingState.waiting(newMouthState)),
-        generating: (MouthState m) =>
-            emit(TalkingState.generating(newMouthState)),
-        speaking: (MouthState m) => emit(TalkingState.speaking(newMouthState)),
-        error: (Failure failure, MouthState m) =>
-            emit(TalkingState.error(failure, newMouthState)),
-      );
+    final MouthState newMouthState = MouthState.values[mouthState];
+    if (state.mouthState != newMouthState) {
+      emit(state.copyWith(mouthState: newMouthState));
     }
-  }
-
-  MouthState _mapMouthStateFromInt(int value) {
-    return MouthState.values[value];
   }
 
   @override

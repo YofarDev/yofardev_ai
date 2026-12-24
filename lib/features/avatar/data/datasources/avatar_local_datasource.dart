@@ -26,10 +26,6 @@ class AvatarLocalDatasource {
       final Map<String, dynamic> chatMap =
           json.decode(chatJson) as Map<String, dynamic>;
       return Result<Chat?>.ok(Chat.fromMap(chatMap));
-    } on FormatException catch (e, st) {
-      return _corruptChat(e, st);
-    } on TypeError catch (e, st) {
-      return _corruptChat(e, st);
     } on Object catch (e, st) {
       // Absence is handled above; anything reaching here is a real failure
       // (corrupt payload or storage error) — never report it as not-found.
