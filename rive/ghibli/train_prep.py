@@ -119,7 +119,13 @@ def teal(im):       # les nuages : ce qui n'est pas du ciel est bien plus rouge 
     return flou(im, .6)[..., 0]
 im = lis('train-nuages')
 def nua(im): return lisse(teal(im), 62, 118)
-a = nua(im); a = cv2.morphologyEx(a, cv2.MORPH_OPEN, ell(2)); sauve('nuages', propre(im, a, 4), a, box=(0, 130, 1536, 480), q=86, scale=.62)
+def bout(a, r):     # un nuage que le bord de l'image coupe droit finit en boule : sinon la coupure passe dans la fenetre a chaque tour
+    y, x = np.mgrid[:a.shape[0], :r].astype(np.float32); ys = np.where(a[:, r] > .5)[0]
+    for g in np.split(ys, np.where(np.diff(ys) > 1)[0] + 1):
+        c, h = (g[0] + g[-1]) / 2, (g[-1] - g[0]) / 2 + 1; d = np.sqrt(((r - x) / (r - 2)) ** 2 + ((y - c) / h) ** 2)
+        z = slice(max(0, g[0] - 60), g[-1] + 60); a[z, :r] = np.minimum(a[z, :r], lisse(1 - d[z], 0, .06))
+    return a
+a = nua(im); a = cv2.morphologyEx(a, cv2.MORPH_OPEN, ell(2)); a = bout(a, 34); a = bout(a[:, ::-1].copy(), 34)[:, ::-1]; sauve('nuages', propre(im, a, 4), a, box=(0, 130, 1536, 480), q=86, scale=.62)
 # cote : les collines seulement, la mer est un degrade dans 60_train.py
 bande('cote', 'train-cote', 392, 448, lignes((690, 745), (800, 840), (1420, 1530)), (16, 30), q=88, masque=lambda im: (grille(im)[0] < 446.5) * (np.abs(grille(im)[1] - 772) > 30) * 1.)
 bande('voilier', 'train-cote', 424, 484, lignes((700, 745), (800, 840)), (34, 60), 744, 802, q=84)
