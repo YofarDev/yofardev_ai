@@ -600,7 +600,7 @@ void main() {
 
     test('"The sky": the sentence opens on a th of 50 ms or more', () {
       // the aligner gave the th one frame and the span merge folded it into
-      // the e (critic M3 round 3: "The sky" opened on an e)
+      // the e ("The sky" opened on an e)
       final SpeechTimeline t = _analyzer.analyze(
         fixture('blue_sky'),
         text: 'The sky is blue.',

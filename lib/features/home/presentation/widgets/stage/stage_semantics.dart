@@ -9,7 +9,7 @@ import '../../../../../core/models/avatar_scene.dart';
 import '../../../../avatar/avatar.dart';
 import './scene_picker_sheet.dart';
 
-/// The stage as one screen-reader node (M11 ruling 17).
+/// The stage as one screen-reader node.
 ///
 /// Label: "<assistant> in the <scene> scene" (the app's name: the persona
 /// has no name of its own); value: the phase ("listening", "thinking",

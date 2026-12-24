@@ -2,8 +2,8 @@ import 'dart:ui' show Color;
 
 import '../../models/avatar_config.dart';
 
-/// The wardrobe's colour variants (contract v13 `topTint` / `hatTint`, M10
-/// ruling 5): paint, not text, so no contrast pairing applies.
+/// The wardrobe's colour variants (contract v13 `topTint` / `hatTint`): paint,
+/// not text, so no contrast pairing applies.
 ///
 /// The avatar file draws each tint over the garment with blend mode
 /// **color**: the tint gives the hue and saturation, the garment keeps its

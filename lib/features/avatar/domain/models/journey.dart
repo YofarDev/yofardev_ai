@@ -1,9 +1,9 @@
 import '../../../../core/models/avatar_scene.dart';
 
-/// The threshold a scene journey walks through (moonshot M7 ruling 5, v15:
-/// the storybook replaced the v10 door).
+/// The threshold a scene journey walks through (the storybook replaced the v10
+/// door).
 enum JourneyFamily {
-  /// The pop-up storybook (v15): the front cover swings around the spine
+  /// The pop-up storybook: the front cover swings around the spine
   /// hinge onto a paper-cut vignette of the other scene, and its ribbon
   /// holds the jacket.
   book,
@@ -18,7 +18,7 @@ enum JourneyFamily {
   rocket,
 }
 
-/// The beats of a scene journey, in order (M7 ruling 9, M8 ruling 6).
+/// The beats of a scene journey, in order.
 enum JourneyPhase {
   /// The camera pulls back to wide.
   pullBack,
@@ -26,7 +26,7 @@ enum JourneyPhase {
   /// The threshold appears and opens; the avatar's gaze leads toward it.
   open,
 
-  /// Book only (M8): the avatar reaches for the jacket on the book's ribbon
+  /// Book only: the avatar reaches for the jacket on the book's ribbon
   /// and takes it at [JourneyTiming.grabContact].
   grab,
 
@@ -45,7 +45,7 @@ enum JourneyPhase {
   /// The avatar walks in out of it (until `presence_done(onScreen)`).
   enter,
 
-  /// Book only (M8): the avatar hangs the jacket on the new book's ribbon at
+  /// Book only: the avatar hangs the jacket on the new book's ribbon at
   /// [JourneyTiming.grabContact].
   hang,
 
@@ -60,7 +60,7 @@ enum JourneyPhase {
 /// and the current beat. [serial] increments on every phase change, so a view
 /// restarts its beat clock even if a phase repeats.
 ///
-/// A [reduced] journey (reduce motion, M11 ruling 18) is a cross-fade cut: no
+/// A [reduced] journey (reduce motion) is a cross-fade cut: no
 /// threshold, no walk, no jacket beats. It runs only [JourneyPhase.close]
 /// (the stage fades out over [JourneyTiming.reducedFade]), [JourneyPhase.cut]
 /// (the scene changes behind the fade) and [JourneyPhase.vanish] (it fades
@@ -126,7 +126,7 @@ class JourneyState {
       '#$serial${reduced ? ', reduced' : ''})';
 }
 
-/// How long the timed beats last (M7 ruling 9, v15 staging). The walks and
+/// How long the timed beats last. The walks and
 /// the cut wait for the Rive file and the scene view, each bounded by
 /// [waitTimeout].
 abstract final class JourneyTiming {
@@ -141,13 +141,13 @@ abstract final class JourneyTiming {
   static const Duration open = Duration(milliseconds: 1400);
   static const Duration close = Duration(milliseconds: 640);
 
-  /// The rocket's landing: on arrival, and (v16) before boarding, inside
+  /// The rocket's landing: on arrival, and before boarding, inside
   /// the open beat.
   static const Duration lift = Duration(milliseconds: 700);
 
-  /// The rocket's lift-off (v16): the engine lights and the hull rumbles on
+  /// The rocket's lift-off: the engine lights and the hull rumbles on
   /// the pad for the first [ignition], then it climbs out of frame. It
-  /// follows the hatch closing, and (v16) it takes off empty after the
+  /// follows the hatch closing, and it takes off empty after the
   /// arrival instead of fading.
   static const Duration liftOff = Duration(milliseconds: 1000);
   static const Duration ignition = Duration(milliseconds: 350);
@@ -158,13 +158,13 @@ abstract final class JourneyTiming {
   static const Duration arriveOpen = Duration(milliseconds: 350);
   static const Duration vanish = Duration(milliseconds: 300);
 
-  /// The book's jacket beats (M8 ruling 6): the `grab` gesture's length, and
+  /// The book's jacket beats: the `grab` gesture's length, and
   /// its contact, when the jacket changes hands.
   static const Duration grab = Duration(milliseconds: 900);
   static const Duration hang = Duration(milliseconds: 900);
   static const Duration grabContact = Duration(milliseconds: 380);
 
-  /// Reduce motion (M11 ruling 18): each half of the cross-fade cut, the
+  /// Reduce motion: each half of the cross-fade cut, the
   /// stage fading out before the cut and back in after it.
   static const Duration reducedFade = Duration(milliseconds: 200);
 
@@ -175,7 +175,7 @@ abstract final class JourneyTiming {
   static Duration closeOf(JourneyFamily family) =>
       family == JourneyFamily.rocket ? close + liftOff : close;
 
-  /// The `vanish` beat of [family]: the rocket lifts off empty (v16); the
+  /// The `vanish` beat of [family]: the rocket lifts off empty; the
   /// others fade.
   static Duration vanishOf(JourneyFamily family) =>
       family == JourneyFamily.rocket ? liftOff : vanish;

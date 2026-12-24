@@ -8,8 +8,8 @@ import '../models/avatar_animation.dart';
 import '../models/performance_intent.dart';
 import 'npc_director.dart';
 
-/// Feeds the [NpcDirector] from the streams the avatar already lives on (M8
-/// ruling 9), like `CameraFeed` for the camera:
+/// Feeds the [NpcDirector] from the streams the avatar already lives on, like
+/// `CameraFeed` for the camera:
 ///
 /// - the performance director's intents: the emotion and speaking;
 /// - TTS playback: every `CaptionEvent` is a reply sentence (names, the

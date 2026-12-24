@@ -76,7 +76,7 @@ void main() {
       expect(AvatarScene.beach.allowedEvents.contains(SceneEvent.rain), isTrue);
     });
 
-    test('the shared events are valid in each scene that lists them (M9)', () {
+    test('the shared events are valid in each scene that lists them', () {
       for (final AvatarScene scene in <AvatarScene>[
         AvatarScene.campfire,
         AvatarScene.beach,
@@ -98,8 +98,7 @@ void main() {
       expect(AvatarScene.cafe.allowedEvents, isNot(contains(SceneEvent.bell)));
     });
 
-    test('the v14 scenes: rain everywhere, their own events nowhere else '
-        '(M11)', () {
+    test('the v14 scenes: rain everywhere, their own events nowhere else', () {
       const Map<AvatarScene, List<SceneEvent>> own =
           <AvatarScene, List<SceneEvent>>{
             AvatarScene.forestCabin: <SceneEvent>[

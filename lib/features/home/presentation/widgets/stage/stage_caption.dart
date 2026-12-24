@@ -21,8 +21,8 @@ import './stage_line.dart';
 /// new sentence ([CaptionState.seq]) fades in; a tap turns captions off.
 ///
 /// While [bubbleShown] is true the speech bubble beside the mouth carries
-/// the caption (M10 ruling 13) and this one stays empty; it is the fallback
-/// of ruling 14 (no anchor, a screen reader, large text...).
+/// the caption and this one stays empty. This one is the fallback when the bubble cannot
+/// show (no anchor, a screen reader, large text...).
 class StageCaption extends StatelessWidget {
   const StageCaption({super.key, required this.composerMode, this.bubbleShown});
 

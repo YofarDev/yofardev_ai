@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 
-/// Grabs the app's render view as raw RGBA every [interval] (M6 ruling 1):
+/// Grabs the app's render view as raw RGBA every [interval]:
 /// `OffsetLayer.toImage` includes the Rive textures, so this is the stage the
 /// window shows. A grab still in flight skips the next tick. Frames go to
 /// [dir] as `NNNN.rgba`; [frames] lists their capture times.

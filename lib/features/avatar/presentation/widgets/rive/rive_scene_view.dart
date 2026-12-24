@@ -57,7 +57,7 @@ import 'scene_drag_surface.dart';
 /// the UI lab) is the second NPC slot, the beach's gulls (`npc2*`). A file
 /// that does not declare a property ignores the write.
 ///
-/// Drags (contract v12, M9 rulings 7–9): the scene layer (never [middle],
+/// Drags (contract v12): the scene layer (never [middle],
 /// never the chrome) carries a pan recognizer for the scene's drag handle,
 /// run by [dragController] (or one of its own): it is attached to each
 /// loaded file, detached on a scene swap (the drag ends, nothing is written
@@ -65,10 +65,10 @@ import 'scene_drag_surface.dart';
 /// and its cues go to [onDragHaptic], [onDragFoley] and [onDragEvent]. A
 /// `prop_tapped` that ends a drag is dropped.
 ///
-/// The seasons (contract v14, M11 ruling 9): [spring] and [autumn] are
+/// The seasons (contract v14): [spring] and [autumn] are
 /// written to `SceneVM` on every scene load and change, like the sky.
 ///
-/// The quality tier (contract v14, M11 ruling 13): [tier] is written to
+/// The quality tier (contract v14): [tier] is written to
 /// `SceneVM.tier` on every scene load and change. On low the front is never
 /// created, the parallax is not written (the scene stays centred, the
 /// sensors are off) and the drags see no parallax.
@@ -159,7 +159,7 @@ class RiveSceneView extends StatefulWidget {
   /// Drawn over the scene and under its front weather: the avatar.
   final Widget? middle;
 
-  /// A scene to decode ahead (a journey's destination, M7 ruling 10): when
+  /// A scene to decode ahead (a journey's destination): when
   /// [scene] becomes it, the file swaps in the same frame.
   final AvatarScene? preload;
 
@@ -187,7 +187,7 @@ class RiveSceneView extends StatefulWidget {
   final ValueListenable<QualityTier>? tier;
 
   /// Whether the parallax sensors run: a loaded diorama, the app resumed,
-  /// above the low tier (M11 ruling 13).
+  /// above the low tier.
   static bool sensorsActive({
     required bool resumed,
     required AvatarScene? loaded,
@@ -222,7 +222,7 @@ class _RiveSceneViewState extends State<RiveSceneView>
   final SceneFrontFollower _front = SceneFrontFollower();
   final SceneTierFollower _tier = SceneTierFollower();
   // `SceneFront` has its own view-model instance: its tier-gated front FX
-  // (splash halves) read their own `tier` (M11 whole-branch review).
+  // (splash halves) read their own `tier`.
   final SceneTierFollower _frontTier = SceneTierFollower();
   ValueListenable<double>? _frontRainSource;
   bool _hasFront = false;
@@ -675,16 +675,16 @@ class _RiveSceneViewState extends State<RiveSceneView>
           ..write(_shownParallax, force: true);
         // Nor has it the rain: a scene switch writes it to the new file.
         _rain.load(binding.setNumber);
-        // And the time of day (v10), the fog and the NPC (v11).
+        // And the time of day, the fog and the NPC.
         _time.load(binding.setNumber);
         _fog.load(binding.setNumber);
         _npc.load(binding.setEnum, binding.setNumber);
-        // And the sky's calendar and the second NPC slot (v12).
+        // And the sky's calendar and the second NPC slot.
         _sky.load(binding.setNumber);
-        // And the seasons and the quality tier (v14).
+        // And the seasons and the quality tier.
         _season.load(binding.setNumber);
         _tier.load(binding.setEnum);
-        // And its drag handle (v12).
+        // And its drag handle.
         _attachDrags();
         _syncParallaxActive();
       });

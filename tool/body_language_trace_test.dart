@@ -1,4 +1,4 @@
-// Persona body-language trace (moonshot M10 ruling 11): one scripted reply
+// Persona body-language trace: one scripted reply
 // (fixed sentences, cues and timings, a fake clock) played through the real
 // PerformanceDirector, FacePerformer, HeadMotionSolver and IdleLadder for
 // each of the eight personas; it writes a markdown table to

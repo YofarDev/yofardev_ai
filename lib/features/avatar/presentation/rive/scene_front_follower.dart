@@ -16,8 +16,7 @@ class SceneFrontFollower {
   SceneRainWriter? _rain;
   SceneParallaxWriter? _parallax;
 
-  /// Whether the front artboard should be live: never on the low tier (M11
-  /// ruling 13).
+  /// Whether the front artboard should be live: never on the low tier.
   static bool shouldShow({
     required bool hasFront,
     required double rain,

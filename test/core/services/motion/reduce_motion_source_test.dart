@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/services/motion/reduce_motion_source.dart';
 
-/// M11 ruling 18: the system's reduce-motion switch is followed live, not
+/// The system's reduce-motion switch is followed live, not
 /// read once at startup.
 void main() {
   test('set notifies on a change only', () {

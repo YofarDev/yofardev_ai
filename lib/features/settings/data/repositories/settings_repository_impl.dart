@@ -8,7 +8,7 @@ import '../../../../core/services/settings_local_datasource.dart';
 
 class SettingsRepositoryImpl implements SettingsRepository {
   /// [onSoundEffectsChanged] hears every saved sound-effects value (the live
-  /// setting the foley and the ambient beds follow, M8).
+  /// setting the foley and the ambient beds follow).
   SettingsRepositoryImpl({
     this.onSoundEffectsChanged,
     SettingsLocalDatasource? datasource,

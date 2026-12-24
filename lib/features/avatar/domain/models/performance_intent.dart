@@ -43,13 +43,13 @@ sealed class PerformanceIntent with _$PerformanceIntent {
     /// Idle ladder stage, 0 (active) to 3 (long idle).
     @Default(0) int idleStage,
 
-    /// The tablet's weather card (M8 ruling 14): the looked-up city's glyph
+    /// The tablet's weather card: the looked-up city's glyph
     /// and rounded °C while the tablet is out for a weather lookup, else
     /// `none` / 0 (the generic card).
     @Default(TabletWeather.none) TabletWeather tabletWeather,
     @Default(0) int tabletTemp,
 
-    /// The current chat persona's body language (M10 ruling 9): its posture
+    /// The current chat persona's body language: its posture
     /// and motion scale drive the face performer. It changes only between
     /// sentences.
     @Default(BodyLanguageProfile.normal) BodyLanguageProfile body,

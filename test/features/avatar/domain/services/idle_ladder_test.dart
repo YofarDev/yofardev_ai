@@ -165,7 +165,7 @@ void main() {
     });
 
     test('reduce motion turned on mid-stage drops it to 0 at the next tick '
-        '(followed live, M11 ruling 18)', () {
+        '(followed live)', () {
       final IdleLadder ladder = build();
       at(ladder, 200);
       expect(ladder.stage, 2);

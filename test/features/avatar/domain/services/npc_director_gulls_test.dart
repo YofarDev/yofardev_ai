@@ -8,7 +8,7 @@ import 'package:yofardev_ai/features/avatar/domain/models/npc_intent.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/gull_flock.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/npc_director.dart';
 
-/// Moonshot M9 ruling 10: the beach's gulls (the second NPC slot) inside the
+/// The beach's gulls (the second NPC slot) inside the
 /// director, on a fake clock; the pure tree is covered by `gull_flock_test`.
 void main() {
   final DateTime start = DateTime(2026, 10, 31, 20);
@@ -299,7 +299,7 @@ void main() {
     });
   });
 
-  test('the named constants are what the ruling says', () {
+  test('the named constants keep their agreed values', () {
     expect(NpcDirector.gullPropId, 'seagull');
     expect(GullFlock.excitedArousal, 0.7);
     expect(GullFlock.rainAway, 0.5);

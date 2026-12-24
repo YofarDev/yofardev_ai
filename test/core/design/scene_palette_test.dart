@@ -148,8 +148,7 @@ void main() {
       }
     });
 
-    test('the M11 scenes clear 4.5:1 for onAccent and the caption '
-        '(ruling 21)', () {
+    test('cabin, train and library clear 4.5:1 for onAccent and caption', () {
       const Map<AvatarScene, Color> accents = <AvatarScene, Color>{
         AvatarScene.forestCabin: Color(0xFFA6CF6E),
         AvatarScene.trainCompartment: Color(0xFFF59AB5),

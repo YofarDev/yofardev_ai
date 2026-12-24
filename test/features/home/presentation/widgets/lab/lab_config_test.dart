@@ -326,7 +326,7 @@ void main() {
     });
   });
 
-  group('npc2 (the gulls, M9)', () {
+  group('npc2 (the gulls)', () {
     test('is part of equality and survives a JSON round trip', () {
       const NpcIntent pose = NpcIntent(
         npc: NpcState.move,

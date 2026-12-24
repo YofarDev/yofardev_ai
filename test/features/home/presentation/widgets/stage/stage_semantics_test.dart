@@ -30,7 +30,7 @@ void perform(WidgetTester tester, SemanticsNode node, String label) {
   node.owner!.performAction(node.id, SemanticsAction.customAction, id);
 }
 
-/// M11 ruling 17: the stage is one node with the scene's props and drag as
+/// The stage is one node with the scene's props and drag as
 /// custom actions.
 void main() {
   late MockAvatarCubit avatar;

@@ -39,10 +39,10 @@ import 'mouth_anchor_reader.dart';
 ///
 /// Head turn: a [Ticker] steps a [HeadMotionSolver] toward
 /// [AvatarState.headTarget] each frame and writes `yaw`, `pitch`,
-/// `hairLagYaw`, `hairLagPitch`, `eyeLeadYaw` and `eyeLeadPitch` when one changes by more than
-/// 0.001. The ticker idles once the head has settled and drift is off (reduce
-/// motion); `MediaQuery.disableAnimationsOf` drives the solver's reduce-motion
-/// mode.
+/// `hairLagYaw`, `hairLagPitch`, `eyeLeadYaw` and `eyeLeadPitch` when one
+/// changes by more than 0.001. The ticker idles once the head has settled and
+/// drift is off (reduce motion); `MediaQuery.disableAnimationsOf` drives the
+/// solver's reduce-motion mode.
 ///
 /// Face (contract v6): a [FacePerformer], stepped by the same ticker, writes
 /// the 14 `au*` numbers, their 14 per-side `au<Name>L` / `au<Name>R`
@@ -70,13 +70,13 @@ import 'mouth_anchor_reader.dart';
 /// Rive → state: `avatar_tapped` events are forwarded to [onAvatarTapped],
 /// `foley` events (their `kind`) to [onFoley].
 ///
-/// Contract v13 (M10 ruling 12): after every advance of the state machine
+/// Contract v13: after every advance of the state machine
 /// the `MouthAnchor`'s world translation is reported to [mouthAnchor] (the
 /// speech bubble's anchor); a file without it, or the web, reports none.
 ///
 /// Rive types never leave `lib/features/avatar/presentation/`.
 class RiveAvatarView extends StatefulWidget {
-  /// How the avatar's Rive widget hit-tests (M9 ruling 7): its listeners
+  /// How the avatar's Rive widget hit-tests: its listeners
   /// (the eye follow over the whole artboard, the head and body taps) hear
   /// every pointer and never stop one; an [AvatarZoneHitGate] around it
   /// claims a pointer only on the head and body zones, so everywhere else
@@ -130,15 +130,15 @@ class RiveAvatarView extends StatefulWidget {
   /// Called when the upper-body gesture finishes (`gesture_done`).
   final VoidCallback? onGestureDone;
 
-  /// Called with the `kind` of every `foley` event (v11: a footfall, the
+  /// Called with the `kind` of every `foley` event (a footfall, the
   /// jacket's cloth, the tablet's click, the newspaper's paper).
   final ValueChanged<String>? onFoley;
 
-  /// The world clock's daylight, 0..1 (M7): the light rig leans toward day
+  /// The world clock's daylight, 0..1: the light rig leans toward day
   /// light with it (`SceneLights.at`). Null: the night rig.
   final ValueListenable<double>? daylight;
 
-  /// The local calendar day (M9 ruling 13): in December a default outfit is
+  /// The local calendar day: in December a default outfit is
   /// shown as the December one ([shownWardrobe]; never saved). Null: the
   /// stored outfit, always.
   final ValueListenable<DateTime>? localDay;
@@ -147,7 +147,7 @@ class RiveAvatarView extends StatefulWidget {
   /// read.
   final MouthAnchorSource? mouthAnchor;
 
-  /// The quality tier in force (M11 ruling 13; null: ultra): low writes the
+  /// The quality tier in force (null: ultra): low writes the
   /// tints transparent, and the mouth anchor is read at the [mouthAnchor]'s
   /// cadence.
   final ValueListenable<QualityTier>? tier;
@@ -171,7 +171,7 @@ class RiveAvatarView extends StatefulWidget {
 }
 
 /// What the bound avatar file holds and reports, read back (the in-app
-/// captures of `integration_test/wow_capture_test.dart`, moonshot M10). A
+/// captures of `integration_test/wow_capture_test.dart`). A
 /// live [RiveAvatarView]'s state implements it: every value is null while
 /// no file is bound. Rive-free.
 abstract interface class AvatarFileReadBack {
@@ -397,7 +397,7 @@ class _RiveAvatarViewState extends State<RiveAvatarView>
           fit: RiveAvatarView.fit,
           alignment: RiveAvatarView.alignment,
         );
-        // The web has no anchor (ruling 12): the classic caption.
+        // The web has no anchor: the classic caption.
         _mouth = kIsWeb ? null : MouthAnchorReader(controller.artboard);
       });
       if (_mouth != null && !_mouth!.found) {
@@ -624,7 +624,7 @@ class _RiveAvatarViewState extends State<RiveAvatarView>
       AvatarRiveContract.costumeValues,
       shown.costume.name,
     );
-    // v13: the shown outfit's colour variants (none under a costume).
+    // The shown outfit's colour variants (none under a costume).
     _tintWriter?.write(shown, tier: widget.tier?.value ?? QualityTier.ultra);
     binding.setEnum(
       AvatarRiveContract.propProp,

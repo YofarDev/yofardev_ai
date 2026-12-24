@@ -4,7 +4,7 @@ import '../../../../core/models/performance/performance.dart';
 import 'avatar_rive_contract.dart';
 
 /// Writes the quality tier to `SceneVM.tier` (contract v14 enum low / high /
-/// ultra, M11 ruling 13), only when it changed.
+/// ultra), only when it changed.
 ///
 /// A scene file without the property ignores the write (`RiveVmBinding`
 /// resolves a missing property once and skips it), so an older file is

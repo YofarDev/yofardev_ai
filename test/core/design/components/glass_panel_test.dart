@@ -14,7 +14,7 @@ void main() {
   });
 
   group('GlassPanel', () {
-    group('high contrast (M11 ruling 23)', () {
+    group('high contrast', () {
       Widget highContrast(Widget child) => GoldenTestHelper.makeTestableWidget(
         child: Builder(
           builder: (BuildContext context) => MediaQuery(

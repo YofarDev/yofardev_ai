@@ -19,7 +19,7 @@ class _QueuedGesture {
   final GestureSource source;
 }
 
-/// Central gesture arbiter and intent snapshot holder (v1).
+/// Central gesture arbiter and intent snapshot holder.
 ///
 /// At most one gesture plays at a time. Requests that arrive while one is
 /// playing are queued, at most 2 deep; when the queue is full the oldest
@@ -27,7 +27,7 @@ class _QueuedGesture {
 /// timeout) plays the next request once the cooldown since the last start
 /// has elapsed. An LLM gesture always outranks an auto gesture.
 ///
-/// Presence (M4): the director also turns the composer's typing reports, the
+/// Presence: the director also turns the composer's typing reports, the
 /// running tool and the idle ladder's stage into intent fields.
 /// - **Gaze**: speaking → user; a running tool → away; composing → the
 ///   caret; idle stage 1 → seeded glances (away 0.25–0.45 for 1.2 s every
@@ -46,19 +46,19 @@ class _QueuedGesture {
 ///   the first auto gesture of a reply after a lookup tool) waits for the
 ///   put-away to finish, as it waits for the cooldown: the Rive layer would
 ///   otherwise snap the gesture's arm up when the put-away ends. The
-///   director cannot see that end (M4 ruling 23), so it times it.
+///   director cannot see that end, so it times it.
 /// - **Lean** 0.6 while the user types (0 when speaking), a backchannel
 ///   nod when typing resumes after a 600 ms pause or a word ends (at most
 ///   one per 2.5 s) and a reaction on a typed `?` / `!` (at most one per
 ///   1.2 s).
-/// - **Tablet weather** (M8 ruling 14): a reading from [tabletWeather]
+/// - **Tablet weather**: a reading from [tabletWeather]
 ///   that arrives while the tablet is out for [weatherTool] shows on its
 ///   card (`tabletWeather` + `tabletTemp`) until the tablet is put away or
 ///   another tool takes over; a fresh weather lookup starts blank.
 /// Speech, a tool starting, composer reports and taps are all activity: the
 /// idle stage goes back to 0 at once and [activity] tells the ladder.
 ///
-/// Body language (M10 ruling 9): [setProfile] arms the current chat
+/// Body language: [setProfile] arms the current chat
 /// persona's [BodyLanguageProfile], at once while silent, else at the end of
 /// the sentence playing (no posture change mid-sentence). Its gesture bias
 /// swaps the auto gestures ([personaGesturesFor], by the sentence's index),
@@ -121,8 +121,8 @@ class PerformanceDirector {
   static const Duration tabletHoldOver = Duration(milliseconds: 400);
 
   /// A weather lookup's card stays out this long after its tool ends, so the
-  /// avatar reads the result (M8 execution ruling 32: the report lands as
-  /// the tool ends, and 400 ms hid the card again before it read).
+  /// avatar reads the result: the report lands as the tool ends, and 400 ms
+  /// hid the card again before it could be read.
   static const Duration weatherCardHold = Duration(milliseconds: 1500);
 
   /// How long the prop takes to go away once the intent's prop is `none`.

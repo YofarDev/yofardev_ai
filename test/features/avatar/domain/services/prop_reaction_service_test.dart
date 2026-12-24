@@ -73,7 +73,7 @@ void main() {
         service.reactionForProp(AvatarScene.deepSpace, 'ufo')!.mood,
         AvatarMood.surprised,
       );
-      // M11: the three v14 NPCs are cute too
+      // The three v14 NPCs are cute too
       for (final (AvatarScene scene, String npc) in <(AvatarScene, String)>[
         (AvatarScene.forestCabin, 'squirrel'),
         (AvatarScene.trainCompartment, 'ladybug'),

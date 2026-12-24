@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contract.dart';
 
-/// Contract v14 (moonshot M11): the Dart mirror equals `rive/CONTRACT.md`
+/// Contract v14: the Dart mirror equals `rive/CONTRACT.md`
 /// for the three new scenes, the seasons and the tier.
 void main() {
   late String contract;
@@ -44,7 +44,7 @@ void main() {
     );
   });
 
-  test('the v14 scenes\' events and props (ruling 2)', () {
+  test('the v14 scenes\' events and props', () {
     expect(AvatarRiveContract.sceneEvents['forestCabin'], <String>[
       'gust',
       'fireflies',
@@ -83,7 +83,7 @@ void main() {
     ]);
   });
 
-  test('the v14 SceneEvent values are appended in ruling 2\'s order', () {
+  test('the v14 SceneEvent values are appended in contract order', () {
     expect(
       SceneEvent.values.skip(24).map((SceneEvent e) => e.name).toList(),
       <String>[

@@ -471,7 +471,7 @@ void main() {
     });
   });
 
-  group('the v14 handles (M11 ruling 8: existing kinds)', () {
+  group('the v14 handles (existing kinds)', () {
     test('the pinwheel spins like the planet: wraps, a tick per 1/8 turn, '
         'inertia', () {
       final Box2 post = SceneDrags.of(AvatarScene.forestCabin)!.rect;

@@ -175,7 +175,7 @@ void main() {
       }
     });
 
-    group('plosives (M3)', () {
+    group('plosives', () {
       final SpeechTimeline tl = timeline(<VisemeSpan>[
         span(Viseme.aa, 0, 200),
         span(Viseme.pp, 200, 320),
@@ -439,7 +439,7 @@ void main() {
       });
 
       test('a vowel opens by its length: 70 % at 40 ms, full from 100 ms', () {
-        // critic M3 round 3: a normal vowel opens all the way
+        // a normal vowel opens all the way
         expect(VisemeBlender.vowelJawGain(ms(40)), closeTo(0.7, 1e-9));
         expect(VisemeBlender.vowelJawGain(ms(70)), closeTo(0.85, 1e-9));
         expect(VisemeBlender.vowelJawGain(ms(100)), 1);
@@ -473,7 +473,7 @@ void main() {
       });
     });
 
-    group('critic M3 round 3', () {
+    group('readable vowels', () {
       test("a vowel's jaw holds its middle 70 % (no one-frame peak)", () {
         final SpeechTimeline tl = timeline(<VisemeSpan>[
           span(Viseme.kk, 0, 100),
@@ -526,7 +526,7 @@ void main() {
       });
     });
 
-    group('jaw coarticulation (M4)', () {
+    group('jaw coarticulation', () {
       double jawAt(SpeechTimeline tl, int t) =>
           blender.shapeAt(tl, ms(t)).shape.jaw;
 

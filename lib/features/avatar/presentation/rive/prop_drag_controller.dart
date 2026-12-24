@@ -14,7 +14,7 @@ import 'scene_drag_writer.dart';
 /// Schedules [callback] for the next frame.
 typedef DragFrameScheduler = void Function(VoidCallback callback);
 
-/// The scene's drag handle on screen (contract v12, M9 rulings 7–9).
+/// The scene's drag handle on screen (contract v12).
 ///
 /// `RiveSceneView` attaches it to each loaded scene file ([attach]: the
 /// scene and its `SceneVM` number sink) and detaches it when the file goes
@@ -227,7 +227,7 @@ class PropDragController {
     _afterInput(physics);
   }
 
-  /// A screen reader's custom action on the scene's handle (M11 ruling 17):
+  /// A screen reader's custom action on the scene's handle:
   /// one drag's worth through the same physics and cues as a finger
   /// ([PropDragPhysics.accessibilityAction]): the pull's threshold action
   /// (the cord's lights, the rope's bell, the chain's whistle), a 1/8 turn,

@@ -19,7 +19,7 @@ void main() {
       expect(p.isIdentity, isTrue);
     });
 
-    test('every persona has a profile inside the ruling 9 ranges', () {
+    test('every persona has a profile inside the allowed ranges', () {
       for (final ChatPersona persona in ChatPersona.values) {
         final BodyLanguageProfile p = BodyLanguageProfile.of(persona);
         expect(p.gestureRate, inInclusiveRange(0.5, 1.6), reason: '$persona');

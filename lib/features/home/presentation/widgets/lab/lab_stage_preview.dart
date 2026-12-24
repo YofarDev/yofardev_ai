@@ -82,7 +82,7 @@ class LabStageExtras extends InheritedWidget {
   final AvatarTint topTint;
   final AvatarTint hatTint;
 
-  /// The quality tier the stage follows (M11); null: ultra.
+  /// The quality tier the stage follows; null: ultra.
   final ValueListenable<QualityTier>? tier;
 
   /// The extras above [context], or none (no prop, no parallax).

@@ -34,7 +34,7 @@ import 'performance_director.dart';
 /// become the director's idle stage. The ladder stays owned by the
 /// composition root, which starts it.
 ///
-/// Body language (M10 ruling 10): the current chat's persona ([personas],
+/// Body language: the current chat's persona ([personas],
 /// announced by the chat like the mood) becomes the director's
 /// [BodyLanguageProfile] (applied at the next sentence) and the ladder's
 /// threshold scale. Every caption counts as a sentence for the profile's

@@ -77,8 +77,7 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
   static const Duration timelineWait = Duration(milliseconds: 150);
 
   /// Time between announcing a sentence and playing it: the avatar draws a
-  /// breath before speaking (M2 plan, critic round 3 ruling; 350 ms since
-  /// critic round 7: an eased inhale, not a gasp). The audio of every
+  /// breath before speaking (at 350 ms, an eased inhale rather than a gasp). The audio of every
   /// sentence starts this long after it is ready to play.
   static const Duration defaultSpeechPreroll = Duration(milliseconds: 350);
 

@@ -38,7 +38,7 @@ void main() {
   group('FrameDriftWatch.judge', () {
     const Duration window = Duration(seconds: 10);
 
-    test('over budget x 1.25 per tier (ruling 14 budgets)', () {
+    test('over budget x 1.25 per tier', () {
       // ultra 8.3 x 1.25 = 10.375; high 13.875; low 20.875.
       final Map<QualityTier, (double, double)> edges =
           <QualityTier, (double, double)>{

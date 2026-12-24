@@ -724,7 +724,7 @@ void main() {
     });
   });
 
-  group('quality tier (M11 ruling 13)', () {
+  group('quality tier', () {
     test('low: sentences cut with no creep and a held sentence adds none', () {
       _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
         d.setTier(QualityTier.low);

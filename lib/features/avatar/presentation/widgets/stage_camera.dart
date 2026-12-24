@@ -8,8 +8,8 @@ import 'package:flutter/scheduler.dart';
 import '../../../../core/models/performance/shot.dart';
 import '../rive/stage_framing.dart';
 
-/// The Rive textures' scale while the camera frames its current shot
-/// (moonshot M7 ruling 1), published by [StageCamera].
+/// The Rive textures' scale while the camera frames its current shot, published
+/// by [StageCamera].
 ///
 /// The Rive views pass it to `RenderResolution.layout(scale:)`. It changes
 /// once per camera command, never per frame of a move, so reading it does not
@@ -34,7 +34,7 @@ class StageRenderScale extends InheritedWidget {
 }
 
 /// What a [StageCamera] frames right now, for the chrome drawn over the
-/// stage outside the camera (M10 ruling 12: the speech bubble maps the
+/// stage outside the camera (the speech bubble maps the
 /// mouth to the screen through it).
 ///
 /// [frame] is computed when read, so it is exact for the frame being

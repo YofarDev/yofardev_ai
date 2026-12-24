@@ -399,7 +399,7 @@ void main() {
           expect(avatarCubit.state.jacket, isFalse);
 
           async.elapse(JourneyTiming.open);
-          // M8: the book's grab beat, the grab gesture, the contact swap
+          // The book's grab beat, the grab gesture, the contact swap
           expect(j().phase, JourneyPhase.grab);
           expect(avatarCubit.state.gestureEvent.gesture, AvatarGesture.grab);
           expect(avatarCubit.state.presence, AvatarSpecials.onScreen);
@@ -448,7 +448,7 @@ void main() {
 
           avatarCubit.onPresenceDone('onScreen');
           async.flushMicrotasks();
-          // M8: the hang beat puts the jacket on the new book's ribbon
+          // The hang beat puts the jacket on the new book's ribbon
           expect(j().phase, JourneyPhase.hang);
           expect(avatarCubit.state.jacket, isTrue);
           final int grabSeq = avatarCubit.state.gestureEvent.seq;
@@ -470,7 +470,7 @@ void main() {
         });
       });
 
-      test('a prop tap during a journey is ignored (M11 review)', () {
+      test('a prop tap during a journey is ignored', () {
         fakeAsync((FakeAsync async) {
           avatarCubit.setValuesBasedOnScreenWidth(screenWidth: 400);
           avatarCubit.onNewAvatarConfig(
@@ -1041,7 +1041,7 @@ void main() {
       });
     });
 
-    group('signature move on a costume change (M10 ruling 6)', () {
+    group('signature move on a costume change', () {
       late _RecordingDirector director;
       late AvatarCubit cubit;
 
@@ -1589,7 +1589,7 @@ void main() {
     });
   });
 
-  group('reduce motion: a journey is a cross-fade cut (M11 ruling 18)', () {
+  group('reduce motion: a journey is a cross-fade cut', () {
     late MockAvatarRepository repository;
     late bool reduce;
     late AvatarCubit cubit;

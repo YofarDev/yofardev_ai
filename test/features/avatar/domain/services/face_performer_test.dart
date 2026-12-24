@@ -343,8 +343,7 @@ void main() {
       );
       final List<FaceFrame> frames = rig.run(120);
       expect(frames[60].breath, lessThan(0.05)); // ~1 s, mid-phrase
-      // ~1.8 s, end of pause: the catch-breath (60 % of the pre-roll breath,
-      // critic M3 round 3)
+      // ~1.8 s, end of pause: the catch-breath (60 % of the pre-roll breath)
       expect(frames[107].breath, closeTo(FacePerformer.catchBreath, 0.01));
     });
 
@@ -474,7 +473,7 @@ void main() {
     expect(rig.performer.isSettled, isFalse);
   });
 
-  group('M3: per-side action units', () {
+  group('per-side action units', () {
     test('thinking raises the right outer brow within 0.6 s', () {
       rig.mood(AvatarMood.thinking);
       final FaceFrame f = rig.run(36).last;
@@ -525,7 +524,7 @@ void main() {
     });
   });
 
-  group('M3: plosives and f/v', () {
+  group('plosives and f/v', () {
     SpeechTimeline closure() => _timeline(<(Viseme, int, int)>[
       (Viseme.aa, 0, 300),
       (Viseme.pp, 300, 420),
@@ -568,7 +567,7 @@ void main() {
     });
   });
 
-  group('M3: acting variety', () {
+  group('acting variety', () {
     SpeechTimeline stresses() => _timeline(
       <(Viseme, int, int)>[(Viseme.aa, 0, 3000)],
       marks: <ProsodyMark>[
@@ -611,7 +610,7 @@ void main() {
       final double b = depth(1300);
       final double c = depth(2100);
       expect(<double>[a, c], everyElement(lessThan(-0.2)));
-      // of three in a row the weakest rests (critic M3 round 3)
+      // of three in a row the weakest rests
       expect(b, greaterThan(-0.02));
       // consecutive nods alternate deeper and lighter: 20 % apart or more
       expect((a - c).abs(), greaterThan(0.2 * FacePerformer.nodDepthFor(1)));
@@ -677,7 +676,7 @@ void main() {
     });
   });
 
-  group('M3: steady state', () {
+  group('steady state', () {
     test('a settled performer returns the same frame without allocating', () {
       rig.mood(AvatarMood.thinking);
       rig.run(240);
@@ -1102,7 +1101,7 @@ void main() {
         final double weak = low(500);
         final double strong = low(1300);
         // the first nod is a deeper one (+5..15 %), the next a lighter one
-        // (-15..35 %): critic M3 round 3 widened the range
+        // (-15..35 %)
         final double weakNod = FacePerformer.nodDepthFor(0.4);
         expect(weak, inInclusiveRange(-weakNod * 1.15, -weakNod * 1.05));
         expect(strong, inInclusiveRange(-0.55 * 0.85, -0.55 * 0.65));
@@ -1256,7 +1255,7 @@ void main() {
       }
 
       // a 75 ms vowel bursts to its 0.51 cap (plus the pop), a 50 ms one to
-      // its 0.45 (critic M3 round 3: "buy" must read, it was 0.13)
+      // its 0.45 ("buy" must read, it was 0.13)
       expect(FacePerformer.releaseJawCap(_ms(50)), closeTo(0.45, 1e-9));
       expect(FacePerformer.releaseJawCap(_ms(75)), closeTo(0.5125, 1e-9));
       expect(FacePerformer.releaseJawCap(_ms(400)), 1);
@@ -1297,7 +1296,7 @@ void main() {
     });
   });
 
-  group('M3 critic round 2', () {
+  group('expression details', () {
     // frame i of rig.run is stepped at (i + 1) * 16.667 ms
     double at(int i) => (i + 1) * 16.667;
 
@@ -1582,7 +1581,7 @@ void main() {
         final ActionUnits a = sad[i].au;
         final ActionUnits n = neutral[i].au;
         if (n.jawDrop > 0.05) {
-          // a mood damps a viseme by a quarter at most (critic M3 round 3)
+          // a mood damps a viseme by a quarter at most
           expect(
             a.jawDrop,
             greaterThanOrEqualTo(0.75 * n.jawDrop),
@@ -1630,7 +1629,7 @@ void main() {
     });
   });
 
-  group('M3 critic round 3', () {
+  group('speech details', () {
     // frame i of rig.run is stepped at (i + 1) * 16.667 ms
     double at(int i) => (i + 1) * 16.667;
 

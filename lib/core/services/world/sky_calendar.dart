@@ -1,6 +1,7 @@
-/// The sky as a function of the local date, pure (moonshot M9 rulings 12-14,
-/// M11 ruling 9): the moon's phase, the festive season and spring / autumn. Nothing is fetched and no clock is
-/// read here; `WorldStateService` passes its (possibly pinned) local time.
+/// The sky as a function of the local date, pure: the moon's
+/// phase, the festive season and spring / autumn. Nothing is fetched and no
+/// clock is read here; `WorldStateService` passes its (possibly pinned) local
+/// time.
 abstract final class SkyCalendar {
   /// The mean synodic month, in days.
   static const double synodicMonthDays = 29.530588853;

@@ -7,7 +7,7 @@ import 'package:yofardev_ai/core/models/performance/performance.dart';
 import 'package:yofardev_ai/features/avatar/domain/models/performance_intent.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/performance_director.dart';
 
-/// M8 ruling 14: the looked-up city's weather on the tablet the weather
+/// The looked-up city's weather on the tablet the weather
 /// lookup pulls out; reset when the tablet is put away.
 void main() {
   late DateTime currentTime;
@@ -53,7 +53,7 @@ void main() {
       director.setActiveTool('getCurrentWeather');
       readings.add(tokyo);
       director.setActiveTool(null);
-      // execution ruling 32: a card is held longer than a plain hold-over,
+      // a card is held longer than a plain hold-over,
       // so the avatar reads it
       advance(async, PerformanceDirector.weatherCardHold.inMilliseconds - 100);
       expect(director.current.prop, AvatarProp.tablet);

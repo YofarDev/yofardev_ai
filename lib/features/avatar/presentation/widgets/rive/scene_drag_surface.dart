@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../rive/prop_drag_controller.dart';
 
-/// The scene layer's pan recognizer (M9 ruling 7): wraps the scene only
+/// The scene layer's pan recognizer: wraps the scene only
 /// (never the avatar above it, never the Stage chrome), so it hears only
 /// pointers nobody above claimed. It joins the gesture arena only for a
 /// pointer that goes down on the [controller]'s handle; anywhere else it

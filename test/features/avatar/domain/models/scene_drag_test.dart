@@ -8,7 +8,7 @@ import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contra
 
 Offset _off(Vec2 v) => Offset(v.x, v.y);
 
-/// One parsed row of the contract's "Drag handles (v12)" table.
+/// One parsed row of the contract's "Drag handles" table.
 typedef _Row = ({
   String id,
   String kind,

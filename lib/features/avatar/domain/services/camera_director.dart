@@ -6,7 +6,7 @@ import '../../../../core/models/performance/performance.dart';
 import '../../../../core/models/talking_phase.dart';
 
 /// A rules-based camera: turns the avatar's situation into [CameraShot]
-/// commands (moonshot M7 ruling 3). No AI, no Flutter widgets, no Rive.
+/// commands. No AI, no Flutter widgets, no Rive.
 ///
 /// Rules, highest priority first, evaluated on every input:
 /// 1. reduce motion: `medium`, emitted once as a cut, then nothing more;
@@ -19,7 +19,7 @@ import '../../../../core/models/talking_phase.dart';
 /// 7. otherwise, 2.5 s later: `wide`, eased 1.5 s.
 ///
 /// Cuts only come from [onSentence] (and the one reduce-motion lock); every
-/// other change eases. On the low quality tier ([setTier], M11 ruling 13)
+/// other change eases. On the low quality tier ([setTier])
 /// there is no creep: a sentence cuts with none and a held sentence adds
 /// none. A command equal to the current one is never emitted.
 class CameraDirector {

@@ -45,13 +45,13 @@ void main() {
       expect(SceneLights.of(AvatarScene.rooftop).flicker, 0.0);
       // the stove: a softer flicker than the campfire
       expect(SceneLights.of(AvatarScene.mountainHut).flicker, 0.6);
-      // M11 ruling 3: the lantern, the train's lamp, the lamp and candles
+      // The lantern, the train's lamp, the lamp and candles
       expect(SceneLights.of(AvatarScene.forestCabin).flicker, 0.2);
       expect(SceneLights.of(AvatarScene.trainCompartment).flicker, 0.05);
       expect(SceneLights.of(AvatarScene.library).flicker, 0.1);
     });
 
-    test('the M11 scenes keep their art bible rigs (contract v14)', () {
+    test('cabin, train and library keep their art bible rigs', () {
       final LightRig cabin = SceneLights.of(AvatarScene.forestCabin);
       expect(cabin.keyX, closeTo(math.cos(0.3), 0.001));
       expect(cabin.keyY, closeTo(math.sin(0.3), 0.001));
@@ -78,7 +78,7 @@ void main() {
       expect(library.fogColor, 0x33706A78);
     });
 
-    test('the M9 scenes keep their art bible rigs (contract v12)', () {
+    test('cafe, rooftop and hut keep their art bible rigs', () {
       final LightRig cafe = SceneLights.of(AvatarScene.cafe);
       expect(cafe.keyX, closeTo(math.cos(1.9), 0.001));
       expect(cafe.keyY, closeTo(math.sin(1.9), 0.001));
@@ -88,7 +88,7 @@ void main() {
       expect(cafe.ambientColor, 0xFF2A2433);
       expect(cafe.fogColor, 0x33A8B4C4);
       final LightRig roof = SceneLights.of(AvatarScene.rooftop);
-      // moonlight from the upper left, where the moon hangs (M9 fix round 1)
+      // moonlight from the upper left, where the moon hangs
       expect(roof.keyX, closeTo(math.cos(2.1916), 0.001));
       expect(roof.keyY, closeTo(math.sin(2.1916), 0.001));
       expect(roof.keyColor, 0xFFC4D4FF);
@@ -120,7 +120,7 @@ void main() {
     });
   });
 
-  group('SceneLights.at (M7 time of day)', () {
+  group('SceneLights.at (time of day)', () {
     test('night is the static rig, deep space ignores the clock', () {
       for (final AvatarScene scene in AvatarScene.values) {
         expect(SceneLights.at(scene, 0), SceneLights.of(scene));

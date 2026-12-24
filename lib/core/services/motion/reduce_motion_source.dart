@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// The system's reduce-motion setting ("remove animations" on Android,
-/// "reduce motion" on iOS and macOS), followed live (M11 ruling 18).
+/// "reduce motion" on iOS and macOS), followed live.
 ///
 /// [value] is the setting now; listeners hear every change. The platform
 /// source ([ReduceMotionSource.platform]) re-reads

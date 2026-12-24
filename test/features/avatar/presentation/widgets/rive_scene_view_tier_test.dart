@@ -9,7 +9,7 @@ import '../../../../helpers/rive_test_assets.dart';
 import 'package:yofardev_ai/core/l10n/app_localization_delegates.dart';
 
 void main() {
-  group('tier gates (M11 ruling 13)', () {
+  group('tier gates', () {
     test('low never creates the front; high and ultra do while it rains', () {
       for (final QualityTier tier in QualityTier.values) {
         expect(

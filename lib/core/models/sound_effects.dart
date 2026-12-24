@@ -47,7 +47,7 @@ enum SoundEffects {
   }
 }
 
-// Extension on String for backward compatibility
+/// Reads a stored or LLM-written name.
 extension SoundEffectsStringExtension on String {
   SoundEffects? getSoundEffectFromString() => SoundEffects.fromString(this);
 }

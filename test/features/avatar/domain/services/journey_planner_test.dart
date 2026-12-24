@@ -4,7 +4,7 @@ import 'package:yofardev_ai/features/avatar/domain/models/journey.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/journey_planner.dart';
 
 void main() {
-  test('all 90 directed journeys of the ten scenes (M11 ruling 6)', () {
+  test('all 90 directed journeys of the ten scenes', () {
     JourneyFamily expected(AvatarScene from, AvatarScene to) {
       if (to == AvatarScene.deepSpace) {
         return JourneyFamily.rocket;

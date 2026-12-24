@@ -94,7 +94,7 @@ void main() {
       expect(result.cues, isEmpty);
     });
 
-    test('the signature move is not an LLM cue: dropped (M10 ruling 6)', () {
+    test('the signature move is not an LLM cue: dropped', () {
       final CueParser parser = CueParser();
       final ParsedChunk result = parser.parse('hey [g:signature] there');
       expect(result.text, 'hey  there');

@@ -47,7 +47,7 @@ class AppPalette {
   static const Color deepSpaceAmbient = Color(0xFF120E26);
   static const Color deepSpaceFog = Color(0x331E1A44);
 
-  // Moonshot M9 scenes (contract v12).
+  // The cafe, the rooftop and the mountain hut.
   static const Color cafeKey = Color(0xFFFFC98A);
   static const Color cafeRim = Color(0xFF8FA8D0);
   static const Color cafeAmbient = Color(0xFF2A2433);
@@ -61,7 +61,7 @@ class AppPalette {
   static const Color mountainHutAmbient = Color(0xFF1E1A26);
   static const Color mountainHutFog = Color(0x33B8C8DC);
 
-  // Moonshot M11 scenes (contract v14).
+  // The forest cabin, the train and the library.
   static const Color forestCabinKey = Color(0xFFFFC27A);
   static const Color forestCabinRim = Color(0xFF9CC8F0);
   static const Color forestCabinAmbient = Color(0xFF1A2A22);
@@ -75,7 +75,7 @@ class AppPalette {
   static const Color libraryAmbient = Color(0xFF1C1612);
   static const Color libraryFog = Color(0x33706A78);
 
-  // Moonshot M7: the neutral daylight the scene rigs lean toward by day
+  // The neutral daylight the scene rigs lean toward by day
   // (`SceneLights.at`): a pale warm key and a cool sky fill.
   static const Color dayKey = Color(0xFFFFF2DC);
   static const Color dayAmbient = Color(0xFF6E7F9A);

@@ -19,8 +19,7 @@ import '../../rive/journey_passage.dart';
 import 'avatar_passage_box.dart';
 import '../stage_camera.dart';
 
-/// The avatar and a scene journey's threshold (contract v15, the storybook;
-/// M7 rulings 5–9 with the v15 staging; v17: the avatar goes in): [avatar]
+/// The avatar and a scene journey's threshold (contracts v15 and v17): [avatar]
 /// at a fixed index (never remounted), drawn through its [AvatarPassage]
 /// while a journey runs ([JourneyPassage]: into the portal's core, the
 /// path's tunnel, the rocket's hatch, folded into the book's gutter), and the
@@ -36,7 +35,7 @@ import '../stage_camera.dart';
 /// `JourneyVM` numbers ([JourneyChoreography]) and idles once the beat's
 /// moves are done. The light colours follow the scene the avatar is in at
 /// [daylight]; the vignette's own light (`vignetteKey` / `vignetteAmbient`)
-/// follows the scene NOT on screen, in its rig, for every threshold (v16: the
+/// follows the scene NOT on screen, in its rig, for every threshold (the
 /// portal's core, the path's far end, the rocket's porthole); the book also
 /// writes its vignette number (`dest<Scene>`).
 ///
@@ -352,7 +351,7 @@ class _JourneyLayerState extends State<JourneyLayer>
         rig.ambientColor,
       );
     }
-    // The vignette's light is the OTHER scene's rig (v15): the destination
+    // The vignette's light is the OTHER scene's rig: the destination
     // before the cut, the origin from it. v16: every threshold looks onto it
     // (the portal's core, the path's far end, the rocket's porthole), so it
     // is written for every family; only the book has a vignette number.

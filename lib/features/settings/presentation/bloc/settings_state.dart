@@ -12,7 +12,6 @@ part 'settings_state.freezed.dart';
 @freezed
 sealed class SettingsState with _$SettingsState {
   const factory SettingsState({
-    // NEW FIELDS:
     @Default(null) TaskLlmConfig? taskLlmConfig,
     @Default(<LlmConfig>[]) List<LlmConfig> availableLlmConfigs,
     @Default(null) String? selectedLlmConfigId,

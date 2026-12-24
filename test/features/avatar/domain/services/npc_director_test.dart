@@ -8,8 +8,7 @@ import 'package:yofardev_ai/core/models/talking_phase.dart';
 import 'package:yofardev_ai/features/avatar/domain/models/npc_intent.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/npc_director.dart';
 
-/// Moonshot M8 ruling 9, M9 ruling 11 and M11 ruling 7: the ten NPC behaviour
-/// trees, on a fake clock and a seeded random.
+/// The ten NPC behaviour trees, on a fake clock and a seeded random.
 void main() {
   final DateTime start = DateTime(2026, 10, 31, 20);
 

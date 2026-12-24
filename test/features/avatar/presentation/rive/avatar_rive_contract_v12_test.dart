@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contract.dart';
 
-/// Contract v12 (moonshot M9): the Dart mirror equals the scene table of
+/// Contract v12: the Dart mirror equals the scene table of
 /// `rive/CONTRACT.md`.
 void main() {
   /// The rows `| sceneId | events | props |` of the contract's scene table.

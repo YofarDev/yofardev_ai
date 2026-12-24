@@ -24,17 +24,17 @@ class JourneyFrame {
   final double show;
   final double open;
 
-  /// The book's riffle and pop-up vignette (v15; the other thresholds ignore
+  /// The book's riffle and pop-up vignette (the other thresholds ignore
   /// it): 1 while the book stands open, 0 on the cut.
   final double unfold;
   final double lift;
 
-  /// The scene the book's vignette shows (v15, book only): the destination
+  /// The scene the book's vignette shows (book only): the destination
   /// before the cut, the origin from it — the scene NOT on screen.
   final AvatarScene? destination;
 
   /// Where the avatar is drawn: moved into the threshold, clipped, faded or
-  /// tinted (v17: the avatar goes in, [JourneyPassage]).
+  /// tinted (the avatar goes in, [JourneyPassage]).
   final AvatarPassage passage;
 
   static const JourneyFrame none = JourneyFrame();
@@ -60,7 +60,7 @@ class JourneyFrame {
       'lift $lift, dest ${destination?.name}, $passage)';
 }
 
-/// The cover's staged swing (v15): the first 15 % of the span is the crack —
+/// The cover's staged swing: the first 15 % of the span is the crack —
 /// a slow, barely-open sliver (0 → 0.03) — then the cover swings heavy,
 /// ease-in-out cubic, over the rest (0.03 → 1).
 class _SwingCurve extends Curve {
@@ -86,7 +86,7 @@ class _SwingCurve extends Curve {
   }
 }
 
-/// The cover's fall (v15): `1 − easeInCubic` — a slow start dropping faster
+/// The cover's fall: `1 − easeInCubic` — a slow start dropping faster
 /// as it goes — lands shut at 86 % of the span, then the
 /// rebound: the closedness dips 4 % below shut for the last 60 ms of the
 /// window (the cover springs back open a crack, +0.04) and settles shut at
@@ -115,7 +115,7 @@ class _FallCurve extends Curve {
   }
 }
 
-/// The rocket's lift-off (v16): the ignition holds `lift` on the pad, crawling
+/// The rocket's lift-off: the ignition holds `lift` on the pad, crawling
 /// through the file's rumble band (0 → [band]) while the engine lights and
 /// the smoke rolls out, then it climbs, easeInCubic, out of frame.
 class _LiftOffCurve extends Curve {
@@ -143,7 +143,7 @@ class _LiftOffCurve extends Curve {
   }
 }
 
-/// The overlay's numbers over a journey's beats (M7 ruling 9, v15 staging),
+/// The overlay's numbers over a journey's beats,
 /// history-free: a pure function of the beat and the time spent in it.
 /// Reduce motion jumps every move to its end (the walks are the avatar's
 /// own); the piecewise curves collapse to their end values for the beat.
@@ -168,7 +168,7 @@ abstract final class JourneyChoreography {
   static const int _arriveSwingLenMs = 450;
   static const int _arriveUnfoldLenMs = 510;
 
-  /// The rocket before boarding (v16): it lands from above as the open beat
+  /// The rocket before boarding: it lands from above as the open beat
   /// starts, then its hatch opens.
   static const int _boardHatchStartMs = 750;
 
@@ -397,7 +397,7 @@ abstract final class JourneyChoreography {
           passage: passage,
         );
       case JourneyPhase.vanish:
-        // the rocket takes off empty (v16); the others fade
+        // the rocket takes off empty; the others fade
         return JourneyFrame(
           family: family,
           show: rocket ? 1 : 1 - ramp(0, JourneyTiming.vanish),

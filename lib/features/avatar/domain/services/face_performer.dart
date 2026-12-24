@@ -75,7 +75,7 @@ import 'viseme_blender.dart';
 ///   [reactionExclaimBrow] and the upper lids by [reactionExclaimLid] for
 ///   0.6 s. All eased, with a seeded 0-12 % amplitude variety.
 ///
-/// - **Body language** (the intent's `body`, M10 ruling 9): its posture
+/// - **Body language** (the intent's `body`): its posture
 ///   offsets are added to [FaceFrame.lean], [FaceFrame.nodPitch] and
 ///   [FaceFrame.roll], eased over [postureEase] from wherever they are (under
 ///   [reduceMotion]: applied at once, the only head motion left); its
@@ -1369,7 +1369,7 @@ class FacePerformer {
       return _lastPos;
     }
     _sawPosition = true;
-    // the clock never runs backwards (M1); keep that guarantee here too
+    // the clock never runs backwards; keep that guarantee here too
     return p < _lastPos ? _lastPos : p;
   }
 

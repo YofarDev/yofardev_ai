@@ -1,7 +1,7 @@
 import 'dart:ui' show FrameTiming;
 
 /// Frame-time statistics shared by the quality probe, the drift watch and
-/// the frame-cost harness (M0 method).
+/// the frame-cost harness.
 abstract final class FrameStats {
   /// `max(build, raster)` of [timing], in ms: the thread that took longest.
   static double worstMs(FrameTiming timing) {

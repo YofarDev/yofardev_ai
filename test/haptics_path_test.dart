@@ -35,7 +35,7 @@ String? forbiddenHaptic(String line, {required bool inSink}) {
   return null;
 }
 
-/// M11 ruling 22: every haptic goes through Flutter's `HapticFeedback` in
+/// Every haptic goes through Flutter's `HapticFeedback` in
 /// `FoleyService`'s sink, so the system's haptics switch (Android
 /// `performHapticFeedback` without the ignore-global flag, iOS
 /// `UIFeedbackGenerator`) and the app's sound-effects setting both win.

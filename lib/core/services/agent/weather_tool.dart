@@ -17,7 +17,7 @@ class WeatherTool extends AgentTool {
   /// [onOwnLocationReport] hears the report of every successful call for the
   /// user's own location (no `location`, empty, or `current`), never one for
   /// another city. [onReport] hears every successful call, any city (the
-  /// tablet's weather card, M8 ruling 14). [fetch] is a test seam (default:
+  /// tablet's weather card). [fetch] is a test seam (default:
   /// [WeatherService]).
   WeatherTool({this.onOwnLocationReport, this.onReport, WeatherFetch? fetch})
     : _fetch = fetch ?? WeatherService.fetchCurrentWeather;

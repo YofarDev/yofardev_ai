@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 /// What the world needs from one OpenWeather `/weather` answer: the condition
-/// (for the rain and the fog), the measured rain and the sun times (for the clock), and
-/// the temperature (for the tablet's weather card, M8) and the wind speed
-/// (for the wind bed, M11).
+/// (for the rain and the fog), the measured rain and the sun times (for the
+/// clock), and the temperature (for the tablet's weather card) and the wind
+/// speed (for the wind bed).
 class WeatherReport {
   const WeatherReport({
     required this.conditionId,
@@ -78,7 +78,7 @@ class WeatherReport {
   final double? temperatureC;
 
   /// Latitude of the reported place in degrees (north positive), when
-  /// known: the moon is drawn mirrored south of the equator (M9 ruling 12).
+  /// known: the moon is drawn mirrored south of the equator.
   final double? latitude;
 
   /// Measured wind speed of the reported place, m/s (`wind.speed` with
@@ -88,8 +88,8 @@ class WeatherReport {
   /// Wind speed at which the wind bed is at its loudest, m/s.
   static const double fullWindSpeed = 12;
 
-  /// The wind the world should hear, 0..1: `windSpeed / 12` clamped (M11
-  /// ruling 11), null when the speed is unknown.
+  /// The wind the world should hear, 0..1: `windSpeed / 12` clamped, null when
+  /// the speed is unknown.
   double? get windIntensity {
     final double? speed = windSpeed;
     if (speed == null || speed.isNaN) {
@@ -105,7 +105,7 @@ class WeatherReport {
     return math.max(_conditionRain(conditionId), fromMm);
   }
 
-  /// Weather fog the scenes should show, 0..1 (M8 ruling 13): 701 mist 0.5,
+  /// Weather fog the scenes should show, 0..1: 701 mist 0.5,
   /// 711 smoke 0.3, 721 haze 0.35, 741 fog 1.0, 731 / 751 / 761 dust and
   /// sand 0.25, anything else 0.
   double get fogIntensity => switch (conditionId) {

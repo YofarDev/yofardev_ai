@@ -1,9 +1,9 @@
-/// Device performance tier chosen by the quality probe (Task 4). Gates the
+/// Device performance tier chosen by the quality probe. Gates the
 /// expensive avatar features.
 ///
 /// Ordered from the cheapest to the richest: [index] compares tiers
-/// ([lowest]). Moonshot M11 ruling 13 gates the art per tier (the getters
-/// below); ruling 14 fixes each tier's [frameBudgetMs].
+/// ([lowest]). The getters below say what art each tier shows, and
+/// [frameBudgetMs] the time it has to draw a frame.
 enum QualityTier {
   low,
   high,
@@ -22,7 +22,7 @@ enum QualityTier {
     QualityTier.ultra => 120,
   };
 
-  /// The frame budget of the tier's target refresh rate (M11 ruling 14):
+  /// The frame budget of the tier's target refresh rate:
   /// low 60 Hz, high 90 Hz, ultra 120 Hz.
   double get frameBudgetMs => switch (this) {
     QualityTier.low => 16.7,

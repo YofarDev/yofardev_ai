@@ -67,7 +67,7 @@ void main() {
     expect(decemberWardrobePromptNote(DateTime(2026, 11, 30)), isEmpty);
   });
 
-  test('a tinted default outfit is no longer the default (M10)', () {
+  test('a tinted default outfit is no longer the default', () {
     final DateTime december = DateTime(2026, 12, 10);
     for (final Avatar tinted in <Avatar>[
       defaults.copyWith(topTint: AvatarTint.teal),

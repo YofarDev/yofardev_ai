@@ -5,9 +5,9 @@ import 'avatar_face_writer.dart';
 import 'avatar_rive_contract.dart';
 
 /// Writes the shown avatar's wardrobe tints to `AvatarVM` (contract v13
-/// `topTint` / `hatTint`, M10 ruling 5): the colours of [WardrobeTints],
+/// `topTint` / `hatTint`): the colours of [WardrobeTints],
 /// fully transparent (none) while a costume is worn (costumes are never
-/// tinted), and on the low quality tier (M11 ruling 13: the garment's own
+/// tinted), and on the low quality tier (the garment's own
 /// colour). Rive-free: a fake sink tests it.
 ///
 /// Each colour is written when it changes; [reset] forgets what was written

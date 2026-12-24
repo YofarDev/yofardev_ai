@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'avatar_rive_contract.dart';
 
-/// Writes the seasons to `SceneVM` (contract v14, M11 ruling 9): `spring`
+/// Writes the seasons to `SceneVM` (contract v14): `spring`
 /// and `autumn` (0..1 each), each only when it moved by more than
 /// [epsilon].
 ///

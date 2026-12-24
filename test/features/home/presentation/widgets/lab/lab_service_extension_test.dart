@@ -101,7 +101,7 @@ void main() {
       });
     }
 
-    test('fog sets the world state and shows in the response (M8)', () {
+    test('fog sets the world state and shows in the response', () {
       final WorldStateService world = WorldStateService();
       addTearDown(world.dispose);
       final ValueNotifier<LabConfig> notifier = ValueNotifier<LabConfig>(
@@ -133,7 +133,7 @@ void main() {
       );
     });
 
-    test('npc poses the scene NPC by hand and clears with null (M8)', () {
+    test('npc poses the scene NPC by hand and clears with null', () {
       final ValueNotifier<LabConfig> notifier = ValueNotifier<LabConfig>(
         LabConfig.initial,
       );
@@ -173,7 +173,7 @@ void main() {
       expect(notifier.value.npc, isNull);
     });
 
-    test('npc2 poses the gulls by state name or object, null clears (M9)', () {
+    test('npc2 poses the gulls by state name or object, null clears', () {
       final ValueNotifier<LabConfig> notifier = ValueNotifier<LabConfig>(
         LabConfig.initial.copyWith(scene: AvatarScene.beach),
       );
@@ -231,7 +231,7 @@ void main() {
       expect(notifier.value.npc2, isNull);
     });
 
-    group('the sky params (M9)', () {
+    group('the sky params', () {
       late ValueNotifier<LabConfig> notifier;
       late WorldStateService world;
       setUp(() {
@@ -342,7 +342,7 @@ void main() {
       });
     });
 
-    group('the season and wind params (M11)', () {
+    group('the season and wind params', () {
       late ValueNotifier<LabConfig> notifier;
       late WorldStateService world;
       setUp(() {
@@ -562,7 +562,7 @@ void main() {
     });
 
     test('topTint and hatTint tint the stage avatar; unknown names are '
-        'errors (M10)', () {
+        'errors', () {
       final ValueNotifier<LabConfig> notifier = ValueNotifier<LabConfig>(
         LabConfig.initial,
       );
@@ -687,7 +687,7 @@ void main() {
     });
   });
 
-  group('tier (M11)', () {
+  group('tier', () {
     QualityTierService quality() {
       final QualityTierService service = QualityTierService(
         timingSource: SchedulerFrameTimingSource(),

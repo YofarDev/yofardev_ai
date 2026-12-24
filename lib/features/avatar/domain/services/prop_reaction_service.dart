@@ -4,7 +4,7 @@ import '../../../../core/models/avatar_scene.dart';
 import '../../../../core/models/sound_effects.dart';
 
 /// A local reaction to a tap: at most a mood change, a gesture and a sound
-/// effect. Taps never call the LLM and never touch chat history (design §2).
+/// effect. Taps never call the LLM and never touch chat history.
 class PropReaction {
   const PropReaction({this.mood, this.gesture, this.soundEffect});
 

@@ -113,7 +113,7 @@ void main() {
     );
   });
 
-  test('the book holds open through the jacket beats (M8)', () {
+  test('the book holds open through the jacket beats', () {
     for (final JourneyPhase phase in <JourneyPhase>[
       JourneyPhase.grab,
       JourneyPhase.hang,
@@ -303,7 +303,7 @@ void main() {
     expect(local.dy, closeTo(want.dy, 1e-6));
   });
 
-  test('a reduced journey (reduce motion, M11 ruling 18) draws nothing and '
+  test('a reduced journey (reduce motion) draws nothing and '
       'never clips; it fades out only in close and cut', () {
     for (final JourneyFamily family in JourneyFamily.values) {
       for (final JourneyPhase phase in JourneyPhase.values) {
