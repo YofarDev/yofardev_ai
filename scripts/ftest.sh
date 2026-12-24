@@ -46,6 +46,8 @@
 #   - prints each compile error once (a broken file used to repeat it for
 #     every test file importing it), without flutter_tools stack frames and
 #     with project-relative paths;
+#   - puts Rive's library back in build/ before the tests, in an app with
+#     a `// ftest:rive` line in a file of test/;
 #   - passing tests print nothing (`--reporter failures-only`) unless a
 #     reporter is given;
 #   - always ends with one verdict line, so `| tail` or a lost exit code never
@@ -210,6 +212,7 @@ if [ "$CHANGED" = true ]; then
       echo "[ftest] --changed: $CHANGED_SUMMARY"
       case "$CHANGED_KIND" in
         NONE)
+          FOUT_SCOPE=paths
           fout_init FTEST "$PROJECT_ROOT"
           fout_ok "tests=0"
           exit 0
@@ -230,7 +233,10 @@ EOF_CHANGED
   fi
 fi
 LANE=heavy
+FOUT_SCOPE=full
+[ "$STAMPABLE" = true ] || FOUT_SCOPE=options # they may leave tests out
 if [ "$HAS_PATHS" = true ]; then
+  FOUT_SCOPE=paths
   LANE=light
   if fqueue_is_device_run "$@"; then
     LANE=device
@@ -285,6 +291,52 @@ filter_output() {
       if (repeats > 0) printf("(%d repeated compile error(s) omitted)\n", repeats)
     }
   '
+}
+
+# An app whose tests load Rive says so with a `// ftest:rive` line in a file of
+# test/. rive_native looks for its library in the app's build/ folder, which
+# fclean.sh deletes and a new worktree lacks: put it back from the package's own
+# copy in the pub cache. Never a download, and never without that line: other
+# apps test their fallback, with no Rive at all.
+tests_load_rive() {
+  grep -rq --include='*.dart' '^// ftest:rive' "$PROJECT_ROOT/test" 2>/dev/null
+}
+
+restore_rive_library() {
+  local config="$PROJECT_ROOT/.dart_tool/package_config.json" package source target
+  tests_load_rive || return 0
+  [ "$(uname -s)" = Darwin ] || return 0
+  # A new worktree: the package's folder is known only after `pub get`.
+  if [ ! -f "$config" ]; then
+    (cd "$PROJECT_ROOT" && fqueue_nice flutter pub get) > /dev/null 2>&1 || true
+  fi
+  package="$(awk -F'"' '
+    $2 == "name" { found = ($4 == "rive_native") }
+    found && $2 == "rootUri" { print $4; exit }
+  ' "$config" 2>/dev/null | sed -e 's#^file://##' -e 's#%20# #g' || true)"
+  case "$package" in
+    ""|/*) ;;
+    *) package="$PROJECT_ROOT/.dart_tool/$package" ;;
+  esac
+  source="$package/native/build/macosx/bin/debug_shared/librive_native.dylib"
+  target="$PROJECT_ROOT/build/rive_native/native/build/macosx/bin/debug_shared/librive_native.dylib"
+  if [ -z "$package" ] || [ ! -f "$source" ]; then
+    [ -f "$target" ] || echo "[ftest] Rive's library is not on this machine: \`dart run rive_native:setup -p macos\` downloads it." >&2
+    return 0
+  fi
+  # Another version after a package upgrade is replaced too.
+  cmp -s "$source" "$target" && return 0
+  # Written aside, then renamed: another run may be loading it. `-c` shares the
+  # disk blocks (56 MB) where the disk can.
+  if mkdir -p "${target%/*}" 2>/dev/null \
+    && { cp -c "$source" "$target.$$" 2>/dev/null || cp "$source" "$target.$$"; } \
+    && mv -f "$target.$$" "$target"; then
+    echo "[ftest] Rive's library restored in build/." >&2
+  else
+    rm -f "$target.$$" 2>/dev/null || true
+    echo "[ftest] could not restore Rive's library in build/." >&2
+  fi
+  return 0
 }
 
 # Runs flutter test through the queue and the filter, printing the output and
@@ -472,6 +524,9 @@ finish() {
     # just above, say why.
     *) counts="exit=$status" ;;
   esac
+  if grep -q "symbol 'makeFlutterFactory'" "$FOUT_LOG" && ! tests_load_rive; then
+    echo "Rive's library was not loaded. If these tests need it, add a \`// ftest:rive\` line to one of them: ftest.sh then restores it (never run its setup with --clean: that erases the copy every app shares)."
+  fi
   # Inside fverify.sh its own verdict, printed next, names the log.
   if [ "${FORGE_FTEST_NESTED:-0}" = "1" ]; then
     fout_verdict failed "$counts"
@@ -502,6 +557,8 @@ if [ "${FORGE_FTEST_NESTED:-0}" != "1" ]; then
   trap 'fqueue_release; fout_verdict failed interrupted "log=$(fout_log_path)"; exit 130' INT
   trap 'fqueue_release; fout_verdict failed interrupted "log=$(fout_log_path)"; exit 143' TERM
 fi
+
+restore_rive_library
 
 # -- --slowest: one isolate per file, timings summarized ------------------------
 if [ -n "$SLOWEST" ]; then

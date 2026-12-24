@@ -27,6 +27,8 @@
 #
 # Logs: <root>/.dart_tool/flutterforge/logs/<tool>-<YYYYmmdd-HHMMSS>-<pid>.log,
 # one per run; each run keeps the 10 newest logs of its own tool.
+# History: each run of ftest.sh and fverify.sh also adds one line to a file shared
+# by every app on this machine (_fout_record below).
 # Colours only on a terminal, never with NO_COLOR. Bash 3.2 compatible.
 # =============================================================================
 
@@ -37,6 +39,7 @@ FOUT_STEP_OUT=""
 FOUT_VERBOSE="${FOUT_VERBOSE:-0}"
 FOUT_START=""
 FOUT_KEEP_LOGS=10
+FOUT_SCOPE=""      # full, paths or options: what ftest.sh or fverify.sh was asked to test
 
 FOUT_RED=''; FOUT_GREEN=''; FOUT_NC=''
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -122,18 +125,101 @@ _fout_duration() {
   awk -v s="$FOUT_START" -v e="$(_fout_now)" 'BEGIN { printf "%.1fs", e - s }'
 }
 
+# Run history: one JSON line per run of ftest.sh or fverify.sh, whoever starts it,
+# in ~/.cache/flutterforge/runs.jsonl (FORGE_RUNS_FILE sends it elsewhere,
+# /dev/null turns it off). Names and numbers only, never output. Written before the
+# verdict, because nothing may follow it, and in a subshell that cannot fail: a
+# line that cannot be written changes neither the output nor the exit code.
+_fout_record() { # ok|failed <summary> <duration>
+  case "$FOUT_NAME" in
+    FVERIFY) ;;
+    FTEST) [ "${FORGE_FTEST_NESTED:-0}" != 1 ] || return 0 ;; # fverify's own line covers it
+    *) return 0 ;;
+  esac
+  ( _fout_record_line "$@" ) > /dev/null 2>&1 < /dev/null || true
+}
+
+_fout_record_line() {
+  local result="$1" file app common ts tool template="" agent=unknown extra="" line word
+  set -f # the summary is split into words, never matched against files
+  file="${FORGE_RUNS_FILE:-${XDG_CACHE_HOME:-$HOME/.cache}/flutterforge/runs.jsonl}"
+  case "$file" in */*) [ -d "${file%/*}" ] || mkdir -p "${file%/*}" ;; esac
+
+  for word in $2; do
+    case "$word" in
+      interrupted) result=interrupted ;;
+      already-passed=*) result=already-passed ;;
+      steps=*[!a-z,]*) ;;
+      steps=?*) extra="$extra,\"steps\":\"${word#*=}\"" ;;
+      tests=*[!0-9]*|skipped=*[!0-9]*|exit=*[!0-9]*) ;;
+      tests=?*|skipped=?*|exit=?*) extra="$extra,\"${word%%=*}\":${word#*=}" ;;
+    esac
+  done
+  [ -z "$FOUT_SCOPE" ] || extra="$extra,\"scope\":\"$FOUT_SCOPE\""
+
+  # The main repository's folder, from any of its worktrees. git is asked only when
+  # .git does not tell (an app deeper in its repository, a submodule).
+  app="$FOUT_ROOT"
+  common=""
+  if [ -d "$FOUT_ROOT/.git" ]; then
+    common="$FOUT_ROOT/.git"
+  elif [ -f "$FOUT_ROOT/.git" ]; then
+    IFS= read -r common < "$FOUT_ROOT/.git" || true
+    common="${common#gitdir: }"
+    case "$common" in /*/.git/worktrees/*) common="${common%/worktrees/*}" ;; *) common="" ;; esac
+  fi
+  if [ -z "$common" ]; then
+    common="$(git -C "$FOUT_ROOT" rev-parse --git-common-dir)" || common=""
+    case "$common" in ''|/*) ;; *) common="$(cd "$FOUT_ROOT/$common" && pwd -P)" ;; esac
+  fi
+  case "$common" in */.git) app="${common%/.git}" ;; esac
+  app="${app##*/}"
+  case "$app" in .flutterforge-stage-*) return 0 ;; esac # create_project.dart checking a new app
+
+  if [ -f "$FOUT_ROOT/.flutterforge.json" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in
+        *'"templateCommit"'*:*\"*\"*)
+          template="${line#*\"templateCommit\"}"
+          template="${template#*\"}"
+          template="${template%%\"*}"
+          ;;
+      esac
+    done < "$FOUT_ROOT/.flutterforge.json"
+  fi
+  case "$template" in ''|*[!0-9a-f]*) ;; *) extra="$extra,\"template\":\"$template\"" ;; esac
+
+  # ZCode and Codex first: Claude Code may have started them, and they inherit its variables.
+  if [ -n "${ZCODE_SESSION_ID:-}" ]; then agent=zcode
+  elif [ -n "${CODEX_THREAD_ID:-}${CODEX_CI:-}${CODEX_SANDBOX:-}" ]; then agent=codex
+  elif [ -n "${CLAUDECODE:-}" ]; then agent=claude
+  fi
+
+  tool=ftest
+  [ "$FOUT_NAME" = FTEST ] || tool=fverify
+  ts="$(date +%Y-%m-%dT%H:%M:%S%z)"
+  # One write on a file opened for appending: runs that end together never mix their lines.
+  printf '{"ts":"%s","tool":"%s","app":"%s","result":"%s","seconds":%s%s,"agent":"%s"}\n' \
+    "${ts%??}:${ts#"${ts%??}"}" "$tool" "${app//[!A-Za-z0-9._ -]/_}" "$result" "${3%s}" "$extra" "$agent" >> "$file"
+}
+
 # fout_ok <summary...>: one line on stdout, with the duration appended.
 fout_ok() {
+  local duration
+  duration="$(_fout_duration)" || duration=0.0s
   rm -f "$FOUT_STEP_OUT"
-  printf '%b%s ok%b %s duration=%s\n' "$FOUT_GREEN" "$FOUT_NAME" "$FOUT_NC" "$*" "$(_fout_duration)"
+  _fout_record ok "$*" "$duration"
+  printf '%b%s ok%b %s duration=%s\n' "$FOUT_GREEN" "$FOUT_NAME" "$FOUT_NC" "$*" "$duration"
 }
 
 # fout_verdict failed <summary> [log=...]: the last line of a tool that streams
 # its output (ftest, fverify), on stdout like the output itself: agents cut it
 # with `tail`, so the verdict and the log path must be the last thing printed.
 fout_verdict() {
-  printf '%b%s %s%b %s duration=%s%s\n' "$FOUT_RED" "$FOUT_NAME" "$1" "$FOUT_NC" "$2" \
-    "$(_fout_duration)" "${3:+ $3}"
+  local duration
+  duration="$(_fout_duration)" || duration=0.0s
+  _fout_record "$1" "$2" "$duration"
+  printf '%b%s %s%b %s duration=%s%s\n' "$FOUT_RED" "$FOUT_NAME" "$1" "$FOUT_NC" "$2" "$duration" "${3:+ $3}"
 }
 
 # The log's path, relative when the caller stands in the project root.
