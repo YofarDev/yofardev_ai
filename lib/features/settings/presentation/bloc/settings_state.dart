@@ -32,7 +32,7 @@ sealed class SettingsState with _$SettingsState {
     @Default(null) String? systemPrompt,
     @Default(ChatPersona.assistant) ChatPersona persona,
     @Default(true) bool soundEffectsEnabled,
-    // The Kokoro voice's install (download, extraction, engine load):
+    // The Phonon voice's install (asset copy, engine load):
     @Default(TtsEngineStatus.notInstalled()) TtsEngineStatus ttsEngineStatus,
     // App-level settings (moved from ChatCubit):
     @Default('fr') String currentLanguage,

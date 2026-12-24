@@ -29,7 +29,7 @@ import 'package:yofardev_ai/features/chat/domain/services/chat_streaming_service
 import 'package:yofardev_ai/features/chat/domain/services/global_memory_service.dart';
 import 'package:yofardev_ai/features/demo/demo.dart';
 import 'package:yofardev_ai/features/settings/settings.dart';
-import 'package:yofardev_ai/features/sound/data/datasources/tts_datasource.dart';
+import 'package:yofardev_ai/features/sound/data/phonon/phonon_tts_datasource.dart';
 import 'package:yofardev_ai/features/sound/domain/repositories/sound_repository.dart';
 import 'package:yofardev_ai/features/sound/domain/services/tts_queue_service.dart';
 import 'package:yofardev_ai/features/talking/domain/repositories/talking_repository.dart';
@@ -40,7 +40,7 @@ import 'package:yofardev_ai/features/talking/presentation/bloc/talking_cubit.dar
 ///
 /// Deliberate scope exclusion: instance methods of plugin-backed audio types
 /// (AudioPlayerService, AudioAmplitudeService, VoiceEffectsService,
-/// TtsDatasource) touch platform channels when *used*; here they are only
+/// PhononTtsDatasource) touch platform channels when *used*; here they are only
 /// constructed, which is safe. If construction itself ever needs a channel,
 /// exclude that one type here with a comment naming the plugin. `fgen`
 /// adds a resolve line per generated feature at the `// fgen:resolve`
@@ -102,7 +102,7 @@ void main() {
     expect(getIt<AvatarLocalDatasource>(), isNotNull);
     expect(getIt<ChatLocalDatasource>(), isNotNull);
     expect(getIt<GlobalMemoryLocalDatasource>(), isNotNull);
-    expect(getIt<TtsDatasource>(), isNotNull);
+    expect(getIt<PhononTtsDatasource>(), isNotNull);
 
     // A lifetime contract, not plumbing: a singleton cubit would be reused
     // (already closed) after its route was popped. Every cubit

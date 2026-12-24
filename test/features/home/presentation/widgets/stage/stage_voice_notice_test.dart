@@ -5,7 +5,7 @@ import 'package:yofardev_ai/features/home/presentation/widgets/stage/stage_voice
 import 'package:yofardev_ai/features/sound/sound.dart';
 
 import '../../../../../helpers/golden_test_helper.dart';
-import '../../../../sound/kokoro/fake_tts_engine_status_service.dart';
+import '../../../../sound/fake_tts_engine_status_service.dart';
 
 void main() {
   Future<void> pump(
@@ -21,7 +21,10 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // The extracting state has an indeterminate progress bar, so settle only
+    // the switcher's entrance animation (pumpAndSettle would never return).
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
   }
 
   testWidgets('no engine: nothing', (WidgetTester tester) async {
@@ -31,18 +34,18 @@ void main() {
     expect(find.textContaining('voice'), findsNothing);
   });
 
-  testWidgets('shows while downloading, with size and source', (
+  testWidgets('shows while installing, with the bundled source', (
     WidgetTester tester,
   ) async {
     final FakeTtsEngineStatusService engine = FakeTtsEngineStatusService(
-      const TtsEngineStatus.downloading(0.1),
+      const TtsEngineStatus.extracting(),
     );
     await pump(tester, engine);
 
-    expect(find.textContaining('Installing the new voice'), findsOneWidget);
-    expect(find.textContaining('Downloading… 10%'), findsOneWidget);
-    expect(find.textContaining('132 MB'), findsOneWidget);
-    expect(find.textContaining('backup voice'), findsOneWidget);
+    expect(find.textContaining('Preparing the voice'), findsOneWidget);
+    expect(find.textContaining('Installing…'), findsOneWidget);
+    expect(find.textContaining('Trevor'), findsOneWidget);
+    expect(find.textContaining('Marius'), findsOneWidget);
 
     engine.emit(const TtsEngineStatus.downloading(0.6));
     await tester.pumpAndSettle();
@@ -65,7 +68,7 @@ void main() {
 
     engine.emit(const TtsEngineStatus.ready());
     await tester.pumpAndSettle();
-    expect(find.textContaining('Installing the new voice'), findsNothing);
+    expect(find.textContaining('Preparing the voice'), findsNothing);
   });
 
   testWidgets('failed: Retry installs again', (WidgetTester tester) async {
@@ -86,10 +89,10 @@ void main() {
 
     await tester.tap(find.byTooltip('Hide'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Installing the new voice'), findsNothing);
+    expect(find.textContaining('Preparing the voice'), findsNothing);
 
     engine.emit(const TtsEngineStatus.downloading(0.3));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Installing the new voice'), findsNothing);
+    expect(find.textContaining('Preparing the voice'), findsNothing);
   });
 }

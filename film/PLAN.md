@@ -2,7 +2,7 @@
 
 16:9, 1920×1080, 60 fps, 122.5 s. Every frame of the app is the real macOS
 app (debug build, ultra tier) recorded at 60 fps by a screen capture of its
-window; the voice is the app's own on-device Kokoro (`am_michael`); the
+window; the voice is the app's own on-device Phonon (Trevor); the
 score is original (composed in `music/compose.py`, rendered with fluidsynth +
 MuseScore_General, mastered with pedalboard) and cut to the picture: 96 BPM,
 one bar = 2.5 s = 150 frames.

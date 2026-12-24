@@ -42,7 +42,7 @@ packages:
     source: hosted
     version: "2.0.3"
   archive:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: archive
       sha256: "57670d6054bd89d25a1ad52c56ffb8e126e2bef28302e0d36c9a1368a7e74cce"
@@ -560,14 +560,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.8"
-  flutter_onnxruntime:
-    dependency: "direct dev"
-    description:
-      name: flutter_onnxruntime
-      sha256: "90559bd5bfb8c45164dd23a2df92eea2577b6df27385a2046032b44d17be4a8b"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.10.0"
   flutter_parsed_text:
     dependency: "direct main"
     description:
@@ -996,14 +988,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.1"
-  logger:
-    dependency: transitive
-    description:
-      name: logger
-      sha256: "2a0dc097e7b01d942475bdd552356db2d0f768b05540bd4b2b53f1840f2239a7"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.8.0"
   logging:
     dependency: transitive
     description:
@@ -1252,6 +1236,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.3.0"
+  phonon_flutter:
+    dependency: "direct main"
+    description:
+      name: phonon_flutter
+      sha256: af8d484ae4eb93378b0dd28c8b5338955beafdd396ff8268a9e6836a20f92f34
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.1"
   platform:
     dependency: transitive
     description:
@@ -1460,78 +1452,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.0"
-  sherpa_onnx:
-    dependency: "direct main"
-    description:
-      name: sherpa_onnx
-      sha256: "2177e58a3ac54f14440268af71a1118bde037f0ceb3a83f97ff6abcd9831a82e"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.3"
-  sherpa_onnx_android_arm64:
-    dependency: "direct overridden"
-    description:
-      name: sherpa_onnx_android_arm64
-      sha256: "4f51639037b0dd951a0e1af4632038e03ac9ffa226a5b92c6d8fdc495ce8a491"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.3"
-  sherpa_onnx_android_armeabi:
-    dependency: "direct overridden"
-    description:
-      name: sherpa_onnx_android_armeabi
-      sha256: "845d4087fbc88b142ae632a9cd27a538a9064ab84de24537e62d80c5e405de11"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.3"
-  sherpa_onnx_android_x86:
-    dependency: "direct overridden"
-    description:
-      name: sherpa_onnx_android_x86
-      sha256: d6f1813d6a7ec28c32bc5a4e641680c574ca012a49f253a00e20bab13e16d318
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.3"
-  sherpa_onnx_android_x86_64:
-    dependency: "direct overridden"
-    description:
-      name: sherpa_onnx_android_x86_64
-      sha256: "5815b7d14804158a82615dc5381d23b3765eb29328496d6fd0888ba59168a24c"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.3"
-  sherpa_onnx_ios:
-    dependency: "direct overridden"
-    description:
-      name: sherpa_onnx_ios
-      sha256: "8c6cbd44157caf6389640640e0f40d20eb32d49f786bf455a457c47a4c6fd095"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.3"
-  sherpa_onnx_linux:
-    dependency: "direct overridden"
-    description:
-      name: sherpa_onnx_linux
-      sha256: bfb7e75568a8a104c54a49601b0818ab014aa3b20d59e94c6c050f3baf22acb8
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.3"
-  sherpa_onnx_macos:
-    dependency: "direct overridden"
-    description:
-      name: sherpa_onnx_macos
-      sha256: "9972de65e3014d47211e581d126439c4d9b67878527bf27a2fb0fb73466751bd"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.3"
-  sherpa_onnx_windows:
-    dependency: "direct overridden"
-    description:
-      name: sherpa_onnx_windows
-      sha256: aa69acb8334509f345b17c6527dc1b5920a6e5cc4d14bcba22767ae22b0ae0ad
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.3"
   shimmer:
     dependency: "direct main"
     description:
@@ -1641,14 +1561,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
-  supertonic_flutter:
-    dependency: "direct main"
-    description:
-      name: supertonic_flutter
-      sha256: df0460a830992442e33a5e3443e4c667d8a0dddb975e7080ee86c752f189e27e
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.1.0"
   sync_http:
     dependency: transitive
     description:

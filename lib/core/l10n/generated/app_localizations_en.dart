@@ -726,11 +726,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stageDragLadder => 'Slide the ladder';
 
   @override
-  String get ttsVoiceTitle => 'Kokoro voice';
+  String get ttsVoiceTitle => 'Phonon voice';
 
   @override
   String get ttsVoiceSource =>
-      'One-time 132 MB download from GitHub (k2-fsa/sherpa-onnx). After that, everything stays on this device.';
+      'Bundled on-device Phonon voice (Trevor in English, Marius in French). Nothing is downloaded.';
 
   @override
   String get ttsVoiceNotInstalled => 'Not installed yet';
@@ -759,13 +759,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttsVoiceRetry => 'Retry';
 
   @override
-  String get ttsVoiceDownload => 'Download';
+  String get ttsVoiceDownload => 'Install';
 
   @override
-  String get ttsVoiceFallbackNote => 'Until then, the backup voice speaks.';
-
-  @override
-  String get ttsVoiceBannerTitle => 'Installing the new voice';
+  String get ttsVoiceBannerTitle => 'Preparing the voice';
 
   @override
   String get ttsVoiceDismiss => 'Hide';

@@ -6,7 +6,7 @@ import 'package:yofardev_ai/core/services/llm/llm_service_interface.dart';
 import 'package:yofardev_ai/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:yofardev_ai/features/sound/sound.dart';
 
-import '../../sound/kokoro/fake_tts_engine_status_service.dart';
+import '../../sound/fake_tts_engine_status_service.dart';
 
 class _MockSettingsRepository extends Mock implements SettingsRepository {}
 

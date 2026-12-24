@@ -37,7 +37,7 @@ sealed class ProsodyMark with _$ProsodyMark {
 }
 
 /// What the avatar's mouth and prosody follow while a sentence plays. Sorted,
-/// non-overlapping [visemes]; the seam a phoneme source (Kokoro) plugs into.
+/// non-overlapping [visemes]; the seam a phoneme source plugs into.
 @freezed
 sealed class SpeechTimeline with _$SpeechTimeline {
   const factory SpeechTimeline({

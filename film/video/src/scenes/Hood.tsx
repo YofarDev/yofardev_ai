@@ -15,7 +15,7 @@ export const Hood: React.FC<{ dur: number }> = ({ dur }) => {
   const chips: [string, string][] = [
     ["Flutter", "one codebase"],
     ["Rive", "every asset generated from code"],
-    ["Kokoro TTS", "on-device"],
+    ["Phonon TTS", "on-device"],
     ["BLoC", "clean architecture"],
     ["Any LLM", "OpenAI-compatible"],
   ];

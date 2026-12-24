@@ -22,7 +22,7 @@ export const DesignTest: React.FC = () => {
         <div style={{ height: 24 }} />
         <Body text="Gaze follows the caret, it leans in, nods along — before you even hit send." />
       </div>
-      <Callout from={[600, 420]} to={[980, 760]} title="On-device voice" sub="Kokoro-82M, no cloud TTS" accent={a} start={0} end={9999} />
+      <Callout from={[600, 420]} to={[980, 760]} title="On-device voice" sub="Phonon 40M, no cloud TTS" accent={a} start={0} end={9999} />
       <Grain />
     </AbsoluteFill>
   );

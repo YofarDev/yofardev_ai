@@ -1425,13 +1425,13 @@ abstract class AppLocalizations {
   /// No description provided for @ttsVoiceTitle.
   ///
   /// In en, this message translates to:
-  /// **'Kokoro voice'**
+  /// **'Phonon voice'**
   String get ttsVoiceTitle;
 
   /// No description provided for @ttsVoiceSource.
   ///
   /// In en, this message translates to:
-  /// **'One-time 132 MB download from GitHub (k2-fsa/sherpa-onnx). After that, everything stays on this device.'**
+  /// **'Bundled on-device Phonon voice (Trevor in English, Marius in French). Nothing is downloaded.'**
   String get ttsVoiceSource;
 
   /// No description provided for @ttsVoiceNotInstalled.
@@ -1485,19 +1485,13 @@ abstract class AppLocalizations {
   /// No description provided for @ttsVoiceDownload.
   ///
   /// In en, this message translates to:
-  /// **'Download'**
+  /// **'Install'**
   String get ttsVoiceDownload;
-
-  /// No description provided for @ttsVoiceFallbackNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Until then, the backup voice speaks.'**
-  String get ttsVoiceFallbackNote;
 
   /// No description provided for @ttsVoiceBannerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Installing the new voice'**
+  /// **'Preparing the voice'**
   String get ttsVoiceBannerTitle;
 
   /// No description provided for @ttsVoiceDismiss.

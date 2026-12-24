@@ -26,7 +26,6 @@ import 'package:yofardev_ai/features/chat/domain/services/global_memory_service.
 import 'package:yofardev_ai/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:yofardev_ai/features/chat/presentation/bloc/chat_state.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
-import 'package:yofardev_ai/features/sound/data/datasources/tts_datasource.dart';
 
 // Mocktail mock classes
 class MockChatRepository extends Mock implements ChatRepository {}
@@ -63,8 +62,6 @@ class MockStreamProcessorService extends Mock
     implements StreamProcessorService {}
 
 class MockChatEntryService extends Mock implements ChatEntryService {}
-
-class MockTtsDatasource extends Mock implements TtsDatasource {}
 
 class MockGlobalMemoryService extends Mock implements GlobalMemoryService {}
 

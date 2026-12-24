@@ -1,7 +1,7 @@
 #!/bin/bash
 # Records one harness run of the real macOS app with a 60 fps screen capture
 # of the second display, plus sparse in-app grabs (for sync) and the
-# timeline / Kokoro WAVs.
+# timeline / Phonon WAVs.
 #   film/capture.sh <WOW> <W> <H> [more --dart-define=... args]
 # W x H = window CONTENT size (logical px); the title bar (28) is added.
 set -u
@@ -27,10 +27,9 @@ if ! [ -f "$REC" ] || [ "$(stat -f %z "$REC")" -le 200000 ]; then
 fi
 perl -MTime::HiRes -e 'printf "%d\n", Time::HiRes::time()*1000' > "$OUT/${TAG}.recstart"
 flutter test integration_test/wow_capture_test.dart -d macos \
-  --dart-define=WOW=$WOW --dart-define=TIER=ultra --dart-define=VOICE=kokoro \
+  --dart-define=WOW=$WOW --dart-define=TIER=ultra --dart-define=VOICE=phonon \
   --dart-define=PXR=0.25 --dart-define=GRAB_MS=250 --dart-define=FRONT=true --dart-define=FILM_OUTFIT=true \
   "--dart-define=WIN_POS={$X,$Y}" "--dart-define=WIN_SIZE={$W,$((H + 28))}" \
-  "--dart-define=KOKORO_SRC=$HOME/Library/Application Support/fr.yofardev.yofardevAi/tts" \
   "--dart-define=SHOW_OUT=$OUT/$TAG" "$@" 2>&1 | tee "$OUT/${TAG}.test.log" | \
   grep -E "LIVENESS|WOW_DIR|All tests passed|Some tests failed|EXCEPTION|Error:" | head -8
 kill -INT $FF

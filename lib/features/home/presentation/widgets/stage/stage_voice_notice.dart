@@ -5,10 +5,10 @@ import '../../../../../core/design/design.dart';
 import '../../../../../core/l10n/generated/app_localizations.dart';
 import '../../../../sound/sound.dart';
 
-/// First-run notice for the Kokoro voice, above the tool chip: while its
-/// model downloads and installs (with the size and where it comes from),
-/// or when the install failed (Retry). Hidden once ready, while the engine
-/// only loads (later launches), and for the session once dismissed.
+/// First-run notice for the Phonon voice, above the tool chip: while its
+/// bundled model installs from the app's assets (where it comes from), or
+/// when the install failed (Retry). Hidden once ready, while the engine only
+/// loads (later launches), and for the session once dismissed.
 class StageVoiceNotice extends StatefulWidget {
   const StageVoiceNotice({super.key, this.engine});
 
@@ -151,7 +151,7 @@ class _Notice extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: AppSpace.sm),
                 child: Text(
-                  '${l10n.ttsVoiceSource} ${l10n.ttsVoiceFallbackNote}',
+                  l10n.ttsVoiceSource,
                   maxLines: 3,
                   style: text.bodySmall?.copyWith(
                     color: context.colors.onSurfaceVariant,

@@ -7,7 +7,7 @@
 ## Project Overview
 
 - **What**: Animated AI avatar app — chat with an LLM (OpenAI-format or Gemini) that answers with TTS, lip-synced animation, and function calling (web search, weather, news…)
-- **Version**: 3.0.0+6 — Dart SDK `>=3.8.0 <4.0.0`
+- **Version**: 3.0.0+6 — Dart SDK `^3.11.0`, Flutter `>=3.41.0`
 - **Architecture**: Clean Architecture — `lib/features/<name>/{data,domain,presentation}` + shared `lib/core/`
 - **App shell**: `lib/app.dart`; `lib/main.dart` is bootstrap only
 - **Platforms**: all Flutter targets present, but Android is the primary one (iOS untested, web demo has reduced features)
@@ -174,7 +174,7 @@ imports and the design-layer rules, so `flutter test` fails on violation.
   enum only drives accents (blush, sweat, anger mark). Visemes come from `SpeechAnalyzer` on the TTS
   WAV, aligned to the sentence text (`TextPhonemizer`, rule-based en/fr G2P in
   `core/services/audio/g2p/`; `maxAlignCost` falls back to the audio classifier on a mismatch;
-  Kokoro's sherpa-onnx API exposes no phoneme timings, so the same analysis runs on its WAVs); `ChatTtsCubit` announces each sentence 350 ms early (`SpeechPrerollEvent`,
+  Phonon exposes no phoneme timings, so the same analysis runs on its WAVs); `ChatTtsCubit` announces each sentence 350 ms early (`SpeechPrerollEvent`,
   with its onset viseme) for the breath, and waits that out before playing; the performer also runs
   an idle life (`idle`, off in most tests), and `TtsPlaybackService.interrupt()` (not `stop()`)
   marks a user interruption. In the Rive file the blink is a lid sweep on lid bones (`BlinkDrive`),
@@ -425,30 +425,25 @@ imports and the design-layer rules, so `flutter test` fails on violation.
   **Never stop painting the avatar** (no early return at opacity 0, no singular transform): the Rive
   avatar advances only while painted, and a paused avatar never sends `presence_done`. Evidence:
   `rive/review/avatar-inside/`
-- TTS (Kokoro, 2026-11-01): the default voice is Kokoro-82M v1.0 int8 through `sherpa_onnx`
-  **pinned 1.13.3** (all eight `sherpa_onnx_*` platform packages pinned in `dependency_overrides`):
-  2.x dropped espeak-ng, and 1.13.3 is the last release whose bundled ONNX Runtime (1.24.3 on
-  Android) exists on Maven, so `android/app/build.gradle` forces
-  `com.microsoft.onnxruntime:onnxruntime-android:1.24.3` for `flutter_onnxruntime` (Supertonic) and
-  picks one `libonnxruntime.so` — both sides must load the same version-tagged ORT, or the APK
-  fails to package / link. Never bump either side alone. The model (~132 MB) is downloaded once from
-  GitHub releases (k2-fsa/sherpa-onnx `tts-models`) into `<appSupport>/tts/<modelId>/`
-  (`KokoroModelStore`) and loaded by `KokoroTtsService` (`TtsEngineStatusService`, sound barrel);
-  status shows in Settings (`TtsVoiceStatusTile`) and on Home (`StageVoiceNotice`). French =
-  a male-leaning blend, 30 % `ff_siwis` + 70 % `im_nicola` (median pitch ~125 Hz vs 204 Hz for
-  `ff_siwis` alone), written by `KokoroVoiceBlender` into the unused `voices.bin` slot 50
-  (`zm_yunxi`; `KokoroModelSpec.voiceBlendSlot`, sid = the slot) after each install and before the
-  engine loads (idempotent via a `.voice-blend` marker holding the recipe, so existing installs
-  get it without a re-download; change the recipe and it is re-applied), with espeak voice **`fr`**
-  (`fr-fr` is not a voice file, and sherpa aborts the process on an unknown voice), English =
-  `am_michael` (sid 16, male, ~117 Hz median; was `af_heart` until 2026-11-07) with the US lexicon. Output is
-  peak-normalized (`normalizePeak`, Kokoro speaks at ~half scale). `FallbackTtsSynthesizer`
-  speaks Supertonic (`TtsDatasource`) while Kokoro is not ready, for other languages, or when a
-  sentence fails — **Android only**: on macOS/iOS flutter_onnxruntime's ORT 1.28 wrapper binds to
-  sherpa's ORT 1.24 dylib and segfaults in `Ort::Env`, so there those sentences stay text-only. Real-engine check: `flutter test integration_test/kokoro_tts_test.dart -d macos`
-  (not in `fverify.sh`). The pure-Dart sherpa example must never load the pub-cache dylib directly
-  on macOS (an aborted run left the file un-rsync-able by Xcode; `rm -rf` the package and
-  `flutter pub get` fixes it)
+- TTS (Phonon, 2026-12-24): the voice is Phonon 40M multilingual (`phonon_flutter`,
+  `PhononModel.multilingual40m`) through the bundled weights, never a runtime download.
+  English speaks with **Trevor** (`0zLApsZfVLLNaEGl`) and French with **Marius**
+  (`biuhvu17TxVKOcyy`), picked by `PhononTtsDatasource` (`en`→Trevor/English,
+  `fr`→Marius/French, any other language → `TtsLanguageUnsupportedException`, text-only).
+  `PhononTtsService` (`TtsEngineStatusService`) installs the model from the app's assets
+  into app support and loads it; status shows in Settings (`TtsVoiceStatusTile`) and on Home
+  (`StageVoiceNotice`). The weights are gitignored: `./scripts/fphonon.sh` copies
+  `assets/phonon/` (Android/Linux q8 checkpoint + `voices/Trevor.safetensors`, `Marius.safetensors`)
+  and `assets/phonon_coreml/` (iOS/macOS Core ML bundle; voices rebuilt for just those two by
+  `scripts/phonon_coreml_voice.py`) from `/Volumes/ExternalDiskYo/Agents/models/phonon`.
+  `BundledPhononModelInstaller` copies the checkpoint (byte-size checked, missing assets throw
+  `PhononAssetsMissing`) or resolves `PhononModelManager.coreMLPath`. Phones: Android/ iOS need
+  API 24+ / iOS 18+ (arm64-v8a + x86_64 only), macOS 15+; Android gradle sets Java 17 and
+  the ABI filters, and the iOS/macOS Podfiles set those platforms. `PhononTtsEngine` is the
+  injectable seam over `PhononTTS`; `PhononTtsDatasource` implements `TtsSynthesizer` and
+  writes WAVs to `TtsScratchFiles`. No fallback synthesizer: while the engine is not ready,
+  or for other languages, speech stays text-only. Scripted captures use `SayTtsSynthesizer`
+  (`VOICE=say`) or `PhononCaptureSynthesizer` (`VOICE=phonon`, in `integration_test/support/`).
 - Costume voice effects live in `core/services/audio/voice_fx/` (`VoiceFx`: pure Dart,
   duration-preserving, Batman and RoboCop only, picked by `AvatarCostume.voiceEffect`; tuning
   constants at the top of `voice_fx.dart`); `VoiceEffectsService` writes `<name>_fx.wav` next to

@@ -4,8 +4,9 @@ import '../../../core/models/failure.dart';
 
 part 'tts_engine_status.freezed.dart';
 
-/// Lifecycle of the on-device Kokoro voice: the one-time model download, its
-/// extraction, the engine load, then ready (or failed, with a typed cause).
+/// Lifecycle of the on-device Phonon voice: copying the bundled model from
+/// the app's assets, loading the engine, then ready (or failed, with a typed
+/// cause).
 @freezed
 sealed class TtsEngineStatus with _$TtsEngineStatus {
   const factory TtsEngineStatus.notInstalled() = TtsEngineNotInstalled;

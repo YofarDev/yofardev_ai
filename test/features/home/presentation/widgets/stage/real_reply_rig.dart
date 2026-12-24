@@ -73,7 +73,7 @@ class RecordingSynthesizer implements TtsSynthesizer {
   }) async {
     texts.add(text);
     if (fails) {
-      throw StateError('Supertonic models missing');
+      throw StateError('No speech synthesizer');
     }
     return (gate ??= Completer<String>()).future;
   }

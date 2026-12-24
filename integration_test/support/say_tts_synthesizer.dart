@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:yofardev_ai/core/models/voice_effect.dart';
 import 'package:yofardev_ai/features/sound/sound.dart';
 
-/// A [TtsSynthesizer] backed by macOS `say` (M6 ruling 4): Supertonic's ONNX
-/// models are not on this machine, so the capture harness speaks with
-/// `say -v Samantha` into a 24 kHz 16-bit PCM WAV, which the app's own
-/// amplitude, alignment and viseme analysis then read as usual.
+/// A [TtsSynthesizer] backed by macOS `say` (M6 ruling 4): the fast default
+/// for scripted captures (`VOICE=say`), speaking with `say -v Samantha` into
+/// a 24 kHz 16-bit PCM WAV, which the app's own amplitude, alignment and
+/// viseme analysis then read as usual. `VOICE=phonon` uses the bundled voice.
 ///
 /// Each WAV is also copied to [keep] as `NN.wav` and listed in [spoken]
 /// (text and copy, in synthesis order), so the capture can mux the audio.

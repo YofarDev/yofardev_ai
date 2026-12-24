@@ -1,5 +1,5 @@
 """Rebuilds a run's sound on its timeline (ms 0 = the harness clock start):
-the Kokoro sentence WAVs at their playback `start` events, and the app's
+the Phonon sentence WAVs at their playback `start` events, and the app's
 foley at the logged times. Writes film/work/clips/<TAG>_voice.wav and
 <TAG>_foley.wav (48 kHz stereo float).
 

@@ -36,7 +36,7 @@ Actual app captures from the Rive rework, recorded on macOS with scripted conver
 ### Conversation and voice
 
 - **Streaming replies and queued speech**, with a stop control to interrupt the assistant.
-- **On-device Kokoro TTS** for French and English, after a one-time model download of about 132 MB. Android also has a Supertonic fallback while Kokoro is unavailable.
+- **On-device Phonon TTS** for French and English (Trevor in English, Marius in French): the model is bundled in the app, so speech works offline with nothing to download.
 - **Text or microphone input** on supported platforms, plus image attachments when the selected model supports vision.
 - **Live speech captions**, local chat history, generated chat titles, and editable memory carried between conversations.
 - **Multiple LLM configurations**, with task-specific choices for the assistant, title generation, function calling, and memory extraction.
@@ -52,7 +52,7 @@ Install an Android APK from [Releases](https://github.com/YofarDev/yofardev_ai/r
 
 1. Open the stage's **More menu → Settings**.
 2. In **Task LLM Configuration**, add an LLM configuration with your provider's base URL, model name, and API key (if required), then select it for the assistant. Use an OpenAI-compatible endpoint that supports streaming chat completions and JSON responses; enable a model with tool support to use function calling.
-3. Check the voice status in Settings. Kokoro downloads its model in the background on first launch; once installed, speech generation works offline. LLM replies still need access to your chosen server.
+3. Check the voice status in Settings. The bundled Phonon model is installed and loaded in the background on first launch; once ready, speech generation works offline. LLM replies still need access to your chosen server.
 4. Optionally open **Function Calling Configuration**, enter credentials for the services you want, and enable them:
 
    | Service | Configuration |
@@ -67,11 +67,12 @@ Chat history, memory, and settings are saved locally. Prompts and attached image
 
 ## Build from source
 
-You need Flutter with Dart **>=3.8.0 <4.0.0** and the toolchain for your target platform (Android SDK for Android, Xcode for macOS/iOS).
+You need Flutter **3.41+** with Dart **3.11+** and the toolchain for your target platform (Android SDK for Android, Xcode for macOS/iOS; iOS 18+, macOS 15+, Android API 24+).
 
 ```bash
 git clone https://github.com/YofarDev/yofardev_ai.git
 cd yofardev_ai
+./scripts/fphonon.sh   # install the bundled Phonon voice weights (not in git)
 flutter pub get
 flutter run
 ```
@@ -96,12 +97,12 @@ The bundled `.riv` files are ready to use. To change the vector art or animation
 | Platform | Status |
 | --- | --- |
 | Android | Primary target for the full experience. |
-| macOS | Used for development and integration captures. Text chat, Rive, and Kokoro are exercised; microphone input is disabled. |
+| macOS | Used for development and integration captures. Text chat, Rive, and Phonon are exercised; microphone input is disabled. |
 | iOS | Project files are present; not validated end to end. |
 | Windows / Linux | Build targets are present; not validated end to end. |
 | Web | Limited demo; native voice and other platform-dependent features are not equivalent to the mobile app. |
 
-Model support for structured replies, tools, and images varies by provider. Tool results also depend on external APIs and their availability. On macOS/iOS, Supertonic fallback is disabled because of a native runtime conflict; speech remains text-only if Kokoro is unavailable. Rendering tiers adapt to device load, battery saver, and thermal conditions, so effects may differ between devices.
+Model support for structured replies, tools, and images varies by provider. Tool results also depend on external APIs and their availability. French and English are the app's spoken languages; other languages stay text-only. Rendering tiers adapt to device load, battery saver, and thermal conditions, so effects may differ between devices.
 
 ## Development
 
