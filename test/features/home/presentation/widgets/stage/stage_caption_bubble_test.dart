@@ -704,6 +704,74 @@ void main() {
     );
   });
 
+  testWidgets('chrome changing size mid-sentence, the face near the middle: '
+      'the bubble keeps its side', (WidgetTester tester) async {
+    final ValueNotifier<double> composer = ValueNotifier<double>(56);
+    addTearDown(composer.dispose);
+    anchor.value = const Offset(413, 720);
+    await pump(tester, size: _portrait, composerHeight: composer);
+    await say(tester, const CaptionState(text: _line, seq: 1));
+    expect(shown.value, isTrue);
+    final Rect before = tester.getRect(bubble());
+    anchor.value = const Offset(419, 720); // past the middle (416)
+    composer.value = 72;
+    await tester.pump();
+    await tester.pump(AppMotion.slow);
+    final Rect after = tester.getRect(bubble());
+    expect(after.size, before.size);
+    expect((after.center - before.center).distance, lessThan(12));
+  });
+
+  testWidgets('a rebuild once the creep has ended is no cut: '
+      'the bubble keeps its side', (WidgetTester tester) async {
+    anchor.value = const Offset(432, 800);
+    await pump(tester, size: _portrait, shot: Shot.medium);
+    await say(tester, const CaptionState(text: 'The moon is out.', seq: 1));
+    expect(shown.value, isTrue);
+    shots.value = const CameraShot(
+      shot: Shot.medium,
+      move: CameraMove.ease,
+      creep: 0.07,
+      creepDuration: Duration(seconds: 5),
+      serial: 2,
+    );
+    for (int i = 0; i < 400; i++) {
+      await tester.pump(const Duration(microseconds: 16667));
+    }
+    anchor.value = const Offset(413, 800); // past the middle (~423)
+    await tester.pump();
+    await tester.pump(AppMotion.slow);
+    expect(shown.value, isTrue);
+    final Rect before = tester.getRect(bubble());
+    mode.value = ComposerOrbState.idle; // rebuilds the bubble
+    await tester.pump();
+    await tester.pump(AppMotion.slow);
+    expect(shown.value, isTrue);
+    expect(tester.getRect(bubble()).size, before.size);
+    expect(
+      (tester.getRect(bubble()).center - before.center).distance,
+      lessThan(12),
+    );
+  });
+
+  testWidgets('a sentence that starts in the classic caption stays there', (
+    WidgetTester tester,
+  ) async {
+    final ValueNotifier<double> composer = ValueNotifier<double>(56);
+    addTearDown(composer.dispose);
+    anchor.value = const Offset(416, 330); // the head under the top chips
+    await pump(tester, size: _portrait, composerHeight: composer);
+    await say(tester, const CaptionState(text: _line, seq: 1));
+    expect(shown.value, isFalse);
+    anchor.value = const Offset(416, 720);
+    composer.value = 72;
+    await tester.pump();
+    await tester.pump(AppMotion.slow);
+    expect(shown.value, isFalse);
+    await say(tester, const CaptionState(text: _line, seq: 2));
+    expect(shown.value, isTrue);
+  });
+
   group('fallbacks: the classic caption', () {
     Future<void> expectClassic(WidgetTester tester) async {
       await say(tester, const CaptionState(text: _line, seq: 1));
