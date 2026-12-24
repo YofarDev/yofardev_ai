@@ -69,7 +69,7 @@ Chat history, memory, and settings are saved locally. Prompts and attached image
 
 ## Build from source
 
-You need Flutter **3.41+** with Dart **3.11+** and the toolchain for your target platform (Android SDK for Android, Xcode for macOS/iOS; iOS 18+, macOS 15+, Android API 24+).
+You need Flutter **3.50+** (Dart 3.14+) and the toolchain for your target platform (Android SDK for Android, Xcode for macOS/iOS; iOS 18+, macOS 15+, Android API 24+).
 
 ```bash
 git clone --depth 1 https://github.com/YofarDev/yofardev_ai.git

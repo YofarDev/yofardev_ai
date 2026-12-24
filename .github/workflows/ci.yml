@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    # macOS: the golden images are rendered there, and text differs on Linux.
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      FORGE_QUEUE: 0
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          cache: true
+
+      # The translation gate is a Python script run by uv.
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - run: flutter pub get
+
+      # The Rive library that tests load outside an app.
+      - run: dart run rive_native:setup --platform macos
+
+      # Same gate as before every local commit: format, translations, analysis,
+      # tests (architecture rules included).
+      - run: ./scripts/fverify.sh
+
+      - name: Upload golden differences
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: test/**/failures/
+          if-no-files-found: ignore

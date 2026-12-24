@@ -81,9 +81,9 @@ evaluation. Keep these assets alongside the scripts when sharing the tooling.
 
 ## Continuous Integration
 
-There is no CI in this repository — there is no `.github/workflows/` directory.
-The quality gate is local: run `./scripts/fverify.sh` (format check + analyze +
-test) before finishing any change.
+`.github/workflows/ci.yml` runs `./scripts/fverify.sh` on every push to `main`
+and every pull request, on macOS because the golden images are rendered there.
+Run the same gate locally before finishing any change.
 
 ## Adding a New Feature
 
