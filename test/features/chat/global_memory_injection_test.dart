@@ -76,14 +76,14 @@ class MockChatEntryService implements ChatEntryService {
   }
 }
 
-/// Fake memory service returning a configurable message
+/// Fake memory service returning a configurable context
 class FakeGlobalMemoryService implements GlobalMemoryService {
-  FakeGlobalMemoryService(this.message);
+  FakeGlobalMemoryService(this.context);
 
-  final LlmMessage? message;
+  final String? context;
 
   @override
-  Future<LlmMessage?> buildMemoryMessage() async => message;
+  Future<String?> buildMemoryContext() async => context;
 
   @override
   Future<void> updateMemory(Chat chat) async {}
@@ -188,51 +188,42 @@ void main() {
     );
   }
 
-  test(
-    'injects memory system message right before the current user message',
-    () async {
-      final LlmMessage memoryMessage = LlmMessage(
-        role: LlmMessageRole.system,
-        body: 'Global memory about the user...\n- Likes hiking',
-      );
-      final ChatStreamingService service = buildService(
-        FakeGlobalMemoryService(memoryMessage),
-      );
+  test('puts the memory at the top of the current user message', () async {
+    final ChatStreamingService service = buildService(
+      FakeGlobalMemoryService(
+        'Global memory about the user...\n- Likes hiking',
+      ),
+    );
 
-      await runStream(service);
+    await runStream(service);
 
-      expect(capturedMessages, isNotEmpty);
-      final int memoryIndex = capturedMessages.indexWhere(
-        (LlmMessage m) => m.role == LlmMessageRole.system,
-      );
-      expect(memoryIndex, greaterThan(0), reason: 'memory must follow history');
+    final LlmMessage current = capturedMessages.lastWhere(
+      (LlmMessage m) => m.role == LlmMessageRole.user,
+    );
+    expect(current.body, startsWith('<context>\nGlobal memory about the user'));
+    expect(
+      capturedMessages.where((LlmMessage m) => m.body.contains('Likes hiking')),
+      hasLength(1),
+    );
+    // History before the current message is untouched: providers cache it.
+    expect(capturedMessages.first.role, LlmMessageRole.user);
+    expect(capturedMessages.first.body, contains('previous message'));
+    expect(capturedMessages.first.body, isNot(contains('<context>')));
+  });
 
-      // Find the last user message: it must be immediately after the memory
-      final int lastUserIndex = capturedMessages.lastIndexWhere(
-        (LlmMessage m) => m.role == LlmMessageRole.user,
-      );
-      // Memory and the transient context message both sit before the
-      // current user message; everything between them is system-role.
-      expect(
-        lastUserIndex,
-        greaterThan(memoryIndex),
-        reason: 'memory must precede the current user message',
-      );
-      expect(
-        capturedMessages
-            .sublist(memoryIndex, lastUserIndex)
-            .every((LlmMessage m) => m.role == LlmMessageRole.system),
-        isTrue,
-        reason:
-            'only transient system context may sit between memory and '
-            'the current user message',
-      );
+  test('sends no system message besides the system prompt', () async {
+    // Strict chat templates (Qwen's) refuse one that is not the first.
+    final ChatStreamingService service = buildService(
+      FakeGlobalMemoryService('Global memory about the user...'),
+    );
 
-      // History before the memory message is untouched
-      expect(capturedMessages.first.role, LlmMessageRole.user);
-      expect(capturedMessages.first.body, contains('previous message'));
-    },
-  );
+    await runStream(service);
+
+    expect(
+      capturedMessages.map((LlmMessage m) => m.role),
+      isNot(contains(LlmMessageRole.system)),
+    );
+  });
 
   Chat slimPayloadChat() => Chat(
     id: 'chat-id',
@@ -291,21 +282,20 @@ void main() {
       await runSlim(service);
 
       final List<LlmMessage> sent = capturedMessages;
-      final List<LlmMessage> conversation = sent
-          .where((LlmMessage m) => m.role != LlmMessageRole.system)
-          .toList();
-      // User wrappers stripped:
+      // User wrappers stripped: the only context left is the current one.
+      expect(sent.any((LlmMessage m) => m.body.contains("'''")), isFalse);
       expect(
-        conversation.any((LlmMessage m) => m.body.contains("'''")),
-        isFalse,
-      );
-      expect(
-        conversation.any((LlmMessage m) => m.body.contains('Avatar Config')),
-        isFalse,
+        sent.where((LlmMessage m) => m.body.contains('Avatar Config')),
+        hasLength(1),
       );
       // Visible prompts only:
       expect(sent.any((LlmMessage m) => m.body == 'hello'), isTrue);
-      expect(sent.any((LlmMessage m) => m.body == 'second question'), isTrue);
+      expect(
+        sent.any(
+          (LlmMessage m) => m.body.endsWith('</context>\n\nsecond question'),
+        ),
+        isTrue,
+      );
       // Assistant JSON extracted to clean text:
       expect(sent.any((LlmMessage m) => m.body == 'hi there'), isTrue);
       expect(sent.any((LlmMessage m) => m.body.contains('"mood"')), isFalse);
@@ -319,7 +309,7 @@ void main() {
   );
 
   test(
-    'current avatar config and date ride a transient system message',
+    'current avatar config and date ride the current user message',
     () async {
       final ChatStreamingService service = buildService(
         FakeGlobalMemoryService(null),
@@ -328,7 +318,7 @@ void main() {
 
       final LlmMessage contextMessage = capturedMessages.firstWhere(
         (LlmMessage m) =>
-            m.role == LlmMessageRole.system && m.body.contains('Avatar Config'),
+            m.role == LlmMessageRole.user && m.body.contains('Avatar Config'),
       );
       // Avatar() defaults to the campfire, not beach
       expect(contextMessage.body, contains('campfire'));
@@ -345,8 +335,8 @@ void main() {
 
     await runStream(service);
 
-    // The transient avatar/date context still rides a system message, but
-    // no global-memory content may appear.
+    // The avatar and date context is still sent, but no global-memory
+    // content may appear.
     expect(
       capturedMessages.any(
         (LlmMessage m) => m.body.contains('Global memory about the user'),
@@ -356,19 +346,15 @@ void main() {
     expect(
       capturedMessages.any(
         (LlmMessage m) =>
-            m.role == LlmMessageRole.system && m.body.contains('Avatar Config'),
+            m.role == LlmMessageRole.user && m.body.contains('Avatar Config'),
       ),
       isTrue,
     );
   });
 
-  test('never persists the memory message into chat entries', () async {
-    final LlmMessage memoryMessage = LlmMessage(
-      role: LlmMessageRole.system,
-      body: 'Global memory about the user...',
-    );
+  test('never persists the memory into chat entries', () async {
     final ChatStreamingService service = buildService(
-      FakeGlobalMemoryService(memoryMessage),
+      FakeGlobalMemoryService('Global memory about the user...'),
     );
 
     await runStream(service);

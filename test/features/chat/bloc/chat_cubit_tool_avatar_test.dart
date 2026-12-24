@@ -118,7 +118,7 @@ void main() {
   ChatCubit buildCubit(ChatRepository repository) {
     final _MockGlobalMemoryService memory = _MockGlobalMemoryService();
     when(() => memory.updateMemory(any())).thenAnswer((_) async {});
-    when(() => memory.buildMemoryMessage()).thenAnswer((_) async => null);
+    when(() => memory.buildMemoryContext()).thenAnswer((_) async => null);
     return ChatCubit(
       chatRepository: repository,
       settingsRepository: _MockSettingsRepository(),

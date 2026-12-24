@@ -61,32 +61,36 @@ class ReplyPlanner {
     );
   }
 
-  /// [history] with the global memory, the date and the avatar right before
+  /// [history] with the global memory, the date and the avatar at the top of
   /// the current user message. They change on every turn: kept out of the
   /// system prompt and after the history, they leave [system prompt | history]
   /// identical across turns, which is what provider-side prompt caches match.
+  /// They ride the user message because strict chat templates (Qwen's, for
+  /// one) refuse a system message that is not the first.
   Future<List<LlmMessage>> _withContext(
     List<LlmMessage> history,
     Avatar avatar,
     String language,
   ) async {
-    if (history.isEmpty) return history;
-    final LlmMessage? memory = await globalMemoryService?.buildMemoryMessage();
-    final int lastUser = history.lastIndexWhere(
+    final int current = history.lastIndexWhere(
       (LlmMessage message) => message.role == LlmMessageRole.user,
     );
-    final int position = lastUser >= 0 ? lastUser : history.length - 1;
-    return <LlmMessage>[
-      ...history.sublist(0, position),
+    if (current < 0) return history;
+    final String? memory = await globalMemoryService?.buildMemoryContext();
+    final String context = <String>[
       ?memory,
+      'Date : ${DateTime.now().toLongLocalDateString(language: language)}',
+      'Avatar Config :\n{\n"background": "${avatar.background.onStage.name}"\n}',
+    ].join('\n');
+    final LlmMessage question = history[current];
+    return <LlmMessage>[
+      ...history.sublist(0, current),
       LlmMessage(
-        role: LlmMessageRole.system,
-        body:
-            'Date : ${DateTime.now().toLongLocalDateString(language: language)}\n'
-            'Avatar Config :\n'
-            '{\n"background": "${avatar.background.onStage.name}"\n}\n',
+        role: LlmMessageRole.user,
+        body: '<context>\n$context\n</context>\n\n${question.body}',
+        attachedFile: question.attachedFile,
       ),
-      ...history.sublist(position),
+      ...history.sublist(current + 1),
     ];
   }
 
