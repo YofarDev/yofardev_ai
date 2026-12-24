@@ -27,11 +27,20 @@ import '../../../stage_harness.dart';
 
 const String _line = 'The cat thinks the lamp is a second moon.';
 
-/// The mouth in the artboard, about where `MouthAnchor` sits.
-const Offset _mouth = Offset(400, 480);
+/// The character's lips in the drawn stage's artboard.
+const Offset _mouth = Offset(423, 752);
 
 const Size _landscape = Size(1280, 800);
 const Size _portrait = Size(390, 844);
+
+/// The artboard point that sits at [point] on a [size] stage.
+Offset _artAt(Offset point, [Size size = _landscape]) =>
+    (point - StageFraming.artboardToStage(Offset.zero, size)) /
+    StageFraming.stageScale(size);
+
+/// The artboard move that is [move] stage px on a [size] stage.
+Offset _artMove(Offset move, [Size size = _landscape]) =>
+    move / StageFraming.stageScale(size);
 
 /// The chrome's reserve: chips on top, tool chip and composer below.
 const EdgeInsets _reserved = EdgeInsets.fromLTRB(16, 72, 16, 140);
@@ -221,20 +230,20 @@ void main() {
     testWidgets('clamped below the top chips when the mouth is high', (
       WidgetTester tester,
     ) async {
-      anchor.value = const Offset(400, 60);
+      anchor.value = _artAt(const Offset(640, 48));
       await pump(tester);
       await say(tester, const CaptionState(text: _line, seq: 1));
       expect(tester.getRect(bubble()).top, closeTo(_reserved.top, 0.01));
-      expectBubbleClear(tester, _landscape, const Offset(400, 60));
+      expectBubbleClear(tester, _landscape, _artAt(const Offset(640, 48)));
     });
 
     testWidgets('never covers the face, wherever the mouth is', (
       WidgetTester tester,
     ) async {
       for (final Offset a in <Offset>[
-        const Offset(150, 300),
-        const Offset(650, 700),
-        const Offset(400, 900),
+        _artAt(const Offset(440, 240)),
+        _artAt(const Offset(840, 560)),
+        _artAt(const Offset(640, 640)),
       ]) {
         anchor.value = a;
         await pump(tester);
@@ -291,7 +300,7 @@ void main() {
       await pump(tester);
       await say(tester, const CaptionState(text: _line, seq: 1));
       final Size before = tester.getSize(bubble());
-      anchor.value = _mouth + const Offset(30, 10);
+      anchor.value = _mouth + _artMove(const Offset(24, 8));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(tester.getSize(bubble()), before);
@@ -305,8 +314,7 @@ void main() {
       await pump(tester);
       await say(tester, const CaptionState(text: _line, seq: 1));
       final Rect start = tester.getRect(bubble());
-      const Offset move = Offset(0, -25); // artboard px: 20 stage px up
-      anchor.value = _mouth + move;
+      anchor.value = _mouth + _artMove(const Offset(0, -20));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
       final double early = start.top - tester.getRect(bubble()).top;
@@ -325,8 +333,8 @@ void main() {
         const Offset(-0.7, 0.4),
         const Offset(0.3, 0.9),
       ]) {
-        // 1 artboard px = 0.8 stage px here
-        anchor.value = _mouth + jitter;
+        // under 1 stage px
+        anchor.value = _mouth + _artMove(jitter * 0.8);
         await tester.pump(const Duration(milliseconds: 16));
       }
       await tester.pumpAndSettle();
@@ -404,12 +412,12 @@ void main() {
         await say(tester, const CaptionState(text: _line, seq: 1));
         expect(shown.value, isTrue);
         // the head rises onto the bubble: it jumps over the head once
-        anchor.value = _mouth + const Offset(0, -330);
+        anchor.value = _mouth + _artMove(const Offset(0, -108), _portrait);
         await tester.pump();
         await tester.pump();
         expect(shown.value, isTrue);
         // and again, up under the top chips: no room over it, none beside
-        anchor.value = _mouth + const Offset(0, -718);
+        anchor.value = _mouth + _artMove(const Offset(0, -350), _portrait);
         await tester.pump();
         await tester.pump();
         await tester.pump(AppMotion.slow);
@@ -429,14 +437,15 @@ void main() {
       );
     }
 
-    /// Yaw sways, nods and leans of 20–60 artboard px around the mouth.
+    /// Yaw sways, nods and leans of 20–48 artboard px (up to
+    /// [StageBubbleLayout.driftMargin]) around the mouth.
     const List<Offset> moves = <Offset>[
       Offset(-20, 0),
       Offset(20, 0),
       Offset(-40, 0),
       Offset(40, 0),
-      Offset(-60, 0),
-      Offset(60, 0),
+      Offset(-48, 0),
+      Offset(48, 0),
       Offset(0, -40),
       Offset(0, 40),
       Offset(-30, 20),
@@ -579,7 +588,7 @@ void main() {
       shots.value = const CameraShot(
         shot: Shot.medium,
         move: CameraMove.ease,
-        creep: 0.25,
+        creep: 0.1,
         creepDuration: Duration(seconds: 2),
         serial: 2,
       );
@@ -605,7 +614,7 @@ void main() {
   ) async {
     final ValueNotifier<double> composer = ValueNotifier<double>(56);
     addTearDown(composer.dispose);
-    anchor.value = const Offset(400, 900); // low: clamped on the bottom
+    anchor.value = _artAt(const Offset(640, 720)); // low: clamped on the bottom
     await pump(tester, composerHeight: composer);
     await say(tester, const CaptionState(text: _line, seq: 1));
     expect(

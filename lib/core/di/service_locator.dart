@@ -349,6 +349,8 @@ Future<void> setupServiceLocator({
       reduceMotion: () => getIt<ReduceMotionSource>().value,
       // the book journey's riffles and cover land
       foley: getIt<FoleyService>(),
+      // the places are drawn in one file: no walk to another
+      thresholdJourneys: false,
     ),
   );
   getIt.registerFactory<TalkingCubit>(

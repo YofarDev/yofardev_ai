@@ -40,29 +40,11 @@ void main() {
       expect(tool.description, isNotEmpty);
     });
 
-    // Test 2: Schema declares all avatar parameters
-    test('schema declares background parameter', () {
-      final Parameter backgroundParam = tool.parameters.firstWhere(
-        (Parameter p) => p.name == 'background',
-      );
+    // Test 2: Schema declares the scene only
+    test('schema declares only the background parameter', () {
+      final Parameter backgroundParam = tool.parameters.single;
       expect(backgroundParam.name, equals('background'));
       expect(backgroundParam.type, equals('string'));
-    });
-
-    test('schema declares hat parameter', () {
-      final Parameter hatParam = tool.parameters.firstWhere(
-        (Parameter p) => p.name == 'hat',
-      );
-      expect(hatParam.name, equals('hat'));
-      expect(hatParam.type, equals('string'));
-    });
-
-    test('schema declares top parameter', () {
-      final Parameter topParam = tool.parameters.firstWhere(
-        (Parameter p) => p.name == 'top',
-      );
-      expect(topParam.name, equals('top'));
-      expect(topParam.type, equals('string'));
     });
 
     // Test 3: Happy path - LLM changes background
@@ -73,9 +55,9 @@ void main() {
           .avatarChangeRequestedEvents
           .listen(events.add);
 
-      // Act - This simulates LLM calling: change_avatar(background="beach")
+      // Act - This simulates LLM calling: change_avatar(background="rooftop")
       final String result = await tool.execute(
-        <String, String>{'background': 'beach'},
+        <String, String>{'background': 'rooftop'},
         <String, dynamic>{}, // No config values needed
       );
 
@@ -83,54 +65,56 @@ void main() {
       expect(result, isA<String>());
       expect(result, contains('Successfully changed'));
       expect(events, hasLength(1));
-      expect(events.single.newConfig.background, equals(AvatarScene.beach));
+      expect(events.single.newConfig.background, equals(AvatarScene.rooftop));
       expect(events.single.backgroundOnly, isTrue);
       await sub.cancel();
     });
 
-    // Test 4: Happy path - LLM changes clothes (hat)
-    test('execute changes hat when called by LLM', () async {
-      // Arrange
+    // Test 4: an older chat's habit
+    test(
+      'execute ignores other arguments when a background is there',
+      () async {
+        final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
+        final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
+            .avatarChangeRequestedEvents
+            .listen(events.add);
+
+        final String result = await tool.execute(<String, dynamic>{
+          'background': 'rooftop',
+          'hat': 'beanie',
+          'top': 'longCoat',
+          'topTint': 'teal',
+        }, <String, dynamic>{});
+        await Future<void>.delayed(Duration.zero);
+
+        expect(result, 'Successfully changed background to rooftop.');
+        expect(
+          events.single.newConfig,
+          const AvatarConfig(background: AvatarScene.rooftop),
+        );
+        expect(events.single.backgroundOnly, isTrue);
+        await sub.cancel();
+      },
+    );
+
+    // Test 5: nothing but withdrawn arguments
+    test('execute without a background says only the scene changes', () async {
       final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
       final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
           .avatarChangeRequestedEvents
           .listen(events.add);
 
-      // Act - This simulates LLM calling: change_avatar(hat="frenchBeret")
-      final String result = await tool.execute(<String, String>{
-        'hat': 'frenchBeret',
-      }, <String, dynamic>{});
-
-      // Assert
-      expect(result, isA<String>());
-      expect(result, contains('Successfully changed'));
-      expect(events, hasLength(1));
-      expect(events.single.newConfig.hat, equals(AvatarHat.frenchBeret));
-      expect(events.single.backgroundOnly, isFalse);
-      await sub.cancel();
-    });
-
-    // Test 5: LLM changes multiple fields at once
-    test('execute changes background and clothes together', () async {
-      // Arrange
-      final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
-      final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
-          .avatarChangeRequestedEvents
-          .listen(events.add);
-
-      // Act - LLM calls: change_avatar(background="beach", hat="beanie")
-      final String result = await tool.execute(<String, String>{
-        'background': 'beach',
-        'hat': 'beanie',
-      }, <String, dynamic>{});
-
-      // Assert
-      expect(result, isA<String>());
-      expect(result, contains('Successfully changed'));
-      expect(events, hasLength(1));
-      expect(events.single.newConfig.background, equals(AvatarScene.beach));
-      expect(events.single.newConfig.hat, equals(AvatarHat.beanie));
-      expect(events.single.backgroundOnly, isFalse);
+      for (final Map<String, dynamic> args in <Map<String, dynamic>>[
+        <String, dynamic>{'hat': 'frenchBeret'},
+        <String, dynamic>{'costume': 'none', 'specials': 'onScreen'},
+        <String, dynamic>{},
+      ]) {
+        final String result = await tool.execute(args, <String, dynamic>{});
+        expect(result, contains('only the scene can be changed for now'));
+        expect(result, contains('campfire, mountainHut, rooftop'));
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(events, isEmpty);
       await sub.cancel();
     });
 
@@ -154,7 +138,7 @@ void main() {
 
       // Act
       final String result = await tool.execute(<String, String>{
-        'background': 'beach',
+        'background': 'rooftop',
       }, <String, dynamic>{});
 
       // Assert - Tool should catch and return error result
@@ -186,7 +170,7 @@ void main() {
 
       // Act
       await tool.execute(<String, String>{
-        'background': 'beach',
+        'background': 'rooftop',
       }, <String, dynamic>{});
 
       // Assert
@@ -196,30 +180,8 @@ void main() {
       );
       expect(
         events.single.configWithAnimation.background,
-        equals(AvatarScene.beach),
+        equals(AvatarScene.rooftop),
       );
-      await sub.cancel();
-    });
-
-    // Test 11: Request includes outOfScreen animation for clothes changes
-    test('configWithAnimation has outOfScreen for clothes', () async {
-      // Arrange
-      final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
-      final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
-          .avatarChangeRequestedEvents
-          .listen(events.add);
-
-      // Act
-      await tool.execute(<String, String>{
-        'top': 'longCoat',
-      }, <String, dynamic>{});
-
-      // Assert
-      expect(
-        events.single.configWithAnimation.specials,
-        equals(AvatarSpecials.outOfScreen),
-      );
-      expect(events.single.configWithAnimation.top, equals(AvatarTop.longCoat));
       await sub.cancel();
     });
 
@@ -227,22 +189,16 @@ void main() {
     test(
       'newConfig is the actual avatar config, not the animation config',
       () async {
-        // Arrange
         final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
         final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
             .avatarChangeRequestedEvents
             .listen(events.add);
 
-        // Act
         await tool.execute(<String, String>{
-          'background': 'beach',
-          'top': 'longCoat',
+          'background': 'rooftop',
         }, <String, dynamic>{});
 
-        // Assert
-        // The config persisted should NOT have animation specials
-        expect(events.single.newConfig.background, equals(AvatarScene.beach));
-        expect(events.single.newConfig.top, equals(AvatarTop.longCoat));
+        expect(events.single.newConfig.background, equals(AvatarScene.rooftop));
         expect(
           events.single.newConfig.specials,
           isNull,
@@ -261,181 +217,59 @@ void main() {
 
       // Act
       await tool.execute(<String, String>{
-        'background': 'beach',
+        'background': 'rooftop',
       }, <String, dynamic>{});
 
       // Assert
       expect(events.single.backgroundOnly, isTrue);
       await sub.cancel();
     });
-
-    // Test 14: Multiple changes do not set backgroundOnly
-    test('multiple changes do not set backgroundOnly', () async {
-      // Arrange
-      final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
-      final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
-          .avatarChangeRequestedEvents
-          .listen(events.add);
-
-      // Act
-      await tool.execute(<String, String>{
-        'background': 'beach',
-        'hat': 'beanie',
-      }, <String, dynamic>{});
-
-      // Assert
-      expect(events.single.backgroundOnly, isFalse);
-      await sub.cancel();
-    });
   });
 
-  group('AvatarTool schema matches the Dart enums', () {
+  group('AvatarTool offers the drawn scenes only', () {
     late AvatarTool tool;
 
     setUp(() {
       tool = AvatarTool(lifecycleService);
     });
 
-    test('background options are exactly the AvatarScene values', () {
-      final Parameter parameter = tool.parameters.firstWhere(
-        (Parameter p) => p.name == 'background',
-      );
-      for (final AvatarScene scene in AvatarScene.values) {
-        expect(parameter.description, contains(scene.name));
-      }
-      expect(parameter.description, isNot(contains('snowyMountain')));
-      expect(parameter.description, isNot(contains('pirate')));
-    });
-
-    test('hat options are exactly the AvatarHat values', () {
-      final Parameter parameter = tool.parameters.firstWhere(
-        (Parameter p) => p.name == 'hat',
-      );
-      for (final AvatarHat hat in AvatarHat.values) {
-        expect(parameter.description, contains(hat.name));
-      }
-      expect(parameter.description, isNot(contains('crown')));
-    });
-
-    test('top options are exactly the AvatarTop values', () {
-      final Parameter parameter = tool.parameters.firstWhere(
-        (Parameter p) => p.name == 'top',
-      );
-      for (final AvatarTop top in AvatarTop.values) {
-        expect(parameter.description, contains(top.name));
-      }
-      expect(parameter.description, isNot(contains('space_suit')));
-    });
-
-    test('glasses options are exactly the AvatarGlasses values', () {
-      final Parameter parameter = tool.parameters.firstWhere(
-        (Parameter p) => p.name == 'glasses',
-      );
-      for (final AvatarGlasses glasses in AvatarGlasses.values) {
-        expect(parameter.description, contains(glasses.name));
-      }
-      expect(parameter.description, isNot(contains('monocle')));
-    });
-
-    test('costume options are exactly the AvatarCostume values', () {
-      final Parameter parameter = tool.parameters.firstWhere(
-        (Parameter p) => p.name == 'costume',
-      );
-      for (final AvatarCostume costume in AvatarCostume.values) {
-        expect(parameter.description, contains(costume.name));
-      }
-      expect(parameter.description, isNot(contains('pirate')));
-    });
-
-    test('topTint and hatTint options are exactly the AvatarTint values', () {
-      for (final String name in <String>['topTint', 'hatTint']) {
-        final Parameter parameter = tool.parameters.firstWhere(
-          (Parameter p) => p.name == name,
-        );
-        expect(parameter.type, 'string');
-        expect(parameter.isRequired, isFalse);
-        expect(
-          parameter.description,
-          contains(
-            'Options: ${AvatarTint.values.map((AvatarTint t) => t.name).join(', ')}',
-          ),
-          reason: name,
-        );
-      }
-    });
-
-    test('a tint is a clothes change: the avatar walks off and back', () async {
-      final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
-      final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
-          .avatarChangeRequestedEvents
-          .listen(events.add);
-      final String result = await tool.execute(<String, dynamic>{
-        'topTint': 'teal',
-        'hatTint': 'Pink',
-      }, <String, dynamic>{});
-      await Future<void>.delayed(Duration.zero);
-      expect(result, startsWith('Successfully changed'));
-      expect(events, hasLength(1));
-      expect(events.single.newConfig.topTint, AvatarTint.teal);
-      expect(events.single.newConfig.hatTint, AvatarTint.pink);
-      expect(events.single.newConfig.top, isNull);
+    test('background options are exactly AvatarScene.drawn', () {
       expect(
-        events.single.configWithAnimation.specials,
-        AvatarSpecials.outOfScreen,
+        tool.parameters.single.description,
+        'Scene. Options: campfire, mountainHut, rooftop',
       );
-      expect(events.single.backgroundOnly, isFalse);
-      await sub.cancel();
     });
 
-    test('an unknown tint is an error and changes nothing', () async {
+    test('every drawn scene is accepted', () async {
+      for (final AvatarScene scene in AvatarScene.drawn) {
+        final String result = await tool.execute(<String, dynamic>{
+          'background': scene.name,
+        }, <String, dynamic>{});
+        expect(result, startsWith('Successfully changed'), reason: scene.name);
+      }
+    });
+
+    test('a known but undrawn scene is refused like an unknown one', () async {
       final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
       final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
           .avatarChangeRequestedEvents
           .listen(events.add);
-      final String result = await tool.execute(<String, dynamic>{
-        'topTint': 'chartreuse',
-      }, <String, dynamic>{});
+      for (final AvatarScene scene in AvatarScene.values) {
+        if (AvatarScene.drawn.contains(scene)) {
+          continue;
+        }
+        final String result = await tool.execute(<String, dynamic>{
+          'background': scene.name,
+        }, <String, dynamic>{});
+        expect(
+          result,
+          'Error: Invalid background "${scene.name}". '
+          'Valid options: campfire, mountainHut, rooftop',
+        );
+      }
       await Future<void>.delayed(Duration.zero);
-      expect(result, startsWith('Error: Invalid topTint'));
       expect(events, isEmpty);
       await sub.cancel();
-    });
-
-    test('execute accepts every enum value name for each parameter', () async {
-      final List<(String, List<String>)> cases = <(String, List<String>)>[
-        (
-          'background',
-          AvatarScene.values.map((AvatarScene v) => v.name).toList(),
-        ),
-        ('hat', AvatarHat.values.map((AvatarHat v) => v.name).toList()),
-        ('top', AvatarTop.values.map((AvatarTop v) => v.name).toList()),
-        (
-          'glasses',
-          AvatarGlasses.values.map((AvatarGlasses v) => v.name).toList(),
-        ),
-        (
-          'costume',
-          AvatarCostume.values.map((AvatarCostume v) => v.name).toList(),
-        ),
-        (
-          'specials',
-          AvatarSpecials.values.map((AvatarSpecials v) => v.name).toList(),
-        ),
-        ('topTint', AvatarTint.values.map((AvatarTint v) => v.name).toList()),
-        ('hatTint', AvatarTint.values.map((AvatarTint v) => v.name).toList()),
-      ];
-      for (final (String, List<String>) entry in cases) {
-        for (final String value in entry.$2) {
-          final String result = await tool.execute(<String, dynamic>{
-            entry.$1: value,
-          }, <String, dynamic>{});
-          expect(
-            result,
-            startsWith('Successfully changed'),
-            reason: '${entry.$1}=$value should be accepted, got: $result',
-          );
-        }
-      }
     });
   });
 }

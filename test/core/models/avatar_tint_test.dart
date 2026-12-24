@@ -19,7 +19,7 @@ void main() {
             'specials': 'onScreen',
             'costume': 'none',
           },
-          expected: const Avatar(),
+          expected: const Avatar(background: AvatarScene.livingRoom),
         ),
         (
           map: <String, dynamic>{
@@ -78,6 +78,7 @@ void main() {
             'costume': 'robocop',
           },
           expected: const Avatar(
+            background: AvatarScene.livingRoom,
             hat: AvatarHat.santaHat,
             top: AvatarTop.christmasSweater,
             costume: AvatarCostume.robocop,

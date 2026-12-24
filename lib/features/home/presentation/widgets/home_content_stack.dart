@@ -35,8 +35,8 @@ import './stage/stage_tool_chip.dart';
 import './stage/stage_voice_notice.dart';
 import './stage/stage_top_bar.dart';
 
-/// Home's "Stage": the Rive scene with the avatar on it, and the chrome
-/// drawn over them:
+/// Home's "Stage": the drawn Rive file (place and character in one), and the
+/// chrome drawn over it:
 ///
 /// - top and bottom scrims, so the chrome stays legible on bright scenes;
 /// - the History / More chips on top ([StageTopBar]);
@@ -47,11 +47,11 @@ import './stage/stage_top_bar.dart';
 ///   which carries the live caption whenever it can.
 ///
 /// [speech] and [composerActivity] go to the composer; [onStartDemo] to the
-/// More menu. [parallax] feeds the scene's depth planes, and hears the
-/// pointer's position over the stage (hover, on desktop and web).
+/// More menu. The drawn stage has no depth planes, weather or NPC: it does
+/// not feed [parallax], [world] or [npc].
 ///
-/// [quality] gates the stage per tier (the scene, the
-/// avatar, the bubble and the mouth anchor's cadence follow its tier), starts
+/// [quality] gates the stage per tier (the Rive file,
+/// the bubble and the mouth anchor's cadence follow its tier), starts
 /// the benchmark when the first scene shows and lets the drift watch sample
 /// while the stage is on screen with the app resumed.
 class HomeContentStack extends StatefulWidget {
@@ -146,9 +146,6 @@ class _HomeContentStackState extends State<HomeContentStack>
     StageComposer.height,
   );
 
-  /// The scene's drag handle: the stage's screen-reader action runs it.
-  final PropDragController _drags = PropDragController();
-
   bool _resumed =
       WidgetsBinding.instance.lifecycleState == null ||
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
@@ -209,36 +206,25 @@ class _HomeContentStackState extends State<HomeContentStack>
     _cameraView.dispose();
     _bubbleShown.dispose();
     _composerHeight.dispose();
-    _drags.dispose();
     super.dispose();
   }
 
-  /// A prop's screen-reader action: what a tap on it runs (the Rive file's
-  /// own tap animation aside).
-  void _onPropAction(String propId) => tapProp(
-    context.read<AvatarCubit>(),
-    propId,
-    foley: widget.foley,
-    npc: widget.npc,
-  );
+  /// A prop's screen-reader action: what a tap on it runs. The stage is not
+  /// touched, so the prop's own move comes from its scene event.
+  void _onPropAction(String propId) {
+    final AvatarCubit cubit = context.read<AvatarCubit>();
+    switch (propId) {
+      case 'fire':
+        cubit.onSceneDragEvent(SceneEvent.flare);
+      case 'owl':
+        cubit.onSceneDragEvent(SceneEvent.owlHoot);
+      default:
+        break;
+    }
+    tapProp(cubit, propId, foley: widget.foley);
+  }
 
   void _onComposerMode(ComposerOrbState mode) => _composerMode.value = mode;
-
-  /// Reports the hover position as -1..1 (0 at the centre, +y up). No
-  /// rebuild: it only feeds the parallax source.
-  void _onHover(PointerEvent event) {
-    final RenderObject? box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) {
-      return;
-    }
-    final Size size = box.size;
-    widget.parallax?.pointer(
-      Offset(
-        event.localPosition.dx / size.width * 2 - 1,
-        1 - event.localPosition.dy / size.height * 2,
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +232,7 @@ class _HomeContentStackState extends State<HomeContentStack>
     // chrome (the slots below), never the Rive views.
     // Screen-reader order: the top chips, the stage, then
     // the bottom chrome (tool chip, caption, composer).
-    final Widget stack = Stack(
+    return Stack(
       fit: StackFit.expand,
       children: <Widget>[
         Semantics(
@@ -255,30 +241,22 @@ class _HomeContentStackState extends State<HomeContentStack>
           child: StageSemantics(
             composerMode: _composerMode,
             onProp: _onPropAction,
-            onDrag: () => _drags.performAccessibilityAction(),
             child: _CameraStage(
               camera: widget.camera,
               view: _cameraView,
               child: _StageFeeds(
-                npc: widget.npc,
                 beds: widget.beds,
                 child: _RiveStage(
                   facePerformer: widget.facePerformer,
-                  parallax: widget.parallax,
-                  world: widget.world,
-                  npc: widget.npc,
                   foley: widget.foley,
                   mouthAnchor: _mouth,
                   tier: widget.quality?.tier,
                   onStageShown: widget.quality?.notifyStageShown,
-                  dragController: _drags,
                 ),
               ),
             ),
           ),
         ),
-        // Reduce motion: a journey is a cross-fade cut through this.
-        const _JourneyFade(),
         const StageScrim.top(),
         _TopBarSlot(
           onStartDemo: widget.onStartDemo,
@@ -309,56 +287,16 @@ class _HomeContentStackState extends State<HomeContentStack>
         ),
       ],
     );
-    final ParallaxSource? parallax = widget.parallax;
-    if (parallax == null) {
-      return stack;
-    }
-    return MouseRegion(
-      opaque: false,
-      onHover: _onHover,
-      onExit: (PointerEvent _) => parallax.pointer(Offset.zero),
-      child: stack,
-    );
   }
 }
 
-/// What a tap on [propId] in the scene on screen runs, from Rive's
-/// `prop_tapped` or the stage's screen-reader action: the tap's haptic, the
-/// NPC's poke and the prop's reaction ([AvatarCubit.onPropTapped]).
+/// What a tap on [propId] in the scene on screen runs, from the stage's
+/// touch or its screen-reader action: the tap's haptic and the prop's
+/// reaction ([AvatarCubit.onPropTapped]).
 @visibleForTesting
-void tapProp(
-  AvatarCubit cubit,
-  String propId, {
-  FoleyService? foley,
-  NpcDirector? npc,
-}) {
+void tapProp(AvatarCubit cubit, String propId, {FoleyService? foley}) {
   foley?.propTap();
-  npc?.poke(propId);
   cubit.onPropTapped(cubit.state.scene, propId);
-}
-
-/// Reduce motion: a journey is a cross-fade cut. While a
-/// reduced journey has the stage faded out ([JourneyState.fadedOut]) the
-/// stage fades to the background colour over [JourneyTiming.reducedFade]
-/// and back once the new scene shows. Under the chrome; it never takes a
-/// pointer.
-class _JourneyFade extends StatelessWidget {
-  const _JourneyFade();
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: BlocSelector<AvatarCubit, AvatarState, bool>(
-        selector: (AvatarState state) => state.journey?.fadedOut ?? false,
-        builder: (BuildContext context, bool faded) => AnimatedOpacity(
-          key: const ValueKey<String>('journey-fade'),
-          opacity: faded ? 1 : 0,
-          duration: JourneyTiming.reducedFade,
-          child: ColoredBox(color: context.tokens.background),
-        ),
-      ),
-    );
-  }
 }
 
 /// Puts [child] (the Rive stage, never the chrome) behind the [camera]'s
@@ -428,18 +366,11 @@ class _CameraStageState extends State<_CameraStage> {
   }
 }
 
-/// Feeds the [npc] director and the ambient [beds] what only the widget tree
-/// knows: the scene on screen (a journey changes it at its cut, where
-/// the beds cross-fade), and for the NPC the talking phase and the user's
-/// reduce-motion setting. With neither it is [child] itself.
+/// Keeps the ambient [beds] on the scene on screen (a change of place
+/// cross-fades them). Without [beds] it is [child] itself.
 class _StageFeeds extends StatefulWidget {
-  const _StageFeeds({
-    required this.npc,
-    required this.beds,
-    required this.child,
-  });
+  const _StageFeeds({required this.beds, required this.child});
 
-  final NpcDirector? npc;
   final AmbientBedService? beds;
   final Widget child;
 
@@ -454,182 +385,93 @@ class _StageFeedsState extends State<_StageFeeds> {
     _syncScene();
   }
 
-  void _syncScene() {
-    if (widget.npc == null && widget.beds == null) {
-      return;
-    }
-    final AvatarScene scene = context.read<AvatarCubit>().state.scene;
-    widget.npc?.setScene(scene);
-    widget.beds?.setScene(scene);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    widget.npc?.setReduceMotion(MediaQuery.disableAnimationsOf(context));
-  }
+  void _syncScene() =>
+      widget.beds?.setScene(context.read<AvatarCubit>().state.scene);
 
   @override
   void didUpdateWidget(_StageFeeds oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.npc != oldWidget.npc || widget.beds != oldWidget.beds) {
-      widget.npc?.setReduceMotion(MediaQuery.disableAnimationsOf(context));
+    if (widget.beds != oldWidget.beds) {
       _syncScene();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final NpcDirector? npc = widget.npc;
     final AmbientBedService? beds = widget.beds;
-    if (npc == null && beds == null) {
+    if (beds == null) {
       return widget.child;
     }
-    return MultiBlocListener(
-      listeners: <BlocListener<dynamic, dynamic>>[
-        BlocListener<AvatarCubit, AvatarState>(
-          listenWhen: (AvatarState previous, AvatarState current) =>
-              previous.scene != current.scene,
-          listener: (BuildContext context, AvatarState state) {
-            npc?.setScene(state.scene);
-            beds?.setScene(state.scene);
-          },
-        ),
-        if (npc != null)
-          BlocListener<TalkingCubit, TalkingState>(
-            listenWhen: (TalkingState previous, TalkingState current) =>
-                previous.phase != current.phase,
-            listener: (BuildContext context, TalkingState state) =>
-                npc.setPhase(state.phase),
-          ),
-      ],
+    return BlocListener<AvatarCubit, AvatarState>(
+      listenWhen: (AvatarState previous, AvatarState current) =>
+          previous.scene != current.scene,
+      listener: (BuildContext context, AvatarState state) =>
+          beds.setScene(state.scene),
       child: widget.child,
     );
   }
 }
 
-/// The Rive scene with the avatar on it. Const and free of MediaQuery, so
-/// keyboard, inset and theme changes never rebuild it.
 class _RiveStage extends StatelessWidget {
   const _RiveStage({
-    this.dragController,
     this.facePerformer,
-    this.parallax,
-    this.world,
-    this.npc,
     this.foley,
     this.mouthAnchor,
     this.tier,
     this.onStageShown,
   });
 
-  /// Hears the avatar's mouth each frame (the speech bubble's anchor).
+  /// Hears the character's mouth each frame (the speech bubble's anchor).
   final MouthAnchorSource? mouthAnchor;
-
-  /// Runs the scene's drag handle (the stage's screen-reader action too).
-  final PropDragController? dragController;
 
   /// The quality tier in force (null: ultra).
   final ValueListenable<QualityTier>? tier;
 
-  /// A scene is on screen (the tier benchmark may start).
+  /// A place is on screen (the tier benchmark may start).
   final VoidCallback? onStageShown;
 
   final FacePerformer? facePerformer;
-  final ParallaxSource? parallax;
 
-  /// The scene NPC (its intent is written to the scene; taps poke it).
-  final NpcDirector? npc;
-
-  /// Plays the avatar's foley; every tap is a haptic.
+  /// Plays the stage's sounds; every tap is a haptic.
   final FoleyService? foley;
-
-  /// The weather and the time of day (null: dry, night).
-  final WorldStateService? world;
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AvatarCubit, AvatarState>(
       builder: (BuildContext context, AvatarState avatarState) {
-        return RiveSceneView(
-          scene: avatarState.scene,
-          sceneEvent: avatarState.sceneEvent,
-          parallax: parallax,
-          rain: world?.rain,
-          daylight: world?.daylight,
-          dusk: world?.dusk,
-          fog: world?.fog,
-          npc: npc?.intent,
-          npc2: npc?.gullIntent,
-          moonPhase: world?.moonPhase,
-          festive: world?.festive,
-          spring: world?.spring,
-          autumn: world?.autumn,
-          // Drags: none while a journey runs; their haptics and sounds
-          // follow the sound-effects setting like the foley.
-          dragController: dragController,
-          dragsEnabled: avatarState.journey == null,
-          onDragHaptic: foley?.haptic,
-          onDragFoley: foley == null
-              ? null
-              : (String kind) => foley!.play(kind, haptic: false),
-          onDragStarted: () {
-            context.read<AvatarCubit>().onSceneDragStarted();
-          },
-          onDragEvent: (SceneEvent event) {
-            context.read<AvatarCubit>().onSceneDragEvent(event);
-          },
-          onPropTapped: (String propId) => tapProp(
-            context.read<AvatarCubit>(),
-            propId,
-            foley: foley,
-            npc: npc,
-          ),
-          // Journeys: the destination decodes during the walk-off, and
-          // the cut waits for it on screen.
-          preload: avatarState.preloadScene,
-          onSceneShown: (AvatarScene scene) {
-            context.read<AvatarCubit>().onSceneShown(scene);
-            onStageShown?.call();
-          },
-          tier: tier,
-          // The avatar, between the scene and its front weather.
-          // Narrow scope: only the avatar view depends on the whole
-          // TalkingState (mouth + phase); a mouth change must not rebuild
-          // the scene view, the glow or the chrome.
-          middle: JourneyLayer(
-            journey: avatarState.journey,
-            daylight: world?.daylight,
-            jacket: avatarState.journeyJacket,
-            avatar: BlocBuilder<TalkingCubit, TalkingState>(
-              // with a face performer the mouth comes from it, not from
-              // mouthState: only the phase matters here
-              buildWhen: (TalkingState previous, TalkingState current) =>
-                  facePerformer == null || previous.phase != current.phase,
-              builder: (BuildContext context, TalkingState talkingState) {
-                return RiveAvatarView(
-                  avatarState: avatarState,
-                  talkingState: talkingState,
-                  facePerformer: facePerformer,
-                  daylight: world?.daylight,
-                  localDay: world?.localDay,
-                  mouthAnchor: mouthAnchor,
-                  tier: tier,
-                  onAvatarTapped: (String zone) {
-                    foley?.propTap();
-                    context.read<AvatarCubit>().onAvatarTapped(zone);
-                  },
-                  onFoley: foley?.play,
-                  onPresenceDone: (String presence) {
-                    context.read<AvatarCubit>().onPresenceDone(presence);
-                  },
-                  onGestureDone: () {
-                    context.read<AvatarCubit>().onGestureDone();
-                  },
-                );
+        // Only the phase is read here (the mouth comes from the performer):
+        // a mouth change must not rebuild the stage view.
+        return BlocBuilder<TalkingCubit, TalkingState>(
+          buildWhen: (TalkingState previous, TalkingState current) =>
+              previous.phase != current.phase,
+          builder: (BuildContext context, TalkingState talkingState) {
+            return RiveStageView(
+              avatarState: avatarState,
+              phase: talkingState.phase,
+              facePerformer: facePerformer,
+              mouthAnchor: mouthAnchor,
+              tier: tier,
+              onSceneShown: (AvatarScene scene) {
+                context.read<AvatarCubit>().onSceneShown(scene);
+                onStageShown?.call();
               },
-            ),
-          ),
+              onPropTapped: (String propId) =>
+                  tapProp(context.read<AvatarCubit>(), propId, foley: foley),
+              onAvatarTapped: (String zone) {
+                foley?.propTap();
+                context.read<AvatarCubit>().onAvatarTapped(zone);
+              },
+              onSound: foley == null
+                  ? null
+                  : (String kind) => foley!.play(kind, haptic: false),
+              onPresenceDone: (String presence) {
+                context.read<AvatarCubit>().onPresenceDone(presence);
+              },
+              onGestureDone: () {
+                context.read<AvatarCubit>().onGestureDone();
+              },
+            );
+          },
         );
       },
     );

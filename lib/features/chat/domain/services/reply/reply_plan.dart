@@ -84,7 +84,7 @@ class ReplyPlanner {
         body:
             'Date : ${DateTime.now().toLongLocalDateString(language: language)}\n'
             'Avatar Config :\n'
-            '{\n$avatar\n}\n',
+            '{\n"background": "${avatar.background.onStage.name}"\n}\n',
       ),
       ...history.sublist(position),
     ];

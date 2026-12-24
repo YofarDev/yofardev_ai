@@ -155,7 +155,7 @@ void main() {
             scale >= 1.5 || size.width < 390 ? 2 : 3,
           );
           // every name shows whole, on at most two lines
-          for (final AvatarScene scene in AvatarScene.values) {
+          for (final AvatarScene scene in AvatarScene.drawn) {
             final Finder tile = find.byKey(
               ValueKey<String>('scene-tile-${scene.name}'),
             );

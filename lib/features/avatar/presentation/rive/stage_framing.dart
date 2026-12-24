@@ -8,12 +8,10 @@ typedef StageFrame = ({double zoom, Offset translate});
 
 /// Where a [Shot] puts the stage, as pure geometry.
 ///
-/// A shot is a rect of the `Avatar` artboard (800 x 1000, the bust: head top
-/// near y 140, the hoodie cut by the bottom edge). The avatar view draws the
-/// artboard with `Fit.contain` and `Alignment.bottomCenter` inside the whole
-/// stage box, so the rect maps to the stage on any aspect; the scene (`cover`)
-/// and the journey and weather layers share the same box, so one transform of
-/// the stage frames them all.
+/// A shot is a rect of the drawn stage's artboard (`stage.riv`, 832 x 1248:
+/// the head between y 535 and 802, the body down to the bottom edge). The
+/// stage view draws the artboard with `Fit.cover`, centred, in the whole stage
+/// box, so the rect maps to the stage on any aspect.
 ///
 /// The framing is the transform of the stage's child, in stage pixels with
 /// the origin at the stage's top-left:
@@ -25,10 +23,10 @@ typedef StageFrame = ({double zoom, Offset translate});
 /// that is the matrix `[zoom 0 0 tx; 0 zoom 0 ty; 0 0 1 0; 0 0 0 1]` (scale
 /// first, then move by `translate`), the one [Transform] applies.
 abstract final class StageFraming {
-  /// The size of the `Avatar` artboard.
-  static const Size artboard = Size(800, 1000);
+  /// The size of the drawn stage's artboard.
+  static const Size artboard = Size(832, 1248);
 
-  /// No zoom, no move: the stage as the avatar view lays it out.
+  /// No zoom, no move: the stage as the stage view lays it out.
   static const StageFrame identity = (zoom: 1, translate: Offset.zero);
 
   /// The focus sits at this fraction of the viewport's height (headroom).
@@ -40,25 +38,25 @@ abstract final class StageFraming {
       case Shot.wide:
         return Offset.zero & artboard;
       case Shot.medium:
-        return const Rect.fromLTRB(130, 100, 670, 900);
+        return const Rect.fromLTRB(192, 470, 652, 1180);
       case Shot.closeUp:
-        return const Rect.fromLTRB(210, 120, 590, 620);
+        return const Rect.fromLTRB(242, 500, 602, 900);
       case Shot.propInsert:
-        return const Rect.fromLTRB(250, 380, 750, 1000);
+        return const Rect.fromLTRB(212, 760, 612, 1248);
     }
   }
 
-  /// The most [shot] may zoom (1 for `wide`).
+  /// The most [shot] may zoom (1 for `wide`): past 1.5 the drawings go soft.
   static double capOf(Shot shot) {
     switch (shot) {
       case Shot.wide:
         return 1;
       case Shot.medium:
-        return 1.35;
+        return 1.25;
       case Shot.closeUp:
-        return 2;
+        return 1.5;
       case Shot.propInsert:
-        return 1.8;
+        return 1.4;
     }
   }
 
@@ -74,20 +72,12 @@ abstract final class StageFraming {
     if (shot == Shot.wide || stage.isEmpty) {
       return identity;
     }
-    // The artboard on the stage: contain, bottom-centre.
-    final double scale = math.min(
-      stage.width / artboard.width,
-      stage.height / artboard.height,
-    );
-    final double left = (stage.width - artboard.width * scale) / 2;
-    final double top = stage.height - artboard.height * scale;
+    final double scale = stageScale(stage);
+    final Offset origin = _origin(stage, scale);
     final Rect rect = rectOf(shot);
     final double rectWidth = rect.width * scale;
     final double rectHeight = rect.height * scale;
-    final Offset centre = Offset(
-      left + rect.center.dx * scale,
-      top + rect.center.dy * scale,
-    );
+    final Offset centre = origin + rect.center * scale;
 
     final double fit = math.min(
       capOf(shot),
@@ -106,35 +96,38 @@ abstract final class StageFraming {
     return (zoom: zoom, translate: Offset(x, y));
   }
 
-  /// How many stage px one artboard px covers under [frame]: the avatar's
-  /// contain scale times the camera's zoom (0 on an empty stage).
+  /// How many stage px one artboard px covers under [frame]: the cover scale
+  /// times the camera's zoom (0 on an empty stage).
   static double stageScale(Size stage, [StageFrame frame = identity]) {
     if (stage.isEmpty) {
       return 0;
     }
-    return math.min(
+    return math.max(
           stage.width / artboard.width,
           stage.height / artboard.height,
         ) *
         frame.zoom;
   }
 
-  /// An artboard point [p] (avatar artboard px, the `Avatar` artboard's
-  /// top-left at 0, 0) in stage-local px: through the avatar view's fit
-  /// (contain, bottom-centre, on the whole [stage] box), then the camera's
-  /// [frame] (`p' = zoom * p + translate`).
+  /// The artboard's top-left on the stage: centred, so negative on the axis
+  /// the cover fit crops.
+  static Offset _origin(Size stage, double scale) => Offset(
+    (stage.width - artboard.width * scale) / 2,
+    (stage.height - artboard.height * scale) / 2,
+  );
+
+  /// An artboard point [p] (stage artboard px, its top-left at 0, 0) in
+  /// stage-local px: through the stage view's fit (cover, centred, on the
+  /// whole [stage] box), then the camera's [frame]
+  /// (`p' = zoom * p + translate`).
   static Offset artboardToStage(
     Offset p,
     Size stage, {
     StageFrame frame = identity,
   }) {
     final double scale = stageScale(stage);
-    final double left = (stage.width - artboard.width * scale) / 2;
-    final double top = stage.height - artboard.height * scale;
-    return Offset(
-      (left + p.dx * scale) * frame.zoom + frame.translate.dx,
-      (top + p.dy * scale) * frame.zoom + frame.translate.dy,
-    );
+    final Offset onStage = _origin(stage, scale) + p * scale;
+    return onStage * frame.zoom + frame.translate;
   }
 }
 

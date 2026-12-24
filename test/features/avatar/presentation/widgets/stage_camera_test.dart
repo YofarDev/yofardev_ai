@@ -292,7 +292,7 @@ void main() {
         serial: 1,
       );
       await tester.pump();
-      expect(scales.last, closeTo(2, 1e-9));
+      expect(scales.last, closeTo(1.5, 1e-9));
       shot.value = const CameraShot(
         shot: Shot.wide,
         move: CameraMove.ease,

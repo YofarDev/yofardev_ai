@@ -31,6 +31,10 @@ import 'avatar_state.dart';
 
 class AvatarCubit extends Cubit<AvatarState>
     with LatestRequestWins<AvatarState> {
+  /// Whether places are separate files joined by a journey (the old stage);
+  /// off, [AvatarState.scene] is always a drawn one.
+  final bool thresholdJourneys;
+
   AvatarCubit(
     this._avatarRepository,
     this._animationService,
@@ -41,6 +45,7 @@ class AvatarCubit extends Cubit<AvatarState>
     PerformanceDirector? director,
     bool Function()? reduceMotion,
     FoleyService? foley,
+    this.thresholdJourneys = true,
   }) : _director = director,
        _reduceMotion = reduceMotion ?? _motionOn,
        _foley = foley,
@@ -303,14 +308,14 @@ class AvatarCubit extends Cubit<AvatarState>
                 state.copyWith(
                   avatar: chat.avatar,
                   status: AvatarStatus.ready,
-                  scene: chat.avatar.background,
+                  scene: _staged(chat.avatar.background),
                 ),
               );
             } else {
               _emitIfOpen(
                 state.copyWith(
                   avatar: chat.avatar,
-                  scene: chat.avatar.background,
+                  scene: _staged(chat.avatar.background),
                 ),
               );
             }
@@ -421,8 +426,9 @@ class AvatarCubit extends Cubit<AvatarState>
       );
       return;
     }
-    if (specials == AvatarSpecials.leaveAndComeBack ||
-        specials == AvatarSpecials.outOfScreen) {
+    if (thresholdJourneys &&
+        (specials == AvatarSpecials.leaveAndComeBack ||
+            specials == AvatarSpecials.outOfScreen)) {
       // leaveAndComeBack: scene change. outOfScreen: clothes change. Either
       // way the avatar walks off, the change lands while it is hidden, and
       // it walks back.
@@ -435,13 +441,17 @@ class AvatarCubit extends Cubit<AvatarState>
       );
       return;
     }
+    // Without journeys nobody walks off: the avatar stays on screen.
+    final AvatarConfig landing = !thresholdJourneys && specials != null
+        ? avatarConfig.copyWith(specials: AvatarSpecials.onScreen)
+        : avatarConfig;
     if (_pendingTransitions == 0) {
       // Nothing walking: apply right away.
-      _applyExternalConfig(avatarConfig);
+      _applyExternalConfig(landing);
       return;
     }
     // Land after the walk in progress so it is not undone by it.
-    _enqueueTransition((_) async => _applyExternalConfig(avatarConfig));
+    _enqueueTransition((_) async => _applyExternalConfig(landing));
   }
 
   /// Drives the Rive `presence` property: walks out (`outOfScreen`), waits
@@ -535,10 +545,18 @@ class AvatarCubit extends Cubit<AvatarState>
   /// the book at the end.
   Future<void> _journey(AvatarConfig avatarConfig, bool Function() gone) async {
     final AvatarScene from = state.scene;
-    final AvatarScene to = avatarConfig.background ?? from;
+    final AvatarScene to = _staged(avatarConfig.background ?? from);
     final AvatarConfig landing = avatarConfig.copyWith(
       specials: AvatarSpecials.onScreen,
     );
+    if (!thresholdJourneys) {
+      if (to == from) {
+        _applyExternalConfig(landing);
+      } else {
+        await _drawnJourney(landing, from, to, gone);
+      }
+      return;
+    }
     if (to == from) {
       final bool clothes =
           avatarConfig.hat != null ||
@@ -685,6 +703,31 @@ class AvatarCubit extends Cubit<AvatarState>
         journeyJacket: 0,
       ),
     );
+  }
+
+  /// The change of place between two drawings of the same file: no jacket,
+  /// no door and no fade, the stage mixes them itself. The journey only holds
+  /// until the new place is shown.
+  Future<void> _drawnJourney(
+    AvatarConfig landing,
+    AvatarScene from,
+    AvatarScene to,
+    bool Function() gone,
+  ) async {
+    final JourneyState journey = JourneyState(
+      from: from,
+      to: to,
+      family: JourneyPlanner.familyFor(from, to),
+      phase: JourneyPhase.cut,
+      serial: ++_journeySerial,
+      reduced: true,
+    );
+    final Future<void> shown = _waitForScene(to);
+    _emitIfOpen(state.copyWith(journey: journey));
+    _applyExternalConfig(landing);
+    await shown;
+    if (gone()) return;
+    _emitIfOpen(state.copyWith(journey: null));
   }
 
   /// The journey under reduce motion (M11 ruling 18): a cross-fade cut. The
@@ -936,7 +979,7 @@ class AvatarCubit extends Cubit<AvatarState>
     _emitIfOpen(
       state.copyWith(
         avatar: avatar,
-        scene: avatar.background,
+        scene: _staged(avatar.background),
         // The avatar is on screen once a config lands (a journey's cut keeps
         // it off screen: its walk in is the next beat); walk-off
         // transitions are driven by _walkOffAndBack and _journey.
@@ -946,6 +989,11 @@ class AvatarCubit extends Cubit<AvatarState>
       ),
     );
   }
+
+  /// The place on screen for a stored [scene]: the drawn one when only
+  /// those exist ([thresholdJourneys] off).
+  AvatarScene _staged(AvatarScene scene) =>
+      thresholdJourneys ? scene : scene.onStage;
 
   /// A tap on a scene prop triggers its local reaction only: no LLM call
   /// and nothing written to chat history. Ignored while a journey runs (a
@@ -984,7 +1032,10 @@ class AvatarCubit extends Cubit<AvatarState>
   /// NPC and the camera hear it), unless a journey runs or [event] is not
   /// one of the scene's.
   void onSceneDragEvent(SceneEvent event) {
-    if (state.journey != null || !state.scene.allowedEvents.contains(event)) {
+    final List<SceneEvent> events = thresholdJourneys
+        ? state.scene.allowedEvents
+        : state.scene.drawnEvents;
+    if (state.journey != null || !events.contains(event)) {
       AppLogger.debug(
         'AvatarCubit: drag event ${event.name} ignored in ${state.scene.name}',
         tag: 'AvatarCubit',

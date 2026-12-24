@@ -32,10 +32,9 @@ typedef BubblePlacement = ({Rect rect, double tailAt});
 /// the safe area between the top chips and the tool chip / composer. When
 /// neither side leaves [minSideWidth], it goes over the head.
 abstract final class StageBubbleLayout {
-  /// The face around the mouth, in avatar-artboard px: the head's width
-  /// (`HitHead`, an ellipse 300 wide centred on the mouth's x) and from the
-  /// brows (190 above the lips) to under the chin (70 below).
-  static const EdgeInsets faceKeepOut = EdgeInsets.fromLTRB(150, 190, 150, 70);
+  /// The face around the mouth, in stage-artboard px: from the lips (423,
+  /// 752) to the head's box (323, 535 - 521, 802), plus a 24 px margin.
+  static const EdgeInsets faceKeepOut = EdgeInsets.fromLTRB(124, 241, 122, 74);
 
   /// The bubble is at most this share of the stage's width.
   static const double maxWidthFactor = 0.72;

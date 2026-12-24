@@ -86,7 +86,7 @@ class LabControls extends StatelessWidget {
                   children: <Widget>[
                     _PillRow<AvatarScene>(
                       label: 'Scene',
-                      values: AvatarScene.values,
+                      values: AvatarScene.drawn,
                       text: _title,
                       selected: config.scene,
                       onSelected: (AvatarScene v) =>

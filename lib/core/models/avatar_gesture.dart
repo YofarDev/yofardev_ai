@@ -16,11 +16,14 @@ enum AvatarGesture {
   grab,
   signature;
 
-  /// The inline gesture cues the LLM is offered and may fire mid-reply:
-  /// every gesture but [signature] (the app plays it when a
-  /// costume goes on; without a costume it is a no-op the LLM would only
-  /// waste a cue on).
-  static List<AvatarGesture> get llmCues => values
-      .where((AvatarGesture g) => g != AvatarGesture.signature)
-      .toList(growable: false);
+  /// The inline gesture cues the LLM is offered and may fire mid-reply: the
+  /// ones the stage draws. The other values stay for stored data; their cues
+  /// are dropped from replies.
+  static const List<AvatarGesture> llmCues = <AvatarGesture>[
+    AvatarGesture.wave,
+    AvatarGesture.nod,
+    AvatarGesture.headshake,
+    AvatarGesture.think,
+    AvatarGesture.laugh,
+  ];
 }

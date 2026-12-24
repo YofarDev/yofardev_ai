@@ -13,7 +13,28 @@ enum AvatarScene {
   library;
 
   /// The scene used when nothing else is set (new chats, unmappable values).
-  static const AvatarScene defaultScene = AvatarScene.livingRoom;
+  static const AvatarScene defaultScene = AvatarScene.campfire;
+
+  /// The scenes the stage has a drawing for: the only ones offered to the user
+  /// and the LLM. The others stay in the enum so stored chats still load.
+  static const List<AvatarScene> drawn = <AvatarScene>[
+    AvatarScene.campfire,
+    AvatarScene.mountainHut,
+    AvatarScene.rooftop,
+  ];
+
+  /// What the stage shows for this scene: itself when drawn, else the
+  /// campfire. Stored data is never rewritten.
+  AvatarScene get onStage => drawn.contains(this) ? this : AvatarScene.campfire;
+
+  /// The scene events the drawn stage can play.
+  List<SceneEvent> get drawnEvents => switch (this) {
+    AvatarScene.campfire => const <SceneEvent>[
+      SceneEvent.flare,
+      SceneEvent.owlHoot,
+    ],
+    _ => const <SceneEvent>[],
+  };
 
   /// Whether the scene is a diorama with depth planes, so its file reads the
   /// parallax numbers (and the sensors are worth running). Every scene is one

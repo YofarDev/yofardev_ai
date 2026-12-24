@@ -223,7 +223,7 @@ void main() {
       test('should create default avatar', () {
         const Avatar avatar = Avatar();
 
-        expect(avatar.background, AvatarScene.livingRoom);
+        expect(avatar.background, AvatarScene.campfire);
         expect(avatar.hat, AvatarHat.noHat);
         expect(avatar.top, AvatarTop.pinkHoodie);
         expect(avatar.glasses, AvatarGlasses.glasses);
@@ -370,6 +370,14 @@ void main() {
     });
 
     group('Avatar Animation from LLM Response', () {
+      // the journeys below start indoors
+      setUp(
+        () => avatarCubit.onNewAvatarConfig(
+          'chat1',
+          const AvatarConfig(background: AvatarScene.livingRoom),
+        ),
+      );
+
       // The v4 presence flow: walk off (Rive presence = outOfScreen), wait
       // for presence_done, apply the change while hidden, walk back.
       test('a scene change is a journey: pull back, open, walk out, close, '
@@ -764,6 +772,10 @@ void main() {
             _FakeSoundRepository(),
             director: director,
           );
+          cubit.onNewAvatarConfig(
+            'chat1',
+            const AvatarConfig(background: AvatarScene.livingRoom),
+          );
           cubit.setValuesBasedOnScreenWidth(screenWidth: 400);
           cubit.onNewAvatarConfig(
             'chat1',
@@ -795,6 +807,10 @@ void main() {
             PropReactionService(),
             _FakeSoundRepository(),
             director: director,
+          );
+          cubit.onNewAvatarConfig(
+            'chat1',
+            const AvatarConfig(background: AvatarScene.livingRoom),
           );
           cubit.setValuesBasedOnScreenWidth(screenWidth: 400);
           animations.controller.add(
@@ -1227,16 +1243,20 @@ void main() {
       AvatarCubit foleyCubit(
         _RecordingFoley foley, {
         bool Function()? motion,
-      }) => AvatarCubit(
-        mockAvatarRepository,
-        mockAnimationService,
-        mockAudioPlayerService,
-        MockAppLifecycleService(),
-        PropReactionService(),
-        _FakeSoundRepository(),
-        foley: foley,
-        reduceMotion: motion,
-      );
+      }) =>
+          AvatarCubit(
+            mockAvatarRepository,
+            mockAnimationService,
+            mockAudioPlayerService,
+            MockAppLifecycleService(),
+            PropReactionService(),
+            _FakeSoundRepository(),
+            foley: foley,
+            reduceMotion: motion,
+          )..onNewAvatarConfig(
+            'chat1',
+            const AvatarConfig(background: AvatarScene.livingRoom),
+          );
 
       test('a book journey plays paper at the open riffle, click at the '
           'cover land and paper at the arrival riffle', () {
@@ -1538,6 +1558,10 @@ void main() {
           .animations
           .listen(heard.add);
       addTearDown(sub.cancel);
+      cubit.onNewAvatarConfig(
+        'chat1',
+        const AvatarConfig(background: AvatarScene.livingRoom),
+      );
       expect(cubit.state.scene, AvatarScene.livingRoom);
       cubit.onSceneDragEvent(SceneEvent.lightsOff);
       await drain();
@@ -1605,15 +1629,19 @@ void main() {
         (_) async => Result<Chat>.err(const StorageFailure('no chat')),
       );
       reduce = true;
-      cubit = AvatarCubit(
-        repository,
-        MockAvatarAnimationService(),
-        MockAudioPlayerService(),
-        MockAppLifecycleService(),
-        PropReactionService(),
-        _FakeSoundRepository(),
-        reduceMotion: () => reduce,
-      );
+      cubit =
+          AvatarCubit(
+            repository,
+            MockAvatarAnimationService(),
+            MockAudioPlayerService(),
+            MockAppLifecycleService(),
+            PropReactionService(),
+            _FakeSoundRepository(),
+            reduceMotion: () => reduce,
+          )..onNewAvatarConfig(
+            'chat1',
+            const AvatarConfig(background: AvatarScene.livingRoom),
+          );
     });
 
     tearDown(() => cubit.close());
@@ -1708,6 +1736,111 @@ void main() {
         expect(cubit.state.journey, isNull);
         expect(cubit.state.scene, isNot(AvatarScene.cafe));
       });
+    });
+  });
+
+  group('the drawn stage (no threshold journeys)', () {
+    late MockAvatarRepository repository;
+    late AvatarCubit cubit;
+
+    setUp(() {
+      repository = MockAvatarRepository();
+      when(() => repository.getChat(any())).thenAnswer(
+        (_) async => Result<Chat>.ok(
+          Chat(
+            id: 'chat1',
+            avatar: const Avatar(background: AvatarScene.beach),
+          ),
+        ),
+      );
+      cubit = AvatarCubit(
+        repository,
+        MockAvatarAnimationService(),
+        MockAudioPlayerService(),
+        MockAppLifecycleService(),
+        PropReactionService(),
+        _FakeSoundRepository(),
+        thresholdJourneys: false,
+      );
+    });
+
+    tearDown(() => cubit.close());
+
+    test('a place without a drawing shows the campfire, the stored avatar '
+        'untouched', () async {
+      cubit.loadAvatar('chat1');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.scene, AvatarScene.campfire);
+      expect(cubit.state.avatar.background, AvatarScene.beach);
+    });
+
+    test('a change of place cuts at once and ends when it is shown', () {
+      fakeAsync((FakeAsync async) {
+        cubit.onNewAvatarConfig(
+          'chat1',
+          const AvatarConfig(
+            background: AvatarScene.rooftop,
+            specials: AvatarSpecials.leaveAndComeBack,
+          ),
+        );
+        expect(cubit.state.journey!.phase, JourneyPhase.cut);
+        expect(cubit.state.journey!.reduced, isTrue);
+        expect(cubit.state.scene, AvatarScene.rooftop);
+        expect(cubit.state.presence, AvatarSpecials.onScreen);
+
+        cubit.onSceneShown(AvatarScene.rooftop);
+        async.flushMicrotasks();
+        expect(cubit.state.journey, isNull);
+      });
+    });
+
+    test('a place never shown ends the journey at the time-out', () {
+      fakeAsync((FakeAsync async) {
+        cubit.onNewAvatarConfig(
+          'chat1',
+          const AvatarConfig(
+            background: AvatarScene.mountainHut,
+            specials: AvatarSpecials.leaveAndComeBack,
+          ),
+        );
+        async.elapse(
+          JourneyTiming.waitTimeout - const Duration(milliseconds: 1),
+        );
+        expect(cubit.state.journey, isNotNull);
+        async.elapse(const Duration(milliseconds: 1));
+        expect(cubit.state.journey, isNull);
+      });
+    });
+
+    test('clothes or an undrawn place apply at once, nobody walks off', () {
+      cubit.onNewAvatarConfig(
+        'chat1',
+        const AvatarConfig(
+          top: AvatarTop.longCoat,
+          specials: AvatarSpecials.outOfScreen,
+        ),
+      );
+      expect(cubit.state.avatar.top, AvatarTop.longCoat);
+      expect(cubit.state.avatar.specials, AvatarSpecials.onScreen);
+      expect(cubit.state.presence, AvatarSpecials.onScreen);
+
+      cubit.onNewAvatarConfig(
+        'chat1',
+        const AvatarConfig(
+          background: AvatarScene.cafe,
+          specials: AvatarSpecials.leaveAndComeBack,
+        ),
+      );
+      expect(cubit.state.journey, isNull);
+      expect(cubit.state.scene, AvatarScene.campfire);
+      expect(cubit.state.avatar.background, AvatarScene.cafe);
+    });
+
+    test('the fire cheers, the owl makes the avatar think', () {
+      cubit.onPropTapped(AvatarScene.campfire, 'fire');
+      expect(cubit.state.gestureEvent.gesture, AvatarGesture.nod);
+      expect(cubit.state.mood, AvatarMood.happy);
     });
   });
 }

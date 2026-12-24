@@ -62,22 +62,21 @@ Future<bool> bundledAssetExists(String asset) async {
   }
 }
 
-/// The three ambient beds, driven by
+/// The four ambient beds, driven by
 /// the scene state:
 ///
 /// - **crackle** (campfire, and mountainHut's stove at [hutCrackleScale] of
 ///   the campfire's level): [crackleVolume] × (0.6 + 0.4 × the campfire's
 ///   flicker); a `flare` ([onFlare]) swells it to [flareVolume] for
 ///   [flareLength];
-/// - **rain**: the world's rain × [rainVolumeOutdoors] in campfire, beach
-///   and on forestCabin's porch, × [rainVolumeIndoors] in livingRoom (behind
-///   the window), × [rainVolumeRooftop] on the rooftop,
-///   × [rainVolumeBehindGlass] in the cafe, the train compartment and the
-///   library (behind their glass), 0 in deepSpace and mountainHut (it snows
-///   there);
+/// - **crickets**: [cricketsVolume], at the campfire only;
+/// - **rain**: the world's rain × [rainVolumeOutdoors] in beach and on
+///   forestCabin's porch, × [rainVolumeIndoors] in livingRoom (behind
+///   the window), × [rainVolumeBehindGlass] in the cafe, the train compartment
+///   and the library (behind their glass), 0 in deepSpace and in the drawn
+///   scenes (campfire, mountainHut, rooftop show no rain);
 /// - **wind**: the scene's base ([windBaseOf]: forestCabin 0.044, rooftop
-///   0.036, beach 0.024, campfire 0.02, mountainHut 0.012 behind glass, every
-///   other scene 0) × (0.5 + 0.5 × the world's wind), × 0.5 while the wind is
+///   0.036, beach 0.024, every other scene 0) × (0.5 + 0.5 × the world's wind), × 0.5 while the wind is
 ///   unknown (no own-location report); a `gust` ([onGust]) swells it to
 ///   [gustSwell] × the base for [gustLength]. When [assetAvailable] is given
 ///   the bed waits for it and never starts if [windAsset] is missing (logged
@@ -109,7 +108,8 @@ class AmbientBedService {
        _rainSource = rain,
        _windSource = wind,
        _scene = scene {
-    _crackle = _Bed('foley/bed_crackle.wav');
+    _crackle = _Bed('foley/bed_fire.wav');
+    _crickets = _Bed('foley/bed_crickets.wav');
     _rain = _Bed('foley/bed_rain.wav');
     _wind = _Bed(windAsset);
     enabled.addListener(_update);
@@ -137,13 +137,13 @@ class AmbientBedService {
 
   // The beds' absolute levels, set by ear: low enough that the ambience never
   // competes with the voice.
-  static const double crackleVolume = 0.036;
-  static const double flareVolume = 0.07;
+  static const double crackleVolume = 0.080;
+  static const double flareVolume = 0.15;
+  static const double cricketsVolume = 0.12;
   static const Duration flareLength = Duration(seconds: 2);
   static const double rainVolumeOutdoors = 0.05;
   static const double rainVolumeIndoors = 0.024;
   static const double rainVolumeBehindGlass = 0.024;
-  static const double rainVolumeRooftop = 0.05;
 
   /// A `gust` swells the wind to this many times the scene's base for
   /// [gustLength].
@@ -169,6 +169,7 @@ class AmbientBedService {
       <StreamSubscription<dynamic>>[];
 
   late final _Bed _crackle;
+  late final _Bed _crickets;
   late final _Bed _rain;
   late final _Bed _wind;
   AvatarScene _scene;
@@ -182,6 +183,9 @@ class AmbientBedService {
   /// The crackle bed's current volume (for tests and the capture log).
   double get crackleVolumeNow => _crackle.volumeAt(_now());
 
+  /// The crickets bed's current volume.
+  double get cricketsVolumeNow => _crickets.volumeAt(_now());
+
   /// The rain bed's current volume.
   double get rainVolumeNow => _rain.volumeAt(_now());
 
@@ -190,10 +194,11 @@ class AmbientBedService {
 
   /// Whether each bed's player is running.
   bool get cracklePlaying => _crackle.playing;
+  bool get cricketsPlaying => _crickets.playing;
   bool get rainPlaying => _rain.playing;
   bool get windPlaying => _wind.playing;
 
-  List<_Bed> get _beds => <_Bed>[_crackle, _rain, _wind];
+  List<_Bed> get _beds => <_Bed>[_crackle, _crickets, _rain, _wind];
 
   /// The scene on screen (a journey changes it at its cut).
   void setScene(AvatarScene scene) {
@@ -285,14 +290,14 @@ class AmbientBedService {
     _update();
   }
 
-  /// The wind bed's level in [scene] at full wind: the
-  /// outdoor scenes, mountainHut behind its glass; every indoor scene 0.
+  /// The wind bed's level in [scene] at full wind. The campfire has its own
+  /// bed (fire and crickets), the hut only its fire.
   static double windBaseOf(AvatarScene scene) => switch (scene) {
     AvatarScene.forestCabin => 0.044,
     AvatarScene.rooftop => 0.036,
     AvatarScene.beach => 0.024,
-    AvatarScene.campfire => 0.02,
-    AvatarScene.mountainHut => 0.012,
+    AvatarScene.campfire ||
+    AvatarScene.mountainHut ||
     AvatarScene.livingRoom ||
     AvatarScene.deepSpace ||
     AvatarScene.cafe ||
@@ -328,18 +333,22 @@ class AmbientBedService {
     return base * scale * (_speaking ? duck : 1);
   }
 
+  double _cricketsTarget() => _scene == AvatarScene.campfire
+      ? cricketsVolume * (_speaking ? duck : 1)
+      : 0;
+
   double _rainTarget() {
     final double rain = (_rainSource?.value ?? 0).clamp(0.0, 1.0);
     final double scale = switch (_scene) {
-      AvatarScene.campfire ||
-      AvatarScene.beach ||
-      AvatarScene.forestCabin => rainVolumeOutdoors,
+      AvatarScene.beach || AvatarScene.forestCabin => rainVolumeOutdoors,
       AvatarScene.livingRoom => rainVolumeIndoors,
       AvatarScene.cafe ||
       AvatarScene.trainCompartment ||
       AvatarScene.library => rainVolumeBehindGlass,
-      AvatarScene.rooftop => rainVolumeRooftop,
-      AvatarScene.deepSpace || AvatarScene.mountainHut => 0,
+      AvatarScene.campfire ||
+      AvatarScene.mountainHut ||
+      AvatarScene.rooftop ||
+      AvatarScene.deepSpace => 0,
     };
     return rain * scale * (_speaking ? duck : 1);
   }
@@ -371,6 +380,7 @@ class AmbientBedService {
       return;
     }
     _crackle.aim(_crackleTarget(now), now);
+    _crickets.aim(_cricketsTarget(), now);
     _rain.aim(_rainTarget(), now);
     _wind.aim(_windTarget(now), now);
     _apply(now);

@@ -117,10 +117,10 @@ void main() {
     });
 
     test('anything unknown falls back to livingRoom', () {
-      expect(sceneFromStoredBackground('mountain'), AvatarScene.livingRoom);
-      expect(sceneFromStoredBackground('pirate'), AvatarScene.livingRoom);
-      expect(sceneFromStoredBackground(''), AvatarScene.livingRoom);
-      expect(sceneFromStoredBackground(null), AvatarScene.livingRoom);
+      expect(sceneFromStoredBackground('mountain'), AvatarScene.campfire);
+      expect(sceneFromStoredBackground('pirate'), AvatarScene.campfire);
+      expect(sceneFromStoredBackground(''), AvatarScene.campfire);
+      expect(sceneFromStoredBackground(null), AvatarScene.campfire);
     });
 
     test('maybeSceneFromStoredBackground returns null for unknown values', () {
@@ -150,7 +150,7 @@ void main() {
       expect(avatar.background, AvatarScene.livingRoom);
     });
 
-    test('fromMap falls back to livingRoom for unknown backgrounds', () {
+    test('fromMap falls back to the campfire for unknown backgrounds', () {
       final Avatar avatar = Avatar.fromMap(<String, dynamic>{
         'background': 'pirate',
         'top': 'noHat',
@@ -159,7 +159,7 @@ void main() {
         'specials': 'onScreen',
         'costume': 'none',
       });
-      expect(avatar.background, AvatarScene.livingRoom);
+      expect(avatar.background, AvatarScene.campfire);
     });
   });
 

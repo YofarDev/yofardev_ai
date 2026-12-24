@@ -450,6 +450,16 @@ class FacePerformer {
   /// The latest frame produced by [step].
   FaceFrame get frame => _frame;
 
+  /// The drawn mouth for a file with one drawing per viseme: the span at the
+  /// latest [step]'s position plus the speech lead, [Viseme.sil] when not
+  /// speaking, through the full-stop settle and after it.
+  Viseme get currentViseme => _viseme;
+
+  /// A shorter span would only flicker: the mouth keeps its drawing through
+  /// it (a closure always shows).
+  static const Duration _shortestDrawn = Duration(milliseconds: 45);
+  Viseme _viseme = Viseme.sil;
+
   bool get _idleOn => idle && !reduceMotion;
 
   /// True when nothing moves: no speech, tail or full-stop settle, no idle
@@ -514,6 +524,8 @@ class FacePerformer {
     final Duration? pos = _currentPosition();
     final SpeechTimeline? tl = _timeline;
     _placeBlinks(pos, tl);
+
+    Viseme drawn = Viseme.sil;
 
     // speech mouth target
     MouthShape speech = MouthShape.rest;
@@ -585,6 +597,9 @@ class FacePerformer {
           closeCap = (now.shape.jaw + now.pop) * excitement * life * k;
         }
       }
+      if (_settleStart < -50) {
+        drawn = _drawnViseme(tl, pos);
+      }
       final VisemeSpan? span = tl.spanAt(pos);
       th = span?.viseme == Viseme.th;
       afterRelease = span != null && _followsClosure(tl, span);
@@ -606,6 +621,7 @@ class FacePerformer {
         pucker: brief ? speech.pucker * 0.5 : speech.pucker,
       );
     }
+    _viseme = drawn;
     final double sinceStop = _clock - _settleStart;
     final bool settling = sinceStop >= 0 && sinceStop < _settleS;
     if (settling) {
@@ -948,6 +964,19 @@ class FacePerformer {
       return 1;
     }
     return 1 - _smoothstep((tau - 0.1) / 0.12);
+  }
+
+  Viseme _drawnViseme(SpeechTimeline tl, Duration pos) {
+    if (_sealed) {
+      return Viseme.pp;
+    }
+    final VisemeSpan? span = tl.spanAt(pos + _speechLead);
+    if (span == null) {
+      return Viseme.sil;
+    }
+    final bool tooShort =
+        span.viseme != Viseme.pp && span.end - span.start < _shortestDrawn;
+    return tooShort ? _viseme : span.viseme;
   }
 
   /// Arms the full-stop settle from the mouth as it is now.
@@ -1346,6 +1375,7 @@ class FacePerformer {
     }
     _speaking = false;
     _completed = false;
+    _viseme = Viseme.sil;
     _timeline = null;
     _prerollStart = -100;
     _settleArmed = false;

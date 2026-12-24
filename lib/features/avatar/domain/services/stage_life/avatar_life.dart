@@ -1,0 +1,457 @@
+import 'dart:math' as math;
+
+import 'stage_life_frame.dart';
+
+// ---- settings
+// Breathing: duration and depth of a cycle, then the sigh.
+const double _cycleMin = 3.5, _cycleMax = 5.2;
+const double _depthMin = .75, _depthMax = 1.15;
+const double _sighDepth = 1.8, _sighDuration = 6, _sighMin = 30, _sighMax = 70;
+// Blinks.
+const double _blinkMin = 2, _blinkMax = 6, _blinkSpacing = 2.0;
+const double _blinkDouble = .14, _blinkOnShift = .6;
+// Share of closing: 0 open, 1 closed.
+const double _heavyLid = .2, _squint = .3;
+// Head: stiffness of the spring (90 % of the way in 3.9 / stiffness seconds).
+const double _restStiffness = 4.6, _touchStiffness = 9, _fingerStiffness = 15;
+// Seconds between the eyes leaving and the head leaving.
+const double _eyeLead = .1;
+const double _tiltChance = .28;
+// Reactions.
+const double _crackChance = .35, _crackRest = 8;
+const double _gestureMin = 20, _gestureMax = 45, _yawnRest = 100;
+// Wind: nothing moves below the threshold.
+const double _windThreshold = .45;
+const int _strandCount = 5, _cordCount = 2;
+
+/// A spot the idle avatar looks at: x to the right, y down, then the spread.
+enum _Spot {
+  viewer(0, 0, .03, .02),
+  fire(.34, .22, .02, .05),
+  sky(0, -.30, .24, .04),
+  ground(0, .30, .18, .04),
+  tent(-.32, .06, .03, .06),
+  owl(.34, -.30, .01, .02);
+
+  const _Spot(this.x, this.y, this.dx, this.dy);
+  final double x, y, dx, dy;
+}
+
+enum _Mimic {
+  none(0),
+  brows(.7),
+  surprised(1.1),
+  pout(1.2),
+  exhale(3.4),
+  yawn(2.5);
+
+  const _Mimic(this.duration);
+  final double duration;
+}
+
+class _Spring {
+  double x = 0, v = 0;
+
+  void towards(double target, double stiffness, double damping, double dt) {
+    final int n = math.max(1, (dt * 120).ceil());
+    final double h = dt / n;
+    for (int i = 0; i < n; i++) {
+      v +=
+          (stiffness * stiffness * (target - x) - 2 * damping * stiffness * v) *
+          h;
+      x += v * h;
+    }
+  }
+}
+
+/// The avatar when it does not speak: breathing, look, head, blinks, small
+/// gestures, wind.
+class AvatarLife implements StageLifePart {
+  AvatarLife([int? seed]) : _random = math.Random(seed) {
+    _hold = _between(2, 4);
+    _nextBlink = _between(1, 3);
+    _nextSigh = _between(12, _sighMax);
+    _nextMimic = _between(_gestureMin, _gestureMax);
+    _nextHeaviness = _between(20, 60);
+    _newCycle();
+  }
+
+  final math.Random _random;
+
+  // ---- look
+  _Spot _spot = _Spot.viewer;
+  double _cx = 0, _cy = 0; // where the eyes go
+  double _tx = 0, _ty = 0, _lead = 0; // where the head goes, a moment later
+  double _share = .78, _hold = 3, _tilt = 0;
+  double _stiffness = _restStiffness, _touch = 0, _touchX = 0, _touchY = 0;
+  bool _priority = false;
+  final _Spring _headX = _Spring(), _headY = _Spring(), _roll = _Spring();
+  double _eyesX = 0, _eyesY = 0, _saccadeX = 0, _saccadeY = 0;
+  double _nextSaccade = 1;
+
+  // ---- eyelids
+  double _nextBlink = 2, _blink = 9, _sinceBlink = 9, _second = -1;
+  double _heavyFor = 0, _nextHeaviness = 30, _heavy = 0, _squinting = 0;
+  double _closed = 0; // outside of a blink: 0 eyes open, 1 closed
+
+  // ---- breath
+  double _phase = 0, _cycle = 4, _depth = 1, _nextSigh = 40, _air = 0;
+  _Mimic _mimicAtSigh = _Mimic.none;
+
+  // ---- reactions and gestures
+  double _owlWait = -1, _crackWait = -1, _sinceCrack = 9;
+  double _nextMimic = 30, _sinceYawn = 40, _mimicAge = 9, _brows = 0;
+  _Mimic _mimic = _Mimic.none;
+
+  // ---- wind
+  final List<_Spring> _strands = List<_Spring>.generate(
+    _strandCount,
+    (int _) => _Spring(),
+  );
+  final List<_Spring> _cords = List<_Spring>.generate(
+    _cordCount,
+    (int _) => _Spring(),
+  );
+
+  double _between(double a, double b) => a + (b - a) * _random.nextDouble();
+
+  @override
+  void advance(StageLifeFrame frame) {
+    final double dt = math.min(frame.dt, .1);
+    _reactions(frame, dt);
+    _look(frame, dt);
+    _mimics(frame, dt);
+    _lids(frame, dt);
+    _breathe(frame, dt);
+    _blow(frame, dt);
+  }
+
+  // ================= look and head
+
+  void _aim(_Spot spot, double duration, {double? share}) {
+    final double x = spot.x + _between(-spot.dx, spot.dx);
+    final double y = spot.y + _between(-spot.dy, spot.dy);
+    final double jump = math.sqrt(
+      (x - _cx) * (x - _cx) + (y - _cy) * (y - _cy),
+    );
+    _spot = spot;
+    _cx = x;
+    _cy = y;
+    _share = share ?? _between(.65, .9);
+    _lead = _eyeLead;
+    _hold = duration;
+    _tilt = _random.nextDouble() < _tiltChance
+        ? _between(.05, .13) * (_random.nextBool() ? 1 : -1)
+        : _tilt * .25;
+    // A big change of look often comes with a blink.
+    if (jump > .24 &&
+        _sinceBlink > _blinkSpacing &&
+        _random.nextDouble() < _blinkOnShift) {
+      _startBlink();
+    }
+  }
+
+  void _nextSpot() {
+    if (_spot != _Spot.viewer && _random.nextDouble() < .76) {
+      _aim(_Spot.viewer, _between(2.2, 5));
+      return;
+    }
+    final double draw = _random.nextDouble();
+    final _Spot spot = draw < .38
+        ? _Spot.fire
+        : draw < .62
+        ? _Spot.sky
+        : draw < .82
+        ? _Spot.ground
+        : _Spot.tent;
+    _aim(spot == _spot ? _Spot.viewer : spot, _between(1.5, 3.4));
+  }
+
+  void _reactions(StageLifeFrame frame, double dt) {
+    _sinceCrack += dt;
+    if (frame.events.contains(StageLifeEvent.owlHoot)) {
+      _owlWait = _between(.3, .6);
+    }
+    if (frame.events.contains(StageLifeEvent.fireCrack) &&
+        _sinceCrack > _crackRest &&
+        _spot != _Spot.fire &&
+        _random.nextDouble() < _crackChance) {
+      _crackWait = _between(.18, .35);
+      _sinceCrack = 0;
+    }
+    if (_owlWait >= 0) {
+      _owlWait -= dt;
+      if (_owlWait < 0 && !_priority) {
+        _aim(_Spot.owl, _between(1.8, 2.8), share: .9);
+        if (_random.nextDouble() < .55) _play(_Mimic.surprised);
+      }
+    }
+    if (_crackWait >= 0) {
+      _crackWait -= dt;
+      // A glance: mostly the eyes.
+      if (_crackWait < 0 && !_priority && _spot != _Spot.owl) {
+        _aim(_Spot.fire, _between(.8, 1.4), share: .45);
+      }
+    }
+  }
+
+  void _lookAtTouch(double x, double y) {
+    _touchX = x;
+    _touchY = y;
+    _touch = 1.4;
+  }
+
+  void _look(StageLifeFrame frame, double dt) {
+    _touch -= dt;
+    if (frame.touches.contains(StageTouch.fire)) _lookAtTouch(.75, .25);
+    if (frame.touches.contains(StageTouch.owl)) _lookAtTouch(.7, -.7);
+    final bool priority =
+        frame.fingerX.abs() + frame.fingerY.abs() > .001 || _touch > 0;
+
+    final double tx, ty, roll, gx, gy, stiffness;
+    if (priority) {
+      final double x = _touch > 0 ? _touchX : frame.fingerX;
+      final double y = _touch > 0 ? _touchY : frame.fingerY;
+      tx = x;
+      ty = y;
+      roll = x * .2;
+      stiffness = _touch > 0 ? _touchStiffness : _fingerStiffness;
+      gx = (x - _headX.x) * 1.2 + x * .9;
+      gy = (y - _headY.x) * 1.2 + y * .9;
+      _cx = x;
+      _cy = y;
+      _tx = x;
+      _ty = y;
+      _lead = 0;
+    } else {
+      // Gentle way back.
+      if (_priority) _aim(_Spot.viewer, _between(1.6, 3));
+      _hold -= dt;
+      if (_hold <= 0) _nextSpot();
+      _lead -= dt;
+      if (_lead <= 0) {
+        _tx = _cx * _share;
+        _ty = _cy * _share;
+      }
+      _nextSaccade -= dt;
+      if (_nextSaccade <= 0) {
+        _nextSaccade = _between(.5, 1.8);
+        _saccadeX = _between(-.09, .09);
+        _saccadeY = _between(-.06, .06);
+      }
+      // Very slow drift: the head is never perfectly still.
+      tx =
+          _tx +
+          .016 * math.sin(frame.t * .71) +
+          .009 * math.sin(frame.t * 1.73 + 2);
+      // The head goes back while yawning.
+      final double tipBack = _mimic == _Mimic.yawn && _mimicAge < 2.1 ? -.2 : 0;
+      ty =
+          (_ty +
+                  .012 * math.sin(frame.t * .53 + 1) +
+                  .007 * math.sin(frame.t * 1.37) +
+                  tipBack)
+              .clamp(-.31, .31)
+              .toDouble();
+      roll = _tilt + _tx * .12;
+      stiffness = _restStiffness;
+      gx = ((_cx - _headX.x) + _cx + _saccadeX).clamp(-.85, .85).toDouble();
+      gy = ((_cy - _headY.x) + _cy + _saccadeY).clamp(-.85, .85).toDouble();
+    }
+    _priority = priority;
+
+    // The stiffness rises at once (the finger leads) and falls gently.
+    _stiffness = stiffness > _stiffness
+        ? stiffness
+        : glide(_stiffness, stiffness, 2.5, dt);
+    _headX.towards(tx, _stiffness, 1, dt);
+    _headY.towards(ty, _stiffness, 1, dt);
+    _roll.towards(roll, priority ? _stiffness : 3, 1, dt);
+    final double quickness = priority ? 18 : 16;
+    _eyesX = glide(_eyesX, gx.clamp(-1, 1).toDouble(), quickness, dt);
+    _eyesY = glide(_eyesY, gy.clamp(-1, 1).toDouble(), quickness, dt);
+
+    final Map<String, double> n = frame.numbers;
+    n['lookX'] = _headX.x.clamp(-1, 1).toDouble();
+    n['lookY'] = _headY.x.clamp(-1, 1).toDouble();
+    n['roll'] = _roll.x.clamp(-1, 1).toDouble();
+    n['gazeX'] = _eyesX;
+    n['gazeY'] = _eyesY;
+    n['parallax'] = 0; // the place never moves
+  }
+
+  // ================= small gestures of the face
+
+  void _play(_Mimic mimic) {
+    _mimic = mimic;
+    _mimicAge = 0;
+  }
+
+  void _mimics(StageLifeFrame frame, double dt) {
+    _mimicAge += dt;
+    _sinceYawn += dt;
+    _nextMimic -= dt;
+    if (_nextMimic <= 0 && !_priority) {
+      _nextMimic = _between(_gestureMin, _gestureMax);
+      final double draw = _random.nextDouble();
+      // The yawn and the exhale wait for the next breath in, which will be big.
+      if (draw < .3 && _sinceYawn > _yawnRest) {
+        _mimicAtSigh = _Mimic.yawn;
+        _sinceYawn = 0;
+      } else if (draw < .52) {
+        _mimicAtSigh = _Mimic.exhale;
+      } else {
+        _play(draw < .76 ? _Mimic.brows : _Mimic.pout);
+      }
+    }
+    if (_priority || _mimicAge >= _mimic.duration) _mimic = _Mimic.none;
+
+    int mouth = 0;
+    double brows = 0;
+    final double a = _mimicAge;
+    switch (_mimic) {
+      case _Mimic.none:
+        break;
+      case _Mimic.brows:
+        brows = .75;
+      case _Mimic.surprised:
+        brows = a > .15 ? .9 : 0;
+      case _Mimic.pout:
+        mouth = 1; // pressed lips
+        brows = -.45;
+      case _Mimic.exhale:
+        mouth = a > 2.4 && a < 3.3 ? 14 : 0; // "oo": it blows out the sigh
+      case _Mimic.yawn:
+        mouth = a < .3
+            ? 14
+            : a < 2.1
+            ? 13
+            : a < 2.4
+            ? 14
+            : 0; // oo, oh, oo
+        brows = a < 2.1 ? .6 : 0;
+    }
+    _brows = glide(_brows, brows, 10, dt);
+    frame.numbers['viseme'] = mouth.toDouble();
+    frame.numbers['brow'] = _brows;
+  }
+
+  // ================= eyelids
+
+  void _startBlink() {
+    _blink = 0;
+    _sinceBlink = 0;
+    _nextBlink = _between(_blinkMin, _blinkMax);
+    _second = _random.nextDouble() < _blinkDouble ? .32 : -1;
+    if (_second > 0) {
+      // The gap to the next one counts from the second beat.
+      _nextBlink += _second;
+      _sinceBlink = -_second;
+    }
+  }
+
+  void _lids(StageLifeFrame frame, double dt) {
+    _blink += dt;
+    _sinceBlink += dt;
+    _nextBlink -= dt;
+    if (_second >= 0) {
+      _second -= dt;
+      if (_second < 0) _blink = 0;
+    }
+    if (_nextBlink <= 0) _startBlink();
+
+    _nextHeaviness -= dt;
+    _heavyFor -= dt;
+    if (_nextHeaviness <= 0) {
+      _nextHeaviness = _between(35, 80);
+      _heavyFor = _between(4, 8);
+    }
+    _heavy = glide(
+      _heavy,
+      _heavyFor > 0 && !_priority ? _heavyLid : 0,
+      1.2,
+      dt,
+    );
+    // A flare: the eyes narrow.
+    _squinting = glide(
+      _squinting,
+      ((frame.glow - 1.2) / .25).clamp(0, 1) * _squint,
+      7,
+      dt,
+    );
+    final bool yawning =
+        _mimic == _Mimic.yawn && _mimicAge > .25 && _mimicAge < 2.05;
+    _closed = glide(
+      _closed,
+      yawning ? .95 : math.max(_heavy, _squinting),
+      11,
+      dt,
+    );
+
+    final double c = _blink < .07
+        ? _blink / .07
+        : _blink < .11
+        ? 1
+        : _blink < .25
+        ? 1 - (_blink - .11) / .14
+        : 0;
+    final double base = -1 + 2 * _closed;
+    frame.numbers['blink'] = base + (1 - base) * c;
+  }
+
+  // ================= breathing
+
+  void _newCycle() {
+    _phase = 0;
+    if (_mimicAtSigh != _Mimic.none || _nextSigh <= 0) {
+      if (_mimicAtSigh != _Mimic.none) _play(_mimicAtSigh);
+      _mimicAtSigh = _Mimic.none;
+      _nextSigh = _between(_sighMin, _sighMax);
+      _cycle = _sighDuration;
+      _depth = _sighDepth;
+    } else {
+      _cycle = _between(_cycleMin, _cycleMax);
+      _depth = _between(_depthMin, _depthMax);
+    }
+  }
+
+  void _breathe(StageLifeFrame frame, double dt) {
+    _nextSigh -= dt;
+    _phase += dt / _cycle;
+    if (_phase >= 1) _newCycle();
+    // In (40 %), out (50 %), a small pause.
+    final double p = _phase;
+    final double shape = p < .4
+        ? .5 - .5 * math.cos(math.pi * p / .4)
+        : p < .9
+        ? .5 + .5 * math.cos(math.pi * (p - .4) / .5)
+        : 0;
+    // Softens a cycle cut by a sigh.
+    _air = glide(_air, _depth * shape, 9, dt);
+    frame.numbers['avatar_souffle'] = _air;
+    frame.numbers['lookY'] = (frame.numbers['lookY']! - .014 * _air)
+        .clamp(-1, 1)
+        .toDouble();
+  }
+
+  // ================= wind in the strands and the cords
+
+  void _blow(StageLifeFrame frame, double dt) {
+    final double f =
+        ((frame.wind - _windThreshold) / (1 - _windThreshold) * 1.25)
+            .clamp(0, 1)
+            .toDouble();
+    for (int i = 0; i < _strandCount; i++) {
+      final double flap =
+          .72 + .3 * math.sin(frame.t * (8.1 + i * 1.3) + i * 1.9);
+      _strands[i].towards(f * flap * (i == 4 ? .7 : 1), 10 + i * 1.4, .32, dt);
+      frame.numbers['avatar_meche$i'] = _strands[i].x;
+    }
+    for (int i = 0; i < _cordCount; i++) {
+      final double swing =
+          .7 + .28 * math.sin(frame.t * (4.3 + i * .9) + i * 2.4);
+      _cords[i].towards(f * swing, 6.5 + i * 1.1, .2, dt);
+      frame.numbers['avatar_cordon$i'] = _cords[i].x;
+    }
+  }
+}

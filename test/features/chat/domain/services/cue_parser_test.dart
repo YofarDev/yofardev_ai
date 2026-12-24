@@ -32,17 +32,17 @@ void main() {
     });
 
     test('a scene event cue is extracted and removed from the text', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.livingRoom);
-      final ParsedChunk result = parser.parse('Look! [s:tvOn] Nice.');
+      final CueParser parser = CueParser(currentScene: AvatarScene.campfire);
+      final ParsedChunk result = parser.parse('Look! [s:owlHoot] Nice.');
       expect(result.text, 'Look!  Nice.');
       expect(result.cues, <AvatarCue>[
-        const AvatarCue.sceneEvent(SceneEvent.tvOn),
+        const AvatarCue.sceneEvent(SceneEvent.owlHoot),
       ]);
     });
 
     test('multiple cues in one chunk are all returned', () {
       final CueParser parser = CueParser();
-      final ParsedChunk result = parser.parse('[g:nod] a [s:flare] b [g:clap]');
+      final ParsedChunk result = parser.parse('[g:nod] a [s:flare] b [g:wave]');
       expect(result.cues, hasLength(3));
       expect(result.text, ' a  b ');
     });
@@ -100,7 +100,29 @@ void main() {
       expect(result.text, 'hey  there');
       expect(result.cues, isEmpty);
       expect(AvatarGesture.llmCues, isNot(contains(AvatarGesture.signature)));
-      expect(AvatarGesture.llmCues, hasLength(AvatarGesture.values.length - 1));
+    });
+
+    test('every gesture without a drawing is swallowed, never shown', () {
+      expect(AvatarGesture.llmCues, <AvatarGesture>[
+        AvatarGesture.wave,
+        AvatarGesture.nod,
+        AvatarGesture.headshake,
+        AvatarGesture.think,
+        AvatarGesture.laugh,
+      ]);
+      for (final AvatarGesture gesture in AvatarGesture.values) {
+        final ParsedChunk result = CueParser().parse(
+          'hey [g:${gesture.name}] there',
+        );
+        expect(result.text, 'hey  there', reason: gesture.name);
+        expect(
+          result.cues,
+          AvatarGesture.llmCues.contains(gesture)
+              ? <AvatarCue>[AvatarCue.gesture(gesture)]
+              : isEmpty,
+          reason: gesture.name,
+        );
+      }
     });
 
     test('an unknown scene event cue is dropped', () {
@@ -111,17 +133,25 @@ void main() {
     });
 
     test('a scene event invalid for the current scene is dropped', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.livingRoom);
-      final ParsedChunk result = parser.parse('wow [s:bigWave] nice');
+      final CueParser parser = CueParser(currentScene: AvatarScene.rooftop);
+      final ParsedChunk result = parser.parse('wow [s:flare] nice');
       expect(result.text, 'wow  nice');
       expect(result.cues, isEmpty);
     });
 
-    test('the same scene event is kept when the scene allows it', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.beach);
-      final ParsedChunk result = parser.parse('wow [s:bigWave] nice');
+    test('the same scene event is kept when the scene draws it', () {
+      final CueParser parser = CueParser(currentScene: AvatarScene.campfire);
+      final ParsedChunk result = parser.parse('wow [s:flare] nice');
       expect(result.cues, <AvatarCue>[
-        const AvatarCue.sceneEvent(SceneEvent.bigWave),
+        const AvatarCue.sceneEvent(SceneEvent.flare),
+      ]);
+    });
+
+    test('a stored scene without a drawing plays the campfire\'s events', () {
+      final CueParser parser = CueParser(currentScene: AvatarScene.beach);
+      final ParsedChunk result = parser.parse('[s:bigWave] [s:rain] [s:flare]');
+      expect(result.cues, <AvatarCue>[
+        const AvatarCue.sceneEvent(SceneEvent.flare),
       ]);
     });
 

@@ -16,10 +16,10 @@ import './scene_picker_sheet.dart';
 /// "speaking" or "idle", from the composer's mode). Not a live region: the
 /// caption already is one.
 ///
-/// Its custom actions are the scene's props, one per contract `propId` in
-/// contract order ([onProp] runs what a tap on it runs), then its drag
-/// handle, if any ([onDrag] runs the drag's action). The Rive layers in
-/// [child] are excluded from semantics, so no stray node comes from them.
+/// Its custom actions are what can be touched on the drawn stage: the fire and
+/// the owl at the campfire, nothing elsewhere ([onProp] runs what a tap on it
+/// runs). The Rive view in [child] is excluded from semantics, so no stray
+/// node comes from it.
 ///
 /// Needs an [AvatarCubit] above it (the scene on screen).
 class StageSemantics extends StatelessWidget {
@@ -27,7 +27,6 @@ class StageSemantics extends StatelessWidget {
     super.key,
     required this.composerMode,
     required this.onProp,
-    this.onDrag,
     required this.child,
   });
 
@@ -37,10 +36,7 @@ class StageSemantics extends StatelessWidget {
   /// A prop's action: the `propId` tapped.
   final ValueChanged<String> onProp;
 
-  /// The drag handle's action (null: no drag action).
-  final VoidCallback? onDrag;
-
-  /// The Rive stage (scene and avatar).
+  /// The Rive stage (place and character).
   final Widget child;
 
   /// The localized phase [mode] reads as.
@@ -58,19 +54,19 @@ class StageSemantics extends StatelessWidget {
   static String label(AppLocalizations l10n, AvatarScene scene) =>
       l10n.stageSemanticsLabel(l10n.appName, sceneName(l10n, scene));
 
-  /// The action labels of [scene], in the order the node lists them: its
-  /// props (contract order), then its drag handle.
+  /// The action labels of [scene], in the order the node lists them.
   static List<String> actionLabels(
     AppLocalizations l10n,
     AvatarScene scene,
   ) => <String>[
     for (final String propId in _props(scene)) ?stagePropAction(l10n, propId),
-    if (SceneDrags.of(scene) case final SceneDragHandle handle)
-      ?stageDragAction(l10n, handle.id),
   ];
 
+  /// A scene without a drawing shows the campfire.
   static List<String> _props(AvatarScene scene) =>
-      AvatarRiveContract.sceneProps[scene.name] ?? const <String>[];
+      scene.onStage == AvatarScene.campfire
+      ? const <String>['fire', 'owl']
+      : const <String>[];
 
   @override
   Widget build(BuildContext context) {
@@ -110,30 +106,21 @@ class StageSemantics extends StatelessWidget {
         actions[CustomSemanticsAction(label: label)] = () => onProp(propId);
       }
     }
-    final SceneDragHandle? handle = SceneDrags.of(scene);
-    final VoidCallback? drag = onDrag;
-    if (handle != null && drag != null) {
-      final String? label = stageDragAction(l10n, handle.id);
-      if (label != null) {
-        actions[CustomSemanticsAction(label: label)] = drag;
-      }
-    }
     return actions;
   }
 }
 
-/// The localized action for the contract `propId` [propId] (null: unknown).
-/// One phrase per prop id, whatever the scene (the train's lamp and the
-/// living room's are both "Tap the lamp").
+/// The localized action for the `propId` [propId] (null: unknown).
 String? stagePropAction(AppLocalizations l10n, String propId) =>
     switch (propId) {
+      'fire' => l10n.stagePropFire,
+      'owl' => l10n.stagePropOwl,
+      // the props of the scenes that have no drawing yet
       'lamp' => l10n.stagePropLamp,
       'tv' => l10n.stagePropTv,
       'cat' => l10n.stagePropCat,
       'plant' => l10n.stagePropPlant,
-      'fire' => l10n.stagePropFire,
       'tent' => l10n.stagePropTent,
-      'owl' => l10n.stagePropOwl,
       'sky' => l10n.stagePropSky,
       'crab' => l10n.stagePropCrab,
       'umbrella' => l10n.stagePropUmbrella,
@@ -162,21 +149,5 @@ String? stagePropAction(AppLocalizations l10n, String propId) =>
       'globe' => l10n.stagePropGlobe,
       'clock' => l10n.stagePropClock,
       'mouse' => l10n.stagePropMouse,
-      _ => null,
-    };
-
-/// The localized action for the contract `dragId` [dragId] (null: unknown).
-String? stageDragAction(AppLocalizations l10n, String dragId) =>
-    switch (dragId) {
-      'cord' => l10n.stageDragCord,
-      'poke' => l10n.stageDragPoke,
-      'sand' => l10n.stageDragSand,
-      'spin' => l10n.stageDragSpin,
-      'wipe' => l10n.stageDragWipe,
-      'aim' => l10n.stageDragAim,
-      'rope' => l10n.stageDragRope,
-      'pinwheel' => l10n.stageDragPinwheel,
-      'chain' => l10n.stageDragChain,
-      'ladder' => l10n.stageDragLadder,
       _ => null,
     };

@@ -330,8 +330,10 @@ void main() {
         (LlmMessage m) =>
             m.role == LlmMessageRole.system && m.body.contains('Avatar Config'),
       );
-      // Avatar() defaults to livingRoom, not beach
-      expect(contextMessage.body, contains('livingRoom'));
+      // Avatar() defaults to the campfire, not beach
+      expect(contextMessage.body, contains('campfire'));
+      // The clothes are not drawn yet: the LLM hears nothing about them.
+      expect(contextMessage.body, isNot(contains('"top"')));
       expect(contextMessage.body, contains('Date :'));
     },
   );

@@ -64,8 +64,35 @@ void main() {
   });
 
   group('AvatarScene', () {
-    test('defaultScene is livingRoom', () {
-      expect(AvatarScene.defaultScene, AvatarScene.livingRoom);
+    test('the drawn scenes; the campfire is the default', () {
+      expect(AvatarScene.drawn, <AvatarScene>[
+        AvatarScene.campfire,
+        AvatarScene.mountainHut,
+        AvatarScene.rooftop,
+      ]);
+      expect(AvatarScene.defaultScene, AvatarScene.campfire);
+    });
+
+    test('onStage: itself when drawn, else the campfire', () {
+      for (final AvatarScene scene in AvatarScene.values) {
+        expect(
+          scene.onStage,
+          AvatarScene.drawn.contains(scene) ? scene : AvatarScene.campfire,
+          reason: scene.name,
+        );
+      }
+    });
+
+    test('drawnEvents: the campfire’s flare and owl, nothing elsewhere', () {
+      for (final AvatarScene scene in AvatarScene.values) {
+        expect(
+          scene.drawnEvents,
+          scene == AvatarScene.campfire
+              ? <SceneEvent>[SceneEvent.flare, SceneEvent.owlHoot]
+              : isEmpty,
+          reason: scene.name,
+        );
+      }
     });
 
     test('rain is valid for both campfire and beach', () {

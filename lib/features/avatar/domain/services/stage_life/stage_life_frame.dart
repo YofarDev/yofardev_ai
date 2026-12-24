@@ -45,6 +45,9 @@ class StageLifeFrame {
   final List<String> triggers = <String>[];
   final List<StageSound> sounds = <StageSound>[];
 
+  /// The `wave` boolean of the view model.
+  bool wave = false;
+
   void begin(double step) {
     dt = step;
     t += step;

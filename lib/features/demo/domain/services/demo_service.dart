@@ -53,7 +53,7 @@ class DemoService {
     // Set initial background using repository
     final AvatarScene initialBg = sceneFromStoredBackground(
       script.initialBackground,
-    );
+    ).onStage;
 
     final Result<void> result = await _repository.setAvatarBackground(
       chatId,

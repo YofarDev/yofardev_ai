@@ -12,12 +12,12 @@ const Rect _phoneSafe = Rect.fromLTRB(16, 100, 374, 700);
 
 void main() {
   group('keepOut', () {
-    test('is the head width and brows to chin, scaled, around the mouth', () {
+    test('is the head box and a margin, scaled, around the mouth', () {
       final Rect k = StageBubbleLayout.keepOut(const Offset(500, 400), 0.5);
-      expect(k.left, 500 - 150 * 0.5);
-      expect(k.right, 500 + 150 * 0.5);
-      expect(k.top, 400 - 190 * 0.5);
-      expect(k.bottom, 400 + 70 * 0.5);
+      expect(k.left, 500 - 124 * 0.5);
+      expect(k.right, 500 + 122 * 0.5);
+      expect(k.top, 400 - 241 * 0.5);
+      expect(k.bottom, 400 + 74 * 0.5);
     });
   });
 
@@ -28,10 +28,10 @@ void main() {
         0.5,
         margin: 48,
       );
-      expect(k.left, 500 - (150 + 48) * 0.5);
-      expect(k.right, 500 + (150 + 48) * 0.5);
-      expect(k.top, 400 - (190 + 48) * 0.5);
-      expect(k.bottom, 400 + (70 + 48) * 0.5);
+      expect(k.left, 500 - (124 + 48) * 0.5);
+      expect(k.right, 500 + (122 + 48) * 0.5);
+      expect(k.top, 400 - (241 + 48) * 0.5);
+      expect(k.bottom, 400 + (74 + 48) * 0.5);
     });
 
     test('covers: a gap of tolerance inside the face box', () {
@@ -88,7 +88,8 @@ void main() {
       final Rect k = StageBubbleLayout.keepOut(const Offset(640, 384), 0.8);
       expect(
         plan.maxWidth,
-        closeTo(k.left - StageBubbleLayout.gap - _wideSafe.left, 1e-9),
+        // the face reaches 2 px less to the right of the mouth than left
+        closeTo(_wideSafe.right - k.right - StageBubbleLayout.gap, 1e-9),
       );
       expect(plan.maxWidth, lessThan(0.72 * 1280));
     });
@@ -121,7 +122,7 @@ void main() {
         stage: _phone,
         safe: _phoneSafe,
         anchor: const Offset(195, 540),
-        scale: 390 / 800,
+        scale: 844 / 1248,
       );
       expect(plan.side, BubbleSide.above);
       expect(plan.maxWidth, closeTo(0.72 * 390, 1e-9));

@@ -25,95 +25,69 @@ void main() {
     ).thenAnswer((_) async => ChatPersona.normal);
   });
 
-  Future<String> promptOn(DateTime day) => PromptDatasource(
-    settingsDatasource: settings,
-    now: () => day,
-  ).getSystemPrompt();
+  Future<String> promptFor(String base) {
+    when(
+      () => settings.getBaseSystemPrompt('en'),
+    ).thenAnswer((_) async => base);
+    return PromptDatasource(settingsDatasource: settings).getSystemPrompt();
+  }
 
-  test(
-    'in December the prompt says the avatar is in its December outfit',
-    () async {
-      for (final DateTime day in <DateTime>[
-        DateTime(2026, 12, 1),
-        DateTime(2026, 12, 31, 23, 59),
-      ]) {
-        final String prompt = await promptOn(day);
-        expect(prompt, contains('December'), reason: '$day');
-        expect(prompt, contains('santaHat'));
-        expect(prompt, contains('christmasSweater'));
-      }
-    },
-  );
-
-  test('the rest of the year the prompt has no December note', () async {
-    for (final DateTime day in <DateTime>[
-      DateTime(2026, 11, 30, 23, 59),
-      DateTime(2027, 1, 1),
-      DateTime(2027, 1, 5),
-      DateTime(2026, 7, 14),
-    ]) {
-      final String prompt = await promptOn(day);
-      expect(prompt, isNot(contains('December outfit')), reason: '$day');
-    }
+  test('nothing about a December outfit is added', () async {
+    final String prompt = await promptFor(r'$PERSONA end');
+    expect(prompt, endsWith(' end'));
+    expect(prompt, isNot(contains('santaHat')));
+    expect(prompt, isNot(contains('December outfit')));
   });
 
-  test('the tints are listed; the signature move is not an LLM cue', () async {
-    when(() => settings.getBaseSystemPrompt('en')).thenAnswer(
-      (_) async => r'$PERSONA tints: $tintList gestures: $gestureList',
+  test('a saved prompt with wardrobe placeholders gets empty lists', () async {
+    final String prompt = await promptFor(
+      r'h:$hatList|t:$topList|g:$glassesList|c:$costumeList|n:$tintList|',
     );
-    final String prompt = await promptOn(DateTime(2026, 6, 1));
-    expect(
-      prompt,
-      contains(
-        'tints: none, red, orange, yellow, green, teal, blue, purple, pink, '
-        'grey, ',
-      ),
-    );
-    expect(prompt, contains('grab, '));
-    expect(prompt, isNot(contains('signature')));
+    expect(prompt, 'h:|t:|g:|c:|n:|');
   });
 
-  test('the ten scenes and their events are listed', () async {
-    when(() => settings.getBaseSystemPrompt('en')).thenAnswer(
-      (_) async => r'$PERSONA scenes: $backgroundList events: $sceneEventList',
-    );
-    final String prompt = await promptOn(DateTime(2026, 6, 1));
-    expect(
-      prompt,
-      contains(
-        'scenes: livingRoom, campfire, beach, deepSpace, cafe, rooftop, '
-        'mountainHut, forestCabin, trainCompartment, library, ',
-      ),
+  test('only the drawn gestures are listed', () async {
+    final String prompt = await promptFor(r'gestures: $gestureList');
+    expect(prompt, 'gestures: wave, nod, headshake, think, laugh, ');
+  });
+
+  test('only the drawn scenes and their events are listed', () async {
+    final String prompt = await promptFor(
+      r'scenes: $backgroundList events: $sceneEventList',
     );
     expect(
       prompt,
-      contains('forestCabin: gust, fireflies, rain, lanternFlicker, ; '),
-    );
-    expect(
-      prompt,
-      contains('trainCompartment: tunnel, whistle, station, rain, ; '),
-    );
-    expect(
-      prompt,
-      contains('library: lightning, bookFlutter, clockChime, rain, ; '),
+      'scenes: campfire, mountainHut, rooftop,  '
+      'events: campfire: flare, owlHoot, ; ',
     );
   });
 
-  test('both shipped prompts list the tints', () {
+  test('the shipped prompts invite no outfit change', () {
     for (final String lang in <String>['en', 'fr']) {
       final String text = File(
         'assets/txt/system_prompt_$lang.txt',
       ).readAsStringSync();
-      expect(text, contains(r'$tintList'), reason: lang);
-      expect(text, contains('topTint'), reason: lang);
-      expect(text, contains('hatTint'), reason: lang);
+      for (final String banned in <String>[
+        r'$hatList',
+        r'$topList',
+        r'$glassesList',
+        r'$costumeList',
+        r'$tintList',
+        'topTint',
+        '"hat"',
+        '"top"',
+        '"glasses"',
+        '"costume"',
+      ]) {
+        expect(text, isNot(contains(banned)), reason: '$lang $banned');
+      }
+      for (final String kept in <String>[
+        r'$backgroundList',
+        r'$gestureList',
+        r'$sceneEventList',
+      ]) {
+        expect(text, contains(kept), reason: '$lang $kept');
+      }
     }
-  });
-
-  test('the note comes after the regular prompt, which is unchanged', () async {
-    final String plain = await promptOn(DateTime(2026, 6, 1));
-    final String december = await promptOn(DateTime(2026, 12, 3));
-    expect(december, startsWith(plain));
-    expect(december.length, greaterThan(plain.length));
   });
 }
