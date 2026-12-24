@@ -1,0 +1,15 @@
+# Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [../AGENTS.md](../AGENTS.md) | Short guide: commands, rules, conventions, pitfalls. Read it first. |
+| [avatar.md](avatar.md) | The avatar and the stage at runtime, by topic. |
+| [rive-pipeline.md](rive-pipeline.md) | How the `.riv` files are built, gated, reviewed and captured. |
+| [voice.md](voice.md) | On-device speech, lip sync, voice effects, sound, speech input. |
+| [platform-notes.md](platform-notes.md) | Android, macOS, iOS and test-host specifics. |
+| [superpowers/](superpowers/) | Historical design plans and specs, kept as a record. |
+| [../rive/README.md](../rive/README.md) | The Rive source folder and its tools. |
+| [../rive/CONTRACT.md](../rive/CONTRACT.md) | Every artboard, state machine, view model and event name shared with the app. |
+| [../rive/ART_BIBLE.md](../rive/ART_BIBLE.md) | Art direction and motion rules. |
+| [../scripts/README.md](../scripts/README.md) | Developer scripts: tests, gate, scaffolding, localization. |
+| [../film/README.md](../film/README.md) | How the showcase film is made. |
