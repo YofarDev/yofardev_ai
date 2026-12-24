@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/design/theme/app_theme.dart';
 import 'package:yofardev_ai/core/l10n/app_localization_delegates.dart';
 import 'package:yofardev_ai/core/l10n/generated/app_localizations.dart';
+import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:yofardev_ai/features/settings/presentation/bloc/settings_state.dart';
 import 'package:yofardev_ai/features/settings/presentation/screens/function_calling_config_screen.dart';
@@ -39,16 +40,16 @@ void main() {
       // Stub async methods
       when(
         () => mockSettingsCubit.updateGoogleSearchKey(any()),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => null);
       when(
         () => mockSettingsCubit.updateGoogleSearchEngineId(any()),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => null);
       when(
         () => mockSettingsCubit.updateOpenWeatherKey(any()),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => null);
       when(
         () => mockSettingsCubit.updateNewYorkTimesKey(any()),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => null);
       when(
         () => mockSettingsCubit.toggleGoogleSearch(any()),
       ).thenAnswer((_) async {});
@@ -593,6 +594,69 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('HostScreen'), findsOneWidget);
+      });
+
+      testWidgets('emptying a stored key removes it', (
+        WidgetTester tester,
+      ) async {
+        when(() => mockSettingsCubit.state).thenReturn(
+          const SettingsState(
+            googleSearchKey: 'old-key',
+            openWeatherKey: 'kept-key',
+          ),
+        );
+        await tester.pumpWidget(createNavigableTestWidget());
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          textFieldsInSection(
+            localizationsFor(tester).settings_googleSearch,
+          ).first,
+          '',
+        );
+        await tester.tap(find.byIcon(Icons.save));
+        await tester.pumpAndSettle();
+
+        verify(() => mockSettingsCubit.updateGoogleSearchKey('')).called(1);
+        verifyNever(() => mockSettingsCubit.updateOpenWeatherKey(any()));
+      });
+
+      testWidgets('keys read after the page opened are not erased', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(createNavigableTestWidget());
+        await tester.pumpAndSettle();
+        when(
+          () => mockSettingsCubit.state,
+        ).thenReturn(const SettingsState(googleSearchKey: 'stored-key'));
+
+        await tester.tap(find.byIcon(Icons.save));
+        await tester.pumpAndSettle();
+
+        verifyNever(() => mockSettingsCubit.updateGoogleSearchKey(any()));
+      });
+
+      testWidgets('a key that cannot be stored keeps the page and says so', (
+        WidgetTester tester,
+      ) async {
+        when(
+          () => mockSettingsCubit.updateGoogleSearchKey(any()),
+        ).thenAnswer((_) async => const StorageFailure('no keystore'));
+        await tester.pumpWidget(createNavigableTestWidget());
+        await tester.pumpAndSettle();
+        final AppLocalizations l10n = localizationsFor(tester);
+
+        await tester.enterText(
+          textFieldsInSection(l10n.settings_googleSearch).first,
+          'new-key',
+        );
+        await tester.tap(find.byIcon(Icons.save));
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(find.text(l10n.failureStorage), findsOneWidget);
+        expect(find.text(l10n.settings_functionCalling_saved), findsNothing);
+        expect(find.byType(FunctionCallingConfigScreen), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
       });
 
       testWidgets('should not save empty fields', (WidgetTester tester) async {

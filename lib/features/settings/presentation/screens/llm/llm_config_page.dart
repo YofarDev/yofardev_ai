@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/models/llm_config.dart';
+import '../../../../../core/design/components/components.dart';
+import '../../../../../core/l10n/failure_localization.dart';
 import '../../../../../core/l10n/generated/app_localizations.dart';
+import '../../../../../core/models/failure.dart';
 import '../../bloc/settings_cubit.dart';
 
 class LlmConfigPage extends StatefulWidget {
@@ -101,8 +104,20 @@ class _LlmConfigPageState extends State<LlmConfigPage> {
               responseFormatType: _responseFormatType,
             );
 
-      await context.read<SettingsCubit>().saveLlmConfig(newConfig);
-      if (mounted) Navigator.pop(context);
+      final Failure? failure = await context
+          .read<SettingsCubit>()
+          .saveLlmConfig(newConfig);
+      if (!mounted) return;
+      if (failure != null) {
+        // Stay on the page: what was typed is not stored.
+        showAppToast(
+          context,
+          localizeFailure(AppLocalizations.of(context), failure),
+          error: true,
+        );
+        return;
+      }
+      Navigator.pop(context);
     }
   }
 

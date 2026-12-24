@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../models/failure.dart';
 import '../utils/logger.dart';
+import 'secret_storage_exception.dart';
 
 /// Classifies an exception this boundary does not specifically know into a
 /// typed [Failure], and logs it exactly once at the repository boundary.
@@ -26,7 +27,9 @@ Failure mapExceptionToFailure(
   if (error is SocketException || error is HttpException) {
     return NetworkFailure(error.toString(), error);
   }
-  if (error is FileSystemException || error is FormatException) {
+  if (error is FileSystemException ||
+      error is FormatException ||
+      error is SecretStorageException) {
     return StorageFailure(error.toString(), error);
   }
   return UnknownFailure(error.toString(), error);

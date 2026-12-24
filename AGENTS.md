@@ -444,6 +444,13 @@ imports and the design-layer rules, so `flutter test` fails on violation.
   writes WAVs to `TtsScratchFiles`. No fallback synthesizer: while the engine is not ready,
   or for other languages, speech stays text-only. Scripted captures use `SayTtsSynthesizer`
   (`VOICE=say`) or `PhononCaptureSynthesizer` (`VOICE=phonon`, in `integration_test/support/`).
+- API keys (the whole `llm_configs` JSON and the three tool keys) live in `SecretStore`
+  (`core/services/secrets/`, `flutter_secure_storage`), never in the preferences: a new secret goes
+  through it, one shared instance from DI. The first read moves a value older versions left in
+  plain preferences; a failed save is shown to the user, never written in plain text. Tests get an
+  in-memory store from `test/flutter_test_config.dart` (`FakeSecretVault` to make it fail); a capture
+  harness must call `FlutterSecureStorage.setMockInitialValues`. Real platforms:
+  `integration_test/secret_store_test.dart`. Android: `allowBackup` is off
 - Costume voice effects live in `core/services/audio/voice_fx/` (`VoiceFx`: pure Dart,
   duration-preserving, Batman and RoboCop only, picked by `AvatarCostume.voiceEffect`; tuning
   constants at the top of `voice_fx.dart`); `VoiceEffectsService` writes `<name>_fx.wav` next to

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
@@ -1091,6 +1092,7 @@ void main() {
         apiKey: 'none',
         model: 'scripted',
       );
+      FlutterSecureStorage.setMockInitialValues(<String, String>{});
       SharedPreferences.setMockInitialValues(<String, Object>{
         'llm_configs': jsonEncode(<Map<String, dynamic>>[config.toJson()]),
         'current_llm_config_id': config.id,

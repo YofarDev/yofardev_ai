@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/models/llm_config.dart';
 import '../../../../core/models/failure.dart';
 import '../../../../core/models/global_memory.dart';
@@ -109,9 +110,20 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   /// Delete an LLM config by [id] and refresh the cached config list.
-  Future<void> deleteLlmConfig(String id) async {
-    await _llmService.deleteConfig(id);
+  ///
+  /// Null when it worked, else what went wrong.
+  Future<Failure?> deleteLlmConfig(String id) =>
+      _changeLlmConfigs(() => _llmService.deleteConfig(id));
+
+  Future<Failure?> _changeLlmConfigs(Future<void> Function() change) async {
+    Failure? failure;
+    try {
+      await change();
+    } catch (e, st) {
+      failure = mapExceptionToFailure(e, stackTrace: st, tag: 'SettingsCubit');
+    }
     await refreshLlmConfigs();
+    return failure;
   }
 
   /// Set the currently active LLM config to [id] and refresh state.
@@ -121,10 +133,10 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   /// Persist [config] and refresh the cached config list.
-  Future<void> saveLlmConfig(LlmConfig config) async {
-    await _llmService.saveConfig(config);
-    await refreshLlmConfigs();
-  }
+  ///
+  /// Null when it worked, else what went wrong.
+  Future<Failure?> saveLlmConfig(LlmConfig config) =>
+      _changeLlmConfigs(() => _llmService.saveConfig(config));
 
   /// Load the task-specific LLM configuration
   Future<void> loadTaskLlmConfig() async {
@@ -299,7 +311,7 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   /// Update Google Search API key
-  Future<void> updateGoogleSearchKey(String key) async {
+  Future<Failure?> updateGoogleSearchKey(String key) async {
     final Result<void> result = await _settingsRepository.setGoogleSearchKey(
       key,
     );
@@ -314,10 +326,11 @@ class SettingsCubit extends Cubit<SettingsState> {
         emit(state.copyWith(googleSearchKey: key));
       },
     );
+    return result.when(err: (Failure failure) => failure, ok: (_) => null);
   }
 
   /// Update Google Search Engine ID
-  Future<void> updateGoogleSearchEngineId(String id) async {
+  Future<Failure?> updateGoogleSearchEngineId(String id) async {
     final Result<void> result = await _settingsRepository
         .setGoogleSearchEngineId(id);
     result.when(
@@ -331,6 +344,7 @@ class SettingsCubit extends Cubit<SettingsState> {
         emit(state.copyWith(googleSearchEngineId: id));
       },
     );
+    return result.when(err: (Failure failure) => failure, ok: (_) => null);
   }
 
   /// Toggle Google Search enabled state
@@ -364,7 +378,7 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   /// Update OpenWeather API key
-  Future<void> updateOpenWeatherKey(String key) async {
+  Future<Failure?> updateOpenWeatherKey(String key) async {
     final Result<void> result = await _settingsRepository.setOpenWeatherKey(
       key,
     );
@@ -379,6 +393,7 @@ class SettingsCubit extends Cubit<SettingsState> {
         emit(state.copyWith(openWeatherKey: key));
       },
     );
+    return result.when(err: (Failure failure) => failure, ok: (_) => null);
   }
 
   /// Toggle OpenWeather enabled state
@@ -413,7 +428,7 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   /// Update New York Times API key
-  Future<void> updateNewYorkTimesKey(String key) async {
+  Future<Failure?> updateNewYorkTimesKey(String key) async {
     final Result<void> result = await _settingsRepository.setNewYorkTimesKey(
       key,
     );
@@ -428,6 +443,7 @@ class SettingsCubit extends Cubit<SettingsState> {
         emit(state.copyWith(newYorkTimesKey: key));
       },
     );
+    return result.when(err: (Failure failure) => failure, ok: (_) => null);
   }
 
   /// Toggle New York Times enabled state

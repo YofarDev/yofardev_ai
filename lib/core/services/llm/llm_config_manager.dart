@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../errors/secret_storage_exception.dart';
 import '../../models/llm_config.dart';
 import '../../models/result.dart';
 import '../../models/llm_task_type.dart';
 import '../../models/task_llm_config.dart';
 import '../../utils/logger.dart';
 import '../../services/settings_local_datasource.dart';
+import '../secrets/secret_store.dart';
 
 class LlmConfigManager {
   static const String _configsKey = 'llm_configs';
@@ -16,8 +18,14 @@ class LlmConfigManager {
 
   final SettingsLocalDatasource _settingsDatasource;
 
-  LlmConfigManager({required SettingsLocalDatasource settingsDatasource})
-    : _settingsDatasource = settingsDatasource;
+  /// The configurations are stored whole in here: they hold the API keys.
+  final SecretStore _secrets;
+
+  LlmConfigManager({
+    required SettingsLocalDatasource settingsDatasource,
+    SecretStore? secrets,
+  }) : _settingsDatasource = settingsDatasource,
+       _secrets = secrets ?? SecretStore();
 
   List<LlmConfig> _configs = <LlmConfig>[];
 
@@ -34,10 +42,29 @@ class LlmConfigManager {
 
   void _syncConfigured() => _configured.value = _configs.isNotEmpty;
 
+  bool _loaded = false;
+  Future<void>? _loading;
+
+  /// Reads the stored configurations once; after a failed read, the next call
+  /// tries again.
   Future<void> init() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? configsJson = prefs.getString(_configsKey);
-    if (configsJson != null) {
+    if (_loaded) return;
+    await (_loading ??= _load().whenComplete(() => _loading = null));
+  }
+
+  Future<void> _load() async {
+    final String? configsJson;
+    try {
+      configsJson = await _secrets.read(_configsKey);
+    } catch (e) {
+      AppLogger.error(
+        'Could not read the LLM configs',
+        tag: 'LlmConfigManager',
+        error: e,
+      );
+      return;
+    }
+    if (configsJson != null && configsJson.isNotEmpty) {
       try {
         final List<dynamic> list = json.decode(configsJson) as List<dynamic>;
         final List<LlmConfig> configs = <LlmConfig>[];
@@ -57,16 +84,26 @@ class LlmConfigManager {
         _configs = configs;
         _unreadable = unreadable;
       } catch (e) {
+        // Never log the error itself: it quotes the text, API keys included.
         AppLogger.error(
-          'Error loading LLM configs',
+          'Error loading LLM configs (${e.runtimeType})',
           tag: 'LlmConfigManager',
-          error: e,
         );
       }
     }
 
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
     _currentConfigId = prefs.getString(_currentConfigIdKey);
+    _loaded = true;
     _syncConfigured();
+  }
+
+  /// Before a write: writing without having read would erase the stored ones.
+  Future<void> _requireLoaded() async {
+    await init();
+    if (!_loaded) {
+      throw const SecretStorageException('the LLM configs are not readable');
+    }
   }
 
   List<LlmConfig> getAllConfigs() => List<LlmConfig>.unmodifiable(_configs);
@@ -88,24 +125,27 @@ class LlmConfigManager {
     }
   }
 
+  /// Throws [SecretStorageException] when nothing could be stored.
   Future<void> saveConfig(LlmConfig config) async {
-    final int index = _configs.indexWhere((LlmConfig c) => c.id == config.id);
+    await _requireLoaded();
+    final List<LlmConfig> next = List<LlmConfig>.of(_configs);
+    final int index = next.indexWhere((LlmConfig c) => c.id == config.id);
     if (index >= 0) {
-      _configs[index] = config;
+      next[index] = config;
     } else {
-      _configs.add(config);
+      next.add(config);
     }
-    _syncConfigured();
-    await _saveToPrefs();
+    await _replaceConfigs(next);
 
     if (_configs.length == 1) {
       await setCurrentConfig(config.id);
     }
   }
 
+  /// Throws [SecretStorageException] when nothing could be stored.
   Future<void> deleteConfig(String id) async {
-    _configs.removeWhere((LlmConfig c) => c.id == id);
-    _syncConfigured();
+    await _requireLoaded();
+    await _replaceConfigs(_configs.where((LlmConfig c) => c.id != id).toList());
     if (_currentConfigId == id) {
       _currentConfigId = _configs.isNotEmpty ? _configs.first.id : null;
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -115,7 +155,6 @@ class LlmConfigManager {
         await prefs.remove(_currentConfigIdKey);
       }
     }
-    await _saveToPrefs();
   }
 
   Future<void> setCurrentConfig(String id) async {
@@ -126,13 +165,26 @@ class LlmConfigManager {
     }
   }
 
-  Future<void> _saveToPrefs() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String jsonString = json.encode(<Object?>[
-      ..._configs.map((LlmConfig c) => c.toJson()),
-      ..._unreadable,
-    ]);
-    await prefs.setString(_configsKey, jsonString);
+  /// Shows [next] at once, and takes it back when it cannot be stored.
+  Future<void> _replaceConfigs(List<LlmConfig> next) async {
+    final List<LlmConfig> previous = _configs;
+    _configs = next;
+    _syncConfigured();
+    try {
+      await _secrets.write(
+        _configsKey,
+        json.encode(<Object?>[
+          ...next.map((LlmConfig c) => c.toJson()),
+          ..._unreadable,
+        ]),
+      );
+    } catch (_) {
+      if (identical(_configs, next)) {
+        _configs = previous;
+        _syncConfigured();
+      }
+      rethrow;
+    }
   }
 
   Future<TaskLlmConfig> _getTaskConfigFromSettings() async {

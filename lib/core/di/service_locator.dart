@@ -84,6 +84,7 @@ import '../services/presence/composer_activity_service.dart';
 import '../services/quality/frame_timing_source.dart';
 import '../services/quality/quality_tier_service.dart';
 import '../services/quality/thermal_source.dart';
+import '../services/secrets/secret_store.dart';
 import '../services/settings_local_datasource.dart';
 import '../services/speech/speech_input_service.dart';
 import '../services/speech/speech_to_text_input_service.dart';
@@ -113,8 +114,10 @@ Future<void> setupServiceLocator({
   HapticsSink? haptics,
 }) async {
   // ── Data sources (register early — no dependencies) ──
+  // API keys: encrypted by the platform, moved out of the plain preferences.
+  getIt.registerLazySingleton<SecretStore>(() => SecretStore());
   getIt.registerLazySingleton<SettingsLocalDatasource>(
-    () => SettingsLocalDatasource(),
+    () => SettingsLocalDatasource(secrets: getIt<SecretStore>()),
   );
   getIt.registerLazySingleton<AvatarLocalDatasource>(
     () => AvatarLocalDatasource(),
@@ -150,8 +153,10 @@ Future<void> setupServiceLocator({
 
   // ── Core services (depend on datasources) ──
   getIt.registerLazySingleton<LlmConfigManager>(
-    () =>
-        LlmConfigManager(settingsDatasource: getIt<SettingsLocalDatasource>()),
+    () => LlmConfigManager(
+      settingsDatasource: getIt<SettingsLocalDatasource>(),
+      secrets: getIt<SecretStore>(),
+    ),
   );
   getIt.registerLazySingleton<PromptDatasource>(
     () =>

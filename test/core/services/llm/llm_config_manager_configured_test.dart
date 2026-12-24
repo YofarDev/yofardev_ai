@@ -4,13 +4,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
 import 'package:yofardev_ai/core/services/llm/llm_config_manager.dart';
+import 'package:yofardev_ai/core/services/secrets/secret_store.dart';
 import 'package:yofardev_ai/core/services/settings_local_datasource.dart';
 
-void main() {
-  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+import '../../../helpers/fake_secret_vault.dart';
 
-  LlmConfigManager manager() =>
-      LlmConfigManager(settingsDatasource: SettingsLocalDatasource());
+void main() {
+  late FakeSecretVault vault;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    vault = FakeSecretVault();
+  });
+
+  LlmConfigManager manager() => LlmConfigManager(
+    settingsDatasource: SettingsLocalDatasource(),
+    secrets: SecretStore(vault: vault),
+  );
 
   test(
     'configured: unknown until init, then follows save and delete',
@@ -71,9 +81,8 @@ void main() {
     ]);
 
     await configs.saveConfig(good.copyWith(label: 'Renamed'));
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
     final List<dynamic> stored =
-        jsonDecode(prefs.getString('llm_configs')!) as List<dynamic>;
+        jsonDecode(vault.values['llm_configs']!) as List<dynamic>;
     expect(stored, hasLength(2));
     expect(stored, contains(equals(foreign)));
   });

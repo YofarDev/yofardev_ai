@@ -8,8 +8,15 @@ import '../models/chat.dart';
 import '../models/result.dart';
 import '../models/task_llm_config.dart';
 import '../utils/app_utils.dart';
+import 'secrets/secret_store.dart';
 
 class SettingsLocalDatasource {
+  SettingsLocalDatasource({SecretStore? secrets})
+    : _secrets = secrets ?? SecretStore();
+
+  /// The API keys; everything else is in the plain preferences.
+  final SecretStore _secrets;
+
   static const String _customSystemPromptKey = 'customSystemPrompt';
   static const String _keyTaskLlmConfig = 'task_llm_config';
 
@@ -56,6 +63,35 @@ class SettingsLocalDatasource {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.setString(keyName, value);
+      return Result<void>.ok(null);
+    } catch (e, st) {
+      return Result<void>.err(
+        mapExceptionToFailure(
+          e,
+          stackTrace: st,
+          tag: 'SettingsLocalDatasource',
+        ),
+      );
+    }
+  }
+
+  Future<Result<String>> _getSecret(String keyName) async {
+    try {
+      return Result<String>.ok(await _secrets.read(keyName) ?? '');
+    } catch (e, st) {
+      return Result<String>.err(
+        mapExceptionToFailure(
+          e,
+          stackTrace: st,
+          tag: 'SettingsLocalDatasource',
+        ),
+      );
+    }
+  }
+
+  Future<Result<void>> _setSecret(String keyName, String value) async {
+    try {
+      await _secrets.write(keyName, value);
       return Result<void>.ok(null);
     } catch (e, st) {
       return Result<void>.err(
@@ -211,10 +247,10 @@ class SettingsLocalDatasource {
 
   // Function Calling Configuration - Google Search
   Future<Result<String>> getGoogleSearchKey() =>
-      _getStringKey(_googleSearchKeyKey);
+      _getSecret(_googleSearchKeyKey);
 
   Future<Result<void>> setGoogleSearchKey(String key) =>
-      _setStringKey(_googleSearchKeyKey, key);
+      _setSecret(_googleSearchKeyKey, key);
 
   Future<Result<String>> getGoogleSearchEngineId() =>
       _getStringKey(_googleSearchEngineIdKey);
@@ -229,11 +265,10 @@ class SettingsLocalDatasource {
       _setBoolKey(_googleSearchEnabledKey, enabled);
 
   // Function Calling Configuration - OpenWeather
-  Future<Result<String>> getOpenWeatherKey() =>
-      _getStringKey(_openWeatherKeyKey);
+  Future<Result<String>> getOpenWeatherKey() => _getSecret(_openWeatherKeyKey);
 
   Future<Result<void>> setOpenWeatherKey(String key) =>
-      _setStringKey(_openWeatherKeyKey, key);
+      _setSecret(_openWeatherKeyKey, key);
 
   Future<Result<bool>> getOpenWeatherEnabled() =>
       _getBoolKey(_openWeatherEnabledKey, true);
@@ -243,10 +278,10 @@ class SettingsLocalDatasource {
 
   // Function Calling Configuration - New York Times
   Future<Result<String>> getNewYorkTimesKey() =>
-      _getStringKey(_newYorkTimesKeyKey);
+      _getSecret(_newYorkTimesKeyKey);
 
   Future<Result<void>> setNewYorkTimesKey(String key) =>
-      _setStringKey(_newYorkTimesKeyKey, key);
+      _setSecret(_newYorkTimesKeyKey, key);
 
   Future<Result<bool>> getNewYorkTimesEnabled() =>
       _getBoolKey(_newYorkTimesEnabledKey, true);

@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../core/models/llm_config.dart';
 import '../../../../../core/design/design.dart';
+import '../../../../../core/design/components/components.dart';
+import '../../../../../core/l10n/failure_localization.dart';
 import '../../../../../core/l10n/generated/app_localizations.dart';
+import '../../../../../core/models/failure.dart';
 import '../../bloc/settings_cubit.dart';
 import '../../bloc/settings_state.dart';
 
@@ -52,7 +55,15 @@ class _LlmSelectionPageState extends State<LlmSelectionPage> {
     );
 
     if (confirm == true) {
-      await context.read<SettingsCubit>().deleteLlmConfig(config.id);
+      final Failure? failure = await context
+          .read<SettingsCubit>()
+          .deleteLlmConfig(config.id);
+      if (failure == null || !mounted) return;
+      showAppToast(
+        context,
+        localizeFailure(AppLocalizations.of(context), failure),
+        error: true,
+      );
     }
   }
 

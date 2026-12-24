@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/design/components/components.dart';
+import '../../../../core/l10n/failure_localization.dart';
 import '../../../../core/l10n/generated/app_localizations.dart';
+import '../../../../core/models/failure.dart';
 import '../../../../core/design/design.dart';
 import '../bloc/settings_cubit.dart';
 import '../bloc/settings_state.dart';
@@ -33,6 +36,11 @@ class _FunctionCallingConfigScreenState
   final TextEditingController _newYorkTimesKeyController =
       TextEditingController();
 
+  /// What each field held when it was last loaded or saved. A field left alone
+  /// is never written, even when the page opened before the keys were read.
+  final Map<TextEditingController, String> _saved =
+      <TextEditingController, String>{};
+
   @override
   void initState() {
     super.initState();
@@ -44,37 +52,54 @@ class _FunctionCallingConfigScreenState
     final SettingsState state = settingsCubit.state;
 
     // Load existing values into controllers
-    _googleSearchKeyController.text = state.googleSearchKey ?? '';
-    _googleSearchEngineIdController.text = state.googleSearchEngineId ?? '';
-    _openWeatherKeyController.text = state.openWeatherKey ?? '';
-    _newYorkTimesKeyController.text = state.newYorkTimesKey ?? '';
+    void load(TextEditingController controller, String? value) {
+      controller.text = value ?? '';
+      _saved[controller] = controller.text;
+    }
+
+    load(_googleSearchKeyController, state.googleSearchKey);
+    load(_googleSearchEngineIdController, state.googleSearchEngineId);
+    load(_openWeatherKeyController, state.openWeatherKey);
+    load(_newYorkTimesKeyController, state.newYorkTimesKey);
   }
 
   Future<void> _onSave() async {
     final SettingsCubit settingsCubit = context.read<SettingsCubit>();
 
-    // Save Google Search
-    if (_googleSearchKeyController.text.isNotEmpty) {
-      await settingsCubit.updateGoogleSearchKey(
-        _googleSearchKeyController.text,
-      );
-    }
-    if (_googleSearchEngineIdController.text.isNotEmpty) {
-      await settingsCubit.updateGoogleSearchEngineId(
-        _googleSearchEngineIdController.text,
-      );
+    // Only what changed: an emptied field removes its key.
+    Failure? failure;
+    Future<void> save(
+      TextEditingController controller,
+      Future<Failure?> Function(String) update,
+    ) async {
+      final String text = controller.text.trim();
+      if (text == _saved[controller]) return;
+      final Failure? error = await update(text);
+      if (error == null) {
+        _saved[controller] = text;
+      } else {
+        failure = error;
+      }
     }
 
-    // Save Weather
-    if (_openWeatherKeyController.text.isNotEmpty) {
-      await settingsCubit.updateOpenWeatherKey(_openWeatherKeyController.text);
-    }
+    await save(_googleSearchKeyController, settingsCubit.updateGoogleSearchKey);
+    await save(
+      _googleSearchEngineIdController,
+      settingsCubit.updateGoogleSearchEngineId,
+    );
+    await save(_openWeatherKeyController, settingsCubit.updateOpenWeatherKey);
+    await save(_newYorkTimesKeyController, settingsCubit.updateNewYorkTimesKey);
 
-    // Save News
-    if (_newYorkTimesKeyController.text.isNotEmpty) {
-      await settingsCubit.updateNewYorkTimesKey(
-        _newYorkTimesKeyController.text,
+    final Failure? failed = failure;
+    if (failed != null) {
+      if (!mounted) return;
+      // Stay on the page: what was typed is not stored.
+      showAppToast(
+        context,
+        localizeFailure(AppLocalizations.of(context), failed),
+        error: true,
       );
+      return;
     }
 
     // Show success message

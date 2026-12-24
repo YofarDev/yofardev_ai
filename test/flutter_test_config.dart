@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/utils/logger.dart';
 
@@ -29,6 +30,9 @@ import 'package:yofardev_ai/core/utils/logger.dart';
 /// test needs live system-font updates.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   AppLogger.enabled = false;
+  // The API keys' secure storage, in memory: an unanswered plugin call hangs a
+  // widget test.
+  FlutterSecureStorage.setMockInitialValues(<String, String>{});
   TestWidgetsFlutterBinding.ensureInitialized();
   final PlatformDispatcher dispatcher = PlatformDispatcher.instance;
   // The deprecated hook is the only seam that sees the engine's post-font-load
