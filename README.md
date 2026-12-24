@@ -1,5 +1,7 @@
 # Yofardev AI
 
+[![CI](https://github.com/YofarDev/yofardev_ai/actions/workflows/ci.yml/badge.svg)](https://github.com/YofarDev/yofardev_ai/actions/workflows/ci.yml)
+
 An open-source Flutter app that gives an AI assistant a voice, an expressive Rive avatar, and a world to inhabit. Type a message or use speech input on supported platforms; the assistant streams its reply, speaks it aloud, and acts along with the conversation.
 
 [Android releases](https://github.com/YofarDev/yofardev_ai/releases) · [Web demo](https://yofardev-ai.web.app) (limited features) · [Buy me some tokens on Ko-fi](https://ko-fi.com/yofardev)
@@ -70,12 +72,17 @@ Chat history, memory, and settings are saved locally. Prompts and attached image
 You need Flutter **3.41+** with Dart **3.11+** and the toolchain for your target platform (Android SDK for Android, Xcode for macOS/iOS; iOS 18+, macOS 15+, Android API 24+).
 
 ```bash
-git clone https://github.com/YofarDev/yofardev_ai.git
+git clone --depth 1 https://github.com/YofarDev/yofardev_ai.git
 cd yofardev_ai
-./scripts/fphonon.sh   # install the bundled Phonon voice weights (not in git)
 flutter pub get
 flutter run
 ```
+
+That gives you the whole app, answering in text. To let it speak, install the voice before building:
+
+1. Accept the terms of [Phonon 40M multilingual](https://huggingface.co/gradium/phonon-40m-multilingual) (CC BY-NC 4.0, free account) and create a read token.
+2. Run `HF_TOKEN=<your token> ./scripts/fphonon.sh`. It downloads about 75 MB for Android and Linux, and checks every file.
+3. For iOS and macOS, also export the Core ML bundle on a Mac: see [docs/voice.md](docs/voice.md).
 
 To build an Android release APK:
 
@@ -114,7 +121,7 @@ Before finishing a change:
 ./scripts/fverify.sh --fix
 ```
 
-The local quality gate checks formatting, analyzes the app, and runs tests, including the architecture rules. There are no CI workflows. See [AGENTS.md](AGENTS.md) for project conventions and [scripts/README.md](scripts/README.md) for scaffolding, localization, and asset tools.
+The local quality gate checks formatting, analyzes the app, and runs tests, including the architecture rules. [CI](.github/workflows/ci.yml) runs the same gate on every push and pull request. See [docs/](docs/README.md) for how the avatar, the voice and the Rive pipeline work, [AGENTS.md](AGENTS.md) for project conventions, and [scripts/README.md](scripts/README.md) for scaffolding, localization, and asset tools.
 
 ## Earlier demo
 
