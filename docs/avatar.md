@@ -145,6 +145,7 @@ Contract v13.
 
 - The avatar file has a `MouthAnchor` node on the upper-lip bone. `MouthAnchorReader` reads it after each advance into `MouthAnchorSource`. `StageFraming.artboardToStage` maps it through the avatar fit and `StageCameraView`.
 - `StageCaptionBubble` sits beside the face or over the head, keeps clear from brows to chin, and follows at 8 Hz.
+- It keeps its side and its line breaks for a whole sentence: it is laid out for the framing the camera glides to (`StageCameraView.arrival`), and a sentence that has no room at one end of the glide shows in the classic caption from its start.
 - It hands over to the classic `StageCaption` for screen readers, text scale ≥ 1.5, journeys, prop inserts, no anchor, or no fit.
 - Reduce motion places the bubble once per sentence.
 
@@ -158,15 +159,18 @@ Contract v10.
 | --- | --- |
 | reduce motion | medium, locked |
 | journey or scene event | wide |
-| prop | `propInsert` |
-| speaking | cuts only at sentence starts (`CaptionEvent`), plus a slow push-in |
+| prop | `propInsert` (not fed: the Ghibli stage draws no prop) |
+| speaking | medium; a sentence start (`CaptionEvent`) may reframe to `closeUp` or back, and adds a slow push-in |
 | composing or thinking | medium |
 | idle | wide |
 
+- The camera never cuts (reduce motion's lock aside): the shots are framings of one drawing, 1.2 to 1.5x apart, and a cut between them reads as a jump. Every move is a `Glide` (minimum jerk) that leaves at the camera's current speed, so a command may interrupt a move at any time.
+- A reply glides to medium. A later question, an emotion of 0.6 or more, or the fifth sentence on the same medium earns the close-up; the next plain sentence goes back. A framing holds at least 6 s (`minHold`); zoom and push-in together stay under 1.5x, where the drawings start to look soft.
+- After a change here, run `./scripts/ftest.sh tool/camera_trace_test.dart`: it plays whole replies at 60 fps and prints the largest one-frame step (under 1 % today).
 - Inputs come from `CameraFeed` (playback with a 1.5 s reply gap, intents, scene events) and from Home's stage widget (talking phase, reduce motion, journey).
 - `StageCamera` (no Rive types) frames the shot as one `ClipRect` + `Transform` over the composited stage only: scene, avatar, journey, front. Never the chrome.
 - `StageFraming` holds the shot rectangles in the bust-framed `Avatar` artboard and the pan clamp.
-- The Rive views read `StageRenderScale.of` into `RenderResolution.layout`: one texture size per shot, never per frame.
+- The Rive views read `StageRenderScale.of` into `RenderResolution.layout`: one texture size per shot, never per frame. It grows as a push-in starts and shrinks once a pull-back is over.
 
 ## Journeys and thresholds
 

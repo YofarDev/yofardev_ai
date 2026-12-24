@@ -22,7 +22,7 @@ typedef BubblePlan = ({BubbleSide side, double maxWidth});
 
 /// The bubble on the stage: its box (tail included) and where its tail sits
 /// along its bottom edge (0..1, `SpeechBubbleBorder.tailAt`).
-typedef BubblePlacement = ({Rect rect, double tailAt});
+typedef BubblePlacement = ({Rect rect, double tailAt, bool leanLeft});
 
 /// The speech bubble's geometry, pure, in
 /// stage-local px.
@@ -81,18 +81,26 @@ abstract final class StageBubbleLayout {
       bubble.overlaps(keepOut.deflate(gap));
 
   /// The side and the widest bubble for a sentence spoken with the mouth at
-  /// [anchor] on a [stage] whose chrome leaves [safe].
+  /// [anchor] on a [stage] whose chrome leaves [safe]. While the camera
+  /// glides, [arrival] is where it takes the mouth: the room is what both ends
+  /// leave (the face moves and grows evenly between them), so the bubble keeps
+  /// its side and shape on the way.
   static BubblePlan plan({
     required Size stage,
     required Rect safe,
     required Offset anchor,
     required double scale,
     double margin = 0,
+    ({Offset anchor, double scale})? arrival,
   }) {
     final Rect face = keepOut(anchor, scale, margin: margin);
+    final Rect last = arrival == null
+        ? face
+        : keepOut(arrival.anchor, arrival.scale, margin: margin);
     final double widest = stage.width * maxWidthFactor;
-    final double roomLeft = face.left - gap - safe.left;
-    final double roomRight = safe.right - face.right - gap;
+    final double roomLeft = math.min(face.left, last.left) - gap - safe.left;
+    final double roomRight =
+        safe.right - math.max(face.right, last.right) - gap;
     final double room = math.max(roomLeft, roomRight);
     if (room >= minSideWidth) {
       return (
@@ -106,8 +114,10 @@ abstract final class StageBubbleLayout {
   /// A bubble of [size] on [side] of the mouth [anchor], clear of the face
   /// [keepOut] and inside [safe]; null when it does not fit.
   ///
-  /// [tailAt] is kept for an `above` bubble (the shape stays the sentence's
-  /// while the bubble follows); null computes it.
+  /// [tailAt] and [leanLeft] (which half of the face it leans over) are kept
+  /// for an `above` bubble (the shape stays the sentence's while the bubble
+  /// follows, and a face near the middle must not swing it from one side to
+  /// the other); null computes them.
   static BubblePlacement? place({
     required BubbleSide side,
     required Size size,
@@ -115,6 +125,7 @@ abstract final class StageBubbleLayout {
     required Rect keepOut,
     required Rect safe,
     double? tailAt,
+    bool? leanLeft,
   }) {
     if (size.width > safe.width || size.height > safe.height) {
       return null;
@@ -137,6 +148,7 @@ abstract final class StageBubbleLayout {
         return (
           rect: Rect.fromLTWH(left, top, size.width, size.height),
           tailAt: side == BubbleSide.left ? sideTailAt : 1 - sideTailAt,
+          leanLeft: side == BubbleSide.left,
         );
       case BubbleSide.above:
         final double bottom = keepOut.top - gap;
@@ -146,12 +158,12 @@ abstract final class StageBubbleLayout {
         }
         // The tail comes down halfway between the face's edge and the
         // mouth, on the side with more room; the body leans that way.
-        final bool leanLeft =
-            keepOut.left - safe.left >= safe.right - keepOut.right;
-        final double tailX = leanLeft
+        final bool lean =
+            leanLeft ?? keepOut.left - safe.left >= safe.right - keepOut.right;
+        final double tailX = lean
             ? (keepOut.left + anchor.dx) / 2
             : (keepOut.right + anchor.dx) / 2;
-        final double at = tailAt ?? (leanLeft ? sideTailAt : 1 - sideTailAt);
+        final double at = tailAt ?? (lean ? sideTailAt : 1 - sideTailAt);
         final double left = (tailX - size.width * at).clamp(
           safe.left,
           safe.right - size.width,
@@ -159,6 +171,7 @@ abstract final class StageBubbleLayout {
         return (
           rect: Rect.fromLTWH(left, top, size.width, size.height),
           tailAt: tailAt ?? ((tailX - left) / size.width).clamp(0.1, 0.9),
+          leanLeft: lean,
         );
     }
   }

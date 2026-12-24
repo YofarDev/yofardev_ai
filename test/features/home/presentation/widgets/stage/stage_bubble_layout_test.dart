@@ -75,6 +75,44 @@ void main() {
     });
   });
 
+  group('while the camera glides', () {
+    test('plan: the room both ends leave', () {
+      BubblePlan plan(Offset anchor, double scale, {Offset? to, double? at}) =>
+          StageBubbleLayout.plan(
+            stage: _wide,
+            safe: _wideSafe,
+            anchor: anchor,
+            scale: scale,
+            arrival: to == null ? null : (anchor: to, scale: at!),
+          );
+      const Offset near = Offset(800, 384);
+      const Offset far = Offset(700, 420);
+      final double tight = plan(far, 1.1).maxWidth;
+      expect(tight, lessThan(plan(near, 0.8).maxWidth));
+      expect(plan(near, 0.8, to: far, at: 1.1).maxWidth, tight);
+      expect(plan(far, 1.1, to: near, at: 0.8).maxWidth, tight);
+    });
+
+    test('over the head: a face crossing the middle keeps its lean', () {
+      const Size size = Size(80, 60);
+      BubblePlacement at(double x, {BubblePlacement? kept}) =>
+          StageBubbleLayout.place(
+            side: BubbleSide.above,
+            size: size,
+            anchor: Offset(x, 450),
+            keepOut: StageBubbleLayout.keepOut(Offset(x, 450), 0.7),
+            safe: _phoneSafe,
+            tailAt: kept?.tailAt,
+            leanLeft: kept?.leanLeft,
+          )!;
+      final BubblePlacement first = at(190);
+      expect(at(200).leanLeft, isNot(first.leanLeft));
+      final BubblePlacement next = at(200, kept: first);
+      expect(next.leanLeft, first.leanLeft);
+      expect(next.rect.left - first.rect.left, closeTo(10, 1e-9));
+    });
+  });
+
   group('plan', () {
     test('landscape, mouth centred: beside the face', () {
       final BubblePlan plan = StageBubbleLayout.plan(

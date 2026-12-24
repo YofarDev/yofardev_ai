@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,7 +120,7 @@ void main() {
 
     final double target = StageFraming.of(Shot.closeUp, _stage).zoom;
     await tester.pump(const Duration(milliseconds: 500));
-    // cubic in-out is half way at half time (a frame's slack either way)
+    // from rest, half way at half time (a frame's slack either way)
     expect(framing(tester).zoom, closeTo((1 + target) / 2, 0.05));
 
     await tester.pump(const Duration(milliseconds: 250));
@@ -149,7 +151,7 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
-  testWidgets('creep adds zoom linearly over its duration', (
+  testWidgets('creep adds zoom over its duration, from rest to rest', (
     WidgetTester tester,
   ) async {
     await mount(tester);
@@ -223,6 +225,75 @@ void main() {
     expect(framing(tester).zoom, closeTo(1, 1e-9));
   });
 
+  /// The zoom of each of the next [count] 60 fps frames.
+  Future<List<double>> film(WidgetTester tester, int count) async {
+    final List<double> zooms = <double>[];
+    for (int i = 0; i < count; i++) {
+      await tester.pump(const Duration(microseconds: 16667));
+      zooms.add(framing(tester).zoom);
+    }
+    return zooms;
+  }
+
+  testWidgets('a command taking over from a running ease keeps its speed', (
+    WidgetTester tester,
+  ) async {
+    await mount(tester);
+    shot.value = const CameraShot(
+      shot: Shot.closeUp,
+      move: CameraMove.ease,
+      duration: Duration(seconds: 1),
+      serial: 1,
+    );
+    final List<double> zooms = await film(tester, 30);
+    shot.value = const CameraShot(
+      shot: Shot.wide,
+      move: CameraMove.ease,
+      duration: Duration(seconds: 1),
+      serial: 2,
+    );
+    zooms.addAll(await film(tester, 65));
+    double worst = 0;
+    for (int i = 2; i < zooms.length; i++) {
+      final double before = zooms[i - 1] - zooms[i - 2];
+      worst = math.max(worst, (zooms[i] - zooms[i - 1] - before).abs());
+    }
+    // the fastest frame moves by 0.012: no frame may stop or turn abruptly
+    expect(worst, lessThan(0.002));
+    expect(zooms.last, closeTo(1, 1e-9));
+    expect(zooms.reduce(math.min), greaterThanOrEqualTo(1));
+  });
+
+  testWidgets('a sentence during an ease to its shot lets the ease finish', (
+    WidgetTester tester,
+  ) async {
+    await mount(tester);
+    shot.value = const CameraShot(
+      shot: Shot.medium,
+      move: CameraMove.ease,
+      duration: Duration(seconds: 1),
+      serial: 1,
+    );
+    final List<double> zooms = await film(tester, 20);
+    shot.value = const CameraShot(
+      shot: Shot.medium,
+      move: CameraMove.ease,
+      creep: 0.035,
+      creepDuration: Duration(seconds: 5),
+      serial: 2,
+    );
+    zooms.addAll(await film(tester, 300));
+    double worst = 0;
+    for (int i = 1; i < zooms.length; i++) {
+      worst = math.max(worst, (zooms[i] - zooms[i - 1]).abs());
+    }
+    expect(worst, lessThan(0.01));
+    expect(
+      zooms.last,
+      closeTo(StageFraming.of(Shot.medium, _stage, creep: 0.035).zoom, 1e-3),
+    );
+  });
+
   testWidgets('a size change reframes at once', (WidgetTester tester) async {
     await mount(tester);
     shot.value = const CameraShot(
@@ -284,7 +355,9 @@ void main() {
       expect(scales.last, 1);
     });
 
-    testWidgets('returns to 1 on wide', (WidgetTester tester) async {
+    testWidgets('returns to 1 once the pull-back is over', (
+      WidgetTester tester,
+    ) async {
       await mount(tester, dpr: 1);
       shot.value = const CameraShot(
         shot: Shot.closeUp,
@@ -292,13 +365,18 @@ void main() {
         serial: 1,
       );
       await tester.pump();
-      expect(scales.last, closeTo(1.5, 1e-9));
+      expect(scales.last, closeTo(1.4, 1e-9));
       shot.value = const CameraShot(
         shot: Shot.wide,
         move: CameraMove.ease,
         duration: Duration(milliseconds: 500),
         serial: 2,
       );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      // still closer than wide: a smaller texture would show
+      expect(scales.last, closeTo(1.4, 1e-9));
+      await tester.pump(const Duration(milliseconds: 150));
       await tester.pump();
       expect(scales.last, 1);
     });

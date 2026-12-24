@@ -51,14 +51,15 @@ void main() {
     });
   }
 
-  test('a sentence frames medium with a cut', () {
+  test('a sentence glides to medium, and pushes in', () {
     run((FakeAsync async, CameraDirector camera, List<CameraShot> shots) {
       playback.add(const SpeakingStartedEvent());
       playback.add(const CaptionEvent('Hello there.'));
       async.flushMicrotasks();
-      expect(shots, hasLength(1));
-      expect(shots.single.shot, Shot.medium);
-      expect(shots.single.move, CameraMove.cut);
+      expect(shots.map((CameraShot s) => s.shot).toSet(), <Shot>{Shot.medium});
+      expect(shots.first.move, CameraMove.ease);
+      expect(shots.first.duration, CameraDirector.mediumPush);
+      expect(shots.last.creep, CameraDirector.creepPerSentence);
     });
   });
 
@@ -66,7 +67,7 @@ void main() {
     run((FakeAsync async, CameraDirector camera, List<CameraShot> shots) {
       playback.add(const SpeakingStartedEvent());
       playback.add(const CaptionEvent('One.'));
-      async.flushMicrotasks();
+      async.elapse(CameraDirector.minHold);
       emotion = const EmotionVector(valence: -0.8, arousal: 0.2);
       playback.add(const CaptionEvent('Two.'));
       async.flushMicrotasks();
@@ -78,7 +79,7 @@ void main() {
     run((FakeAsync async, CameraDirector camera, List<CameraShot> shots) {
       playback.add(const SpeakingStartedEvent());
       playback.add(const CaptionEvent('One.'));
-      async.flushMicrotasks();
+      async.elapse(CameraDirector.minHold);
       // 0.9 x 0.5 = 0.45 < 0.6: no close-up
       emotion = const EmotionVector(arousal: 0.9, intensity: 0.5);
       playback.add(const CaptionEvent('Two.'));
@@ -91,7 +92,7 @@ void main() {
     run((FakeAsync async, CameraDirector camera, List<CameraShot> shots) {
       playback.add(const SpeakingStartedEvent());
       playback.add(const CaptionEvent('One.'));
-      async.flushMicrotasks();
+      async.elapse(CameraDirector.minHold);
       emotion = const EmotionVector(arousal: -0.9);
       playback.add(const CaptionEvent('Two.'));
       async.flushMicrotasks();
@@ -103,6 +104,7 @@ void main() {
     run((FakeAsync async, CameraDirector camera, List<CameraShot> shots) {
       playback.add(const SpeakingStartedEvent());
       playback.add(const CaptionEvent('One.'));
+      async.elapse(CameraDirector.minHold);
       playback.add(const AnimationCompletedEvent());
       async.elapse(const Duration(milliseconds: 800));
       playback.add(const SpeakingStartedEvent());
@@ -117,6 +119,7 @@ void main() {
     run((FakeAsync async, CameraDirector camera, List<CameraShot> shots) {
       playback.add(const SpeakingStartedEvent());
       playback.add(const CaptionEvent('One.'));
+      async.elapse(CameraDirector.minHold);
       playback.add(const AnimationCompletedEvent());
       async.elapse(CameraFeed.replyGap + const Duration(milliseconds: 1));
       playback.add(const SpeakingStartedEvent());
@@ -131,6 +134,7 @@ void main() {
     run((FakeAsync async, CameraDirector camera, List<CameraShot> shots) {
       playback.add(const SpeakingStartedEvent());
       playback.add(const CaptionEvent('One.'));
+      async.elapse(CameraDirector.minHold);
       playback.add(const SpeakingStoppedEvent(interrupted: true));
       playback.add(const SpeakingStartedEvent());
       playback.add(const CaptionEvent('Is it two?'));
@@ -139,16 +143,11 @@ void main() {
     });
   });
 
-  test('a prop out pushes to the insert, and back', () {
+  test('a prop out leaves the framing alone: the stage draws none', () {
     run((FakeAsync async, CameraDirector camera, List<CameraShot> shots) {
       intents.add(const PerformanceIntent(prop: AvatarProp.tablet));
-      async.flushMicrotasks();
-      expect(shots.last.shot, Shot.propInsert);
-      expect(shots.last.move, CameraMove.ease);
-      intents.add(const PerformanceIntent());
-      async.flushMicrotasks();
-      async.elapse(CameraDirector.idleDelay);
-      expect(shots.last.shot, Shot.wide);
+      async.elapse(const Duration(seconds: 10));
+      expect(shots, isEmpty);
     });
   });
 
@@ -157,7 +156,7 @@ void main() {
       intents.add(const PerformanceIntent(lean: 0.6));
       async.flushMicrotasks();
       expect(shots.last.shot, Shot.medium);
-      expect(shots.last.duration, CameraDirector.thinkPush);
+      expect(shots.last.duration, CameraDirector.mediumPush);
     });
   });
 

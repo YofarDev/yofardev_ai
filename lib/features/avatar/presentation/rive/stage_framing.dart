@@ -46,7 +46,8 @@ abstract final class StageFraming {
     }
   }
 
-  /// The most [shot] may zoom (1 for `wide`): past 1.5 the drawings go soft.
+  /// The most [shot] may zoom before its creep (1 for `wide`): past 1.5 in
+  /// all the drawings go soft.
   static double capOf(Shot shot) {
     switch (shot) {
       case Shot.wide:
@@ -54,7 +55,7 @@ abstract final class StageFraming {
       case Shot.medium:
         return 1.25;
       case Shot.closeUp:
-        return 1.5;
+        return 1.4;
       case Shot.propInsert:
         return 1.4;
     }
@@ -96,6 +97,18 @@ abstract final class StageFraming {
     return (zoom: zoom, translate: Offset(x, y));
   }
 
+  /// [frame] kept on the stage: no zoom below 1, no edge in the viewport.
+  static StageFrame covering(StageFrame frame, Size stage) {
+    final double zoom = math.max(1, frame.zoom);
+    return (
+      zoom: zoom,
+      translate: Offset(
+        frame.translate.dx.clamp(stage.width * (1 - zoom), 0.0),
+        frame.translate.dy.clamp(stage.height * (1 - zoom), 0.0),
+      ),
+    );
+  }
+
   /// How many stage px one artboard px covers under [frame]: the cover scale
   /// times the camera's zoom (0 on an empty stage).
   static double stageScale(Size stage, [StageFrame frame = identity]) {
@@ -134,10 +147,15 @@ abstract final class StageFraming {
 /// The scale of the Rive textures while the camera frames a shot of [zoom]:
 /// the texture grows with the zoom up to 3 physical pixels per layout pixel
 /// (`max(1, 3 / devicePixelRatio)`), never below 1. At a device pixel ratio
-/// of 3 or more the texture stays at screen size.
+/// of 3 or more the texture stays at screen size, and so it does just below:
+/// a gain under [minRenderGain] is not worth making new textures as a glide
+/// starts.
 double cameraRenderScale(double zoom, double devicePixelRatio) {
   final double cap = devicePixelRatio > 0
       ? math.max(1, 3 / devicePixelRatio)
       : 1;
-  return math.max(1, math.min(zoom, cap));
+  return cap < minRenderGain ? 1 : math.max(1, math.min(zoom, cap));
 }
+
+/// The least a bigger texture must be able to gain ([cameraRenderScale]).
+const double minRenderGain = 1.15;

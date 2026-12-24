@@ -1,19 +1,18 @@
-import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
-
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../../core/models/performance/shot.dart';
+import '../../domain/services/glide.dart';
 import '../rive/stage_framing.dart';
 
 /// The Rive textures' scale while the camera frames its current shot, published
 /// by [StageCamera].
 ///
 /// The Rive views pass it to `RenderResolution.layout(scale:)`. It changes
-/// once per camera command, never per frame of a move, so reading it does not
-/// rebuild them while the camera glides.
+/// at most twice per camera command (growing at its start, shrinking at its
+/// end), never per frame of a move, so reading it does not rebuild them while
+/// the camera glides.
 class StageRenderScale extends InheritedWidget {
   const StageRenderScale({
     super.key,
@@ -56,6 +55,21 @@ class StageCameraView extends ChangeNotifier {
       return StageFraming.identity;
     }
     return camera._framingAt(size);
+  }
+
+  /// The framing the camera comes to rest on once its running moves end
+  /// ([frame] when it is still).
+  StageFrame get arrival {
+    final _StageCameraState? camera = _camera;
+    final Size? size = camera?._size;
+    if (camera == null || size == null) {
+      return StageFraming.identity;
+    }
+    return StageFraming.of(
+      camera._command.shot,
+      size,
+      creep: camera._command.creep,
+    );
   }
 
   /// The shot the camera was last told to frame.
@@ -107,12 +121,13 @@ class StageCameraView extends ChangeNotifier {
 /// and their layers, all locked together) to frame the director's
 /// [CameraShot]s. Rive-free; the geometry is [StageFraming].
 ///
-/// A command is applied when [shot] changes: a cut jumps, an ease glides from
-/// where the camera is to the shot's framing with an ease-in-out cubic over
-/// [CameraShot.duration]. The shot's creep is added on top, linearly, over
-/// [CameraShot.creepDuration], continuing from the creep on screen. A ticker
-/// runs only while something moves; at rest the camera costs nothing. A
-/// change of the stage's size reframes at once.
+/// A command is applied when [shot] changes: a cut jumps, an ease glides to
+/// the shot's framing over [CameraShot.duration], a [Glide]: it leaves at the
+/// speed the camera already has, so an ease that takes over from another one
+/// shows no jolt. The shot's creep is a second, slower glide on top; a
+/// command on the shot already framed only moves the creep and lets a running
+/// ease finish. A ticker runs only while something moves; at rest the camera
+/// costs nothing. A change of the stage's size reframes at once.
 class StageCamera extends StatefulWidget {
   const StageCamera({
     super.key,
@@ -143,20 +158,25 @@ class _StageCameraState extends State<StageCamera>
   late CameraShot _command;
   Size? _size;
 
-  /// The framing the camera left (null: no ease running).
-  _Framing? _from;
+  /// What is left of the way to the command's framing (null: no ease runs):
+  /// added to the framing, each part glides to 0.
+  ({Glide zoom, Glide x, Glide y})? _ease;
 
-  /// The creep on screen when the command arrived.
-  late double _creepFrom;
+  /// The creep's own glide (null: it rests on the command's creep).
+  Glide? _creep;
 
-  /// Time since the command (while the ticker runs).
-  Duration _elapsed = Duration.zero;
+  /// The ticker's time, and when [_ease] and [_creep] started on it.
+  Duration _now = Duration.zero;
+  Duration _easeStart = Duration.zero;
+  Duration _creepStart = Duration.zero;
+
+  /// The textures' scale on screen.
+  double _renderScale = 1;
 
   @override
   void initState() {
     super.initState();
     _command = widget.shot.value;
-    _creepFrom = _command.creep;
     widget.shot.addListener(_onShot);
     widget.view?._attach(this);
   }
@@ -184,48 +204,31 @@ class _StageCameraState extends State<StageCamera>
     super.dispose();
   }
 
-  bool get _easing =>
-      _from != null && _command.move == CameraMove.ease && _hasEase;
+  static double _seconds(Duration d) =>
+      d.inMicroseconds / Duration.microsecondsPerSecond;
 
-  bool get _hasEase => _command.duration > Duration.zero;
-
-  double _creepAt(Duration elapsed) {
-    final Duration length = _command.creepDuration;
-    if (length <= Duration.zero) {
-      return _command.creep;
-    }
-    final double t = math.min(
-      1,
-      elapsed.inMicroseconds / length.inMicroseconds,
-    );
-    return lerpDouble(_creepFrom, _command.creep, t)!;
-  }
-
-  _Framing _framingAt(Size size) {
-    final _Framing target = StageFraming.of(
-      _command.shot,
-      size,
-      creep: _creepAt(_elapsed),
-    );
-    final _Framing? from = _from;
-    if (from == null || !_easing) {
+  /// The framing [ahead] seconds after the frame on screen.
+  _Framing _framingAt(Size size, {double ahead = 0}) {
+    final double creep =
+        _creep?.at(_seconds(_now - _creepStart) + ahead) ?? _command.creep;
+    final _Framing target = StageFraming.of(_command.shot, size, creep: creep);
+    final ({Glide zoom, Glide x, Glide y})? ease = _ease;
+    if (ease == null) {
       return target;
     }
-    final double t = Curves.easeInOutCubic.transform(
-      math.min(1, _elapsed.inMicroseconds / _command.duration.inMicroseconds),
-    );
-    return (
-      zoom: lerpDouble(from.zoom, target.zoom, t)!,
-      translate: Offset.lerp(from.translate, target.translate, t)!,
-    );
+    final double t = _seconds(_now - _easeStart) + ahead;
+    return StageFraming.covering((
+      zoom: target.zoom + ease.zoom.at(t),
+      translate: target.translate + Offset(ease.x.at(t), ease.y.at(t)),
+    ), size);
   }
 
   /// Stops moving and rests on the command's final framing.
   void _settle() {
     _ticker.stop();
-    _from = null;
-    _creepFrom = _command.creep;
-    _elapsed = Duration.zero;
+    _ease = null;
+    _creep = null;
+    _now = Duration.zero;
   }
 
   void _onShot() {
@@ -234,22 +237,60 @@ class _StageCameraState extends State<StageCamera>
       return;
     }
     final Size? size = _size;
-    final _Framing? current = size == null ? null : _framingAt(size);
-    final double creepNow = _creepAt(_elapsed);
-    final bool cut = next.move == CameraMove.cut || current == null;
-    _ticker.stop();
-    _command = next;
-    _elapsed = Duration.zero;
-    // An ease with no length (a creep step) only moves the creep; a cut
-    // starts the creep over.
-    _from = cut || next.duration <= Duration.zero ? null : current;
-    _creepFrom = cut ? 0 : creepNow;
-    final bool creeping =
-        next.creepDuration > Duration.zero && _creepFrom != next.creep;
-    if (_from != null || creeping) {
-      _ticker.start();
+    final bool jump =
+        next.move == CameraMove.cut ||
+        size == null ||
+        (next.shot != _command.shot && next.duration <= Duration.zero);
+    final bool reframes = !jump && next.duration > Duration.zero;
+    if (!_ticker.isActive) {
+      _now = Duration.zero;
+    }
+
+    if (jump || reframes) {
+      // A new framing starts its creep over; the ease below absorbs the
+      // difference.
+      const double step = 0.001;
+      final _Framing? shown = reframes ? _framingAt(size) : null;
+      final _Framing? soon = reframes ? _framingAt(size, ahead: step) : null;
+      _command = next;
+      _ease = null;
+      _creep = _creepTo(next, from: 0, speed: 0);
+      if (shown != null && soon != null) {
+        final _Framing target = StageFraming.of(
+          next.shot,
+          size!,
+          creep: _creep?.from ?? next.creep,
+        );
+        final double seconds = _seconds(next.duration);
+        Glide left(double from, double later, double to) => Glide(
+          from: from - to,
+          to: 0,
+          speed: (later - from) / step,
+          seconds: seconds,
+        );
+        _ease = (
+          zoom: left(shown.zoom, soon.zoom, target.zoom),
+          x: left(shown.translate.dx, soon.translate.dx, target.translate.dx),
+          y: left(shown.translate.dy, soon.translate.dy, target.translate.dy),
+        );
+        _easeStart = _now;
+      }
     } else {
+      final double t = _seconds(_now - _creepStart);
+      final Glide? creep = _creepTo(
+        next,
+        from: _creep?.at(t) ?? _command.creep,
+        speed: _creep?.speedAt(t) ?? 0,
+      );
+      _command = next;
+      _creep = creep;
+    }
+    _creepStart = _now;
+
+    if (_ease == null && _creep == null) {
       _settle();
+    } else if (!_ticker.isActive) {
+      _ticker.start();
     }
     // A new command may change the render scale: rebuild once.
     setState(() {});
@@ -257,18 +298,51 @@ class _StageCameraState extends State<StageCamera>
     widget.view?._moved();
   }
 
+  static Glide? _creepTo(
+    CameraShot next, {
+    required double from,
+    required double speed,
+  }) => next.creepDuration <= Duration.zero || from == next.creep
+      ? null
+      : Glide(
+          from: from,
+          to: next.creep,
+          speed: speed,
+          seconds: _seconds(next.creepDuration),
+        );
+
   void _onTick(Duration elapsed) {
-    _elapsed = elapsed;
-    final bool easeDone = !_easing || elapsed >= _command.duration;
-    final bool creepDone =
-        _command.creepDuration <= Duration.zero ||
-        _creepFrom == _command.creep ||
-        elapsed >= _command.creepDuration;
-    if (easeDone && creepDone) {
+    _now = elapsed;
+    final bool easing = _ease != null;
+    if (easing && _seconds(elapsed - _easeStart) >= _ease!.zoom.seconds) {
+      _ease = null;
+    }
+    if (_creep != null && elapsed - _creepStart >= _command.creepDuration) {
+      _creep = null;
+    }
+    if (_ease == null && _creep == null) {
       _settle();
+    }
+    if (easing && _ease == null) {
+      // The framing is reached: the textures may shrink to it.
+      setState(() {});
     }
     _frame.value++;
     widget.view?._moved();
+  }
+
+  /// The textures' scale for the command: a bigger one is taken at once, a
+  /// smaller one when the pull-back is over (the picture would go soft while
+  /// it is still close).
+  double _scaleFor(Size size, double dpr) {
+    final double wanted = cameraRenderScale(
+      StageFraming.of(_command.shot, size).zoom,
+      dpr,
+    );
+    if (_ease == null || wanted > _renderScale) {
+      _renderScale = wanted;
+    }
+    return _renderScale;
   }
 
   @override
@@ -289,10 +363,7 @@ class _StageCameraState extends State<StageCamera>
           widget.view?._movedAfterFrame();
         }
         _size = size;
-        final double renderScale = cameraRenderScale(
-          StageFraming.of(_command.shot, size).zoom,
-          dpr,
-        );
+        final double renderScale = _scaleFor(size, dpr);
         return StageRenderScale(
           scale: renderScale,
           child: ClipRect(

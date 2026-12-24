@@ -166,16 +166,21 @@ class _Sentence {
     required this.side,
     required this.size,
     required this.tailAt,
+    required this.leanLeft,
   });
 
   final int seq;
   final String text;
 
-  /// What the layout depended on (a change re-lays it out).
+  /// What the layout depended on, the framing aside (a change re-lays it
+  /// out).
   final Object key;
   final BubbleSide side;
   final Size size;
   final double tailAt;
+
+  /// Which half of the face a bubble over the head leans over.
+  final bool leanLeft;
 }
 
 /// Bumped to move the bubble without rebuilding its parent.
@@ -210,6 +215,9 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
 
   BubbleFollow? _follow;
   Offset _topLeft = Offset.zero;
+
+  /// The framing the bubble was last laid out for, or found to fit.
+  Object? _framing;
 
   /// The stage scale the bubble was last placed at.
   double _placedScale = 0;
@@ -279,6 +287,33 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
   }
 
   double get _scale => StageFraming.stageScale(_stage, _frame);
+
+  /// Where the camera's running glide takes the mouth, and the scale there
+  /// (the mouth's place now when the camera is still).
+  ({Offset anchor, double scale}) _arrival(Offset now) {
+    final Offset? a = widget.anchor.value;
+    final StageFrame? frame = widget.camera?.arrival;
+    if (a == null || frame == null || _stage.isEmpty) {
+      return (anchor: now, scale: _scale);
+    }
+    return (
+      anchor: StageFraming.artboardToStage(a, _stage, frame: frame),
+      scale: StageFraming.stageScale(_stage, frame),
+    );
+  }
+
+  /// Whether [sentence]'s bubble has room for the mouth at [at].
+  bool _fits(_Sentence sentence, ({Offset anchor, double scale}) at) =>
+      StageBubbleLayout.place(
+        side: sentence.side,
+        size: sentence.size,
+        anchor: at.anchor,
+        keepOut: _placeKeepOut(at.anchor, at.scale),
+        safe: _safe,
+        tailAt: sentence.tailAt,
+        leanLeft: sentence.leanLeft,
+      ) !=
+      null;
 
   /// The face box the bubble keeps clear of when placed: grown by the drift
   /// margin under reduce motion (the bubble will not follow the face).
@@ -355,6 +390,7 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
       keepOut: StageBubbleLayout.keepOut(follow.position, scale),
       safe: _safe,
       tailAt: sentence.tailAt,
+      leanLeft: sentence.leanLeft,
     );
     if (at == null) {
       // No room on its side any more (the face came closer to the edge, or
@@ -398,6 +434,7 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
         keepOut: _placeKeepOut(anchor, scale),
         safe: _safe,
         tailAt: sentence.tailAt,
+        leanLeft: sentence.leanLeft,
       );
       if (at != null) {
         _jump(anchor, at);
@@ -467,6 +504,7 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
       anchor: anchor,
       scale: scale,
       margin: margin,
+      arrival: _arrival(anchor),
     );
     final EdgeInsets pad = StageCaptionBubble.padding;
     final double textMax = plan.maxWidth - pad.horizontal;
@@ -500,18 +538,19 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
     if (at == null) {
       return (null, null, CaptionFallback.noRoom);
     }
-    return (
-      _Sentence(
-        seq: seq,
-        text: text,
-        key: key,
-        side: plan.side,
-        size: size,
-        tailAt: at.tailAt,
-      ),
-      at,
-      null,
+    final _Sentence sentence = _Sentence(
+      seq: seq,
+      text: text,
+      key: key,
+      side: plan.side,
+      size: size,
+      tailAt: at.tailAt,
+      leanLeft: at.leanLeft,
     );
+    // Better the classic caption for the whole sentence than half way.
+    return _fits(sentence, _arrival(anchor))
+        ? (sentence, at, null)
+        : (null, null, CaptionFallback.noRoom);
   }
 
   /// Makes [sentence] the bubble's, placed at [at] for the mouth at
@@ -526,7 +565,9 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
   }
 
   /// The sentence's layout, cached while nothing it depends on changes (the
-  /// text, the stage and its chrome, the type, the shot and the zoom).
+  /// text, the stage and its chrome, the type, the framing the camera goes
+  /// to). A new framing keeps the bubble's shape when it has room for it all
+  /// the way there: it only follows.
   (_Sentence?, CaptionFallback?) _layOut(int seq, String text, Offset anchor) {
     final Object key = (
       seq,
@@ -536,14 +577,29 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
       _scaler,
       _style,
       _reduceMotion,
+    );
+    // a creep re-lays out only at a rebuild, by 5 % steps
+    final Object framing = (
       _shot,
-      // a creep re-lays out only at a rebuild, by 5 % steps
-      (_frame.zoom * 20).round(),
+      ((widget.camera?.arrival ?? _frame).zoom * 20).round(),
     );
     final _Sentence? cached = _sentence;
     if (cached != null && cached.key == key) {
-      return (cached, null);
+      if (_framing == framing) {
+        return (cached, null);
+      }
+      // A camera that is not on its way somewhere got here by a cut.
+      final bool gliding =
+          widget.camera != null && widget.camera!.arrival != _frame;
+      if (!_reduceMotion &&
+          gliding &&
+          _fits(cached, (anchor: anchor, scale: _scale)) &&
+          _fits(cached, _arrival(anchor))) {
+        _framing = framing;
+        return (cached, null);
+      }
     }
+    _framing = framing;
     final (_Sentence?, BubblePlacement?, CaptionFallback?) laid = _measure(
       seq,
       text,

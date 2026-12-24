@@ -1,4 +1,5 @@
 // ftest:isolate
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -556,6 +557,79 @@ void main() {
         expect(shown.value, isTrue);
         expect(tester.getRect(bubble()).overlaps(faceNow(size)), isFalse);
       });
+    }
+
+    for (final Size size in <Size>[
+      _portrait,
+      const Size(360, 720),
+      const Size(820, 1180),
+      _landscape,
+      const Size(1920, 1080),
+    ]) {
+      for (final (Shot from, Shot to) in <(Shot, Shot)>[
+        (Shot.wide, Shot.medium),
+        (Shot.medium, Shot.closeUp),
+        (Shot.closeUp, Shot.medium),
+        (Shot.closeUp, Shot.wide),
+      ]) {
+        testWidgets('a glide $from > $to never makes the bubble jump '
+            '(${size.width.toInt()}x${size.height.toInt()})', (
+          WidgetTester tester,
+        ) async {
+          int seq = 0;
+          int bubbles = 0;
+          for (final String text in <String>[
+            'Tea?',
+            _line,
+            'I made a pot of tea while you were away, and it is still hot.',
+          ]) {
+            await pump(tester, size: size, shot: from);
+            // the sentence and its framing start together
+            h.caption.emit(CaptionState(text: text, seq: ++seq));
+            shots.value = CameraShot(
+              shot: to,
+              move: CameraMove.ease,
+              duration: const Duration(milliseconds: 1800),
+              creep: 0.035,
+              creepDuration: const Duration(seconds: 5),
+              serial: seq * 2,
+            );
+            await tester.idle();
+            await tester.pump();
+            await tester.pump();
+            // the pop-in scales the bubble: past it, only the follow moves it
+            for (int i = 0; i < 24; i++) {
+              await tester.pump(const Duration(microseconds: 16667));
+            }
+            // no room at one end of the glide: classic for the whole sentence
+            final bool inBubble = shown.value;
+            if (inBubble) {
+              bubbles++;
+            }
+            Rect before = inBubble ? tester.getRect(bubble()) : Rect.zero;
+            double worst = 0;
+            for (int i = 0; i < 330; i++) {
+              await tester.pump(const Duration(microseconds: 16667));
+              expect(shown.value, inBubble, reason: '"$text" frame $i');
+              if (!inBubble) {
+                continue;
+              }
+              final Rect now = tester.getRect(bubble());
+              expect(
+                (now.width - before.width).abs() +
+                    (now.height - before.height).abs(),
+                lessThan(0.01),
+                reason: '"$text" frame $i: a new layout',
+              );
+              worst = math.max(worst, (now.center - before.center).distance);
+              before = now;
+            }
+            expect(worst, lessThan(6), reason: '"$text": largest step');
+            await tester.pumpWidget(const SizedBox.shrink());
+          }
+          expect(bubbles, greaterThan(0));
+        });
+      }
     }
 
     testWidgets('a cut within the same shot (creep reset) jumps too', (
