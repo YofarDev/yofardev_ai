@@ -287,9 +287,8 @@ extension CostumeExtension on AvatarCostume {
   VoiceEffect get voiceEffect => switch (this) {
     AvatarCostume.batman => VoiceEffect.batman,
     AvatarCostume.robocop => VoiceEffect.robocop,
-    AvatarCostume.none ||
-    AvatarCostume.soubrette ||
-    AvatarCostume.singularity => VoiceEffect.none,
+    AvatarCostume.singularity => VoiceEffect.singularity,
+    AvatarCostume.none || AvatarCostume.soubrette => VoiceEffect.none,
   };
 }
 

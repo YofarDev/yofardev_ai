@@ -56,7 +56,8 @@ Platform minimums: Android API 24+, iOS 18+, macOS 15+. Android builds only `arm
 
 ## Costume voice effects
 
-- `lib/core/services/audio/voice_fx/` (`VoiceFx`): pure Dart, duration-preserving. Batman and RoboCop only, picked by `AvatarCostume.voiceEffect`. Tuning constants are at the top of `voice_fx.dart`.
+- `lib/core/services/audio/voice_fx/` (`VoiceFx`): pure Dart, duration-preserving. Batman, RoboCop and Singularity, picked by `AvatarCostume.voiceEffect`. Tuning constants are at the top of `voice_fx.dart`.
+- To hear a change, `tool/voice_samples_test.dart` speaks one sentence with the real voice and writes it dry and with every effect.
 - `VoiceEffectsService` writes `<name>_fx.wav` next to the dry WAV. Speech analysis reads the dry WAV (`TtsQueueService.peekAnalysisPath`).
 
 ## Foley and haptics

@@ -38,6 +38,18 @@ double _rms(Float32List samples) {
   return math.sqrt(sum / samples.length);
 }
 
+/// How much of [hz] there is in [samples] (one bin of a Fourier transform).
+double _level(Float32List samples, double hz) {
+  double re = 0;
+  double im = 0;
+  for (int i = 0; i < samples.length; i++) {
+    final double a = 2 * math.pi * hz * i / _rate;
+    re += samples[i] * math.cos(a);
+    im += samples[i] * math.sin(a);
+  }
+  return 2 * math.sqrt(re * re + im * im) / samples.length;
+}
+
 /// The frequency of [samples] between the sample indices [from] and [to],
 /// from its zero crossings (a sine crosses zero twice per period).
 double _zeroCrossingHz(Float32List samples, int from, int to) {
@@ -143,6 +155,95 @@ void main() {
 
         expect(_peak(out), closeTo(0.89, 1e-3));
       });
+    });
+
+    group('singularity', () {
+      test('speaks an octave under itself as well', () {
+        final Float32List out = VoiceFx.process(
+          _sine(400),
+          _rate,
+          VoiceEffect.singularity,
+        );
+
+        // The main voice (0.86), the low one (0.43), and nothing at a pitch
+        // no voice has.
+        final double main = _level(out, 344);
+        expect(_level(out, 172), greaterThan(main * 0.1));
+        expect(_level(out, 270), lessThan(main * 0.1));
+      });
+
+      test('echoes after a word and swells before it', () {
+        // A word in the middle second of three.
+        final Float32List word = Float32List(_rate * 3)
+          ..setAll(_rate, _sine(400));
+
+        final Float32List out = VoiceFx.process(
+          word,
+          _rate,
+          VoiceEffect.singularity,
+        );
+
+        double part(double from, double to) => _rms(
+          Float32List.sublistView(
+            out,
+            (from * _rate).round(),
+            (to * _rate).round(),
+          ),
+        );
+        expect(part(0.85, 0.95), greaterThan(0.005));
+        expect(part(2.15, 2.25), greaterThan(0.005));
+        // Neither covers the word, nor lasts.
+        expect(part(1.3, 1.7), greaterThan(part(2.15, 2.25) * 3));
+        expect(part(2.8, 2.9), lessThan(part(2.15, 2.25) / 3));
+      });
+
+      test('starts and ends in silence, without a click', () {
+        final Float32List out = VoiceFx.process(
+          _sine(400),
+          _rate,
+          VoiceEffect.singularity,
+        );
+
+        expect(out.first, 0);
+        expect(out.last, 0);
+      });
+
+      test('peaks at 0.89', () {
+        final Float32List out = VoiceFx.process(
+          _sine(400),
+          _rate,
+          VoiceEffect.singularity,
+        );
+
+        expect(_peak(out), closeTo(0.89, 1e-3));
+      });
+    });
+
+    test('a costume is heard about as loud as another', () {
+      // A voice-like tone: a fundamental, its harmonics, syllables.
+      final Float32List voice = Float32List(_rate * 2);
+      for (int i = 0; i < voice.length; i++) {
+        final double t = i / _rate;
+        double s = 0;
+        for (int h = 1; h <= 20; h++) {
+          s += math.sin(2 * math.pi * 120 * h * t) / h;
+        }
+        voice[i] = 0.2 * s * (0.5 - 0.5 * math.cos(2 * math.pi * 4 * t));
+      }
+
+      final List<double> levels = <double>[
+        for (final VoiceEffect effect in VoiceEffect.values)
+          if (effect != VoiceEffect.none)
+            20 *
+                math.log(_rms(VoiceFx.process(voice, _rate, effect))) /
+                math.ln10,
+      ];
+
+      expect(
+        levels.reduce(math.max) - levels.reduce(math.min),
+        lessThan(6),
+        reason: '$levels',
+      );
     });
   });
 }

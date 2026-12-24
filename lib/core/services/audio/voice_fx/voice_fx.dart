@@ -40,13 +40,19 @@ const double _batmanGritMix = 0.6;
 /// Peak of the finished Batman voice.
 const double _batmanPeak = 0.89;
 
-// RoboCop: metallic, band-limited, synthetic.
+// RoboCop: a calm man speaking inside a steel helmet.
 
-/// Corner of the highpass of the helmet radio band, in Hz.
-const double _robocopHighpassHz = 250;
+/// Pitch ratio of the shifter (0.92 ≈ −1.4 semitones).
+const double _robocopPitchRatio = 0.92;
 
-/// Corner of the lowpass of the helmet radio band, in Hz.
-const double _robocopLowpassHz = 3800;
+/// Delay window of that shifter, in seconds.
+const double _robocopWindowSeconds = 0.040;
+
+/// Corner of the highpass of the helmet's band, in Hz.
+const double _robocopHighpassHz = 220;
+
+/// Corner of the lowpass of the helmet's band, in Hz.
+const double _robocopLowpassHz = 4600;
 
 /// Q of both band filters (0.707: Butterworth).
 const double _robocopBandQ = 0.707;
@@ -55,16 +61,26 @@ const double _robocopBandQ = 0.707;
 const double _robocopRingHz = 55;
 
 /// Depth of the ring modulation (0: none, 1: full).
-const double _robocopRingDepth = 0.5;
+const double _robocopRingDepth = 0.38;
 
-/// Delay of the metallic feedback comb, in seconds.
-const double _robocopCombSeconds = 0.007;
+/// Delays of the helmet's metallic feedback combs, in seconds (their
+/// lengths share no divisor, or they would ring as one note).
+const List<double> _robocopCombSeconds = <double>[0.0043, 0.0071];
 
-/// Feedback of that comb (below 1, or it rings on).
-const double _robocopCombFeedback = 0.45;
+/// Feedback of those combs (below 1, or they ring on).
+const double _robocopCombFeedback = 0.52;
+
+/// Corner frequency, gain and Q of the consonants' boost.
+const double _robocopPresenceHz = 2600;
+const double _robocopPresenceGainDb = 5;
+const double _robocopPresenceQ = 0.9;
+
+/// Drive of the saturation that evens the level out: the combs and the ring
+/// modulation leave tall peaks, and the voice would come out quiet.
+const double _robocopDrive = 2.6;
 
 /// Bit depth of the crush.
-const int _robocopCrushBits = 10;
+const int _robocopCrushBits = 9;
 
 /// Peak the crush depth is set for: the clip is quantised as if it peaked
 /// here, so a quiet and a loud clip crush alike.
@@ -73,7 +89,51 @@ const double _robocopCrushPeak = 0.89;
 /// Peak of the finished RoboCop voice.
 const double _robocopPeak = 0.89;
 
-// Both.
+// Singularity: several beings speaking as one, from far away.
+
+/// Its voices: pitch ratio, then level. The first one carries the words.
+const List<(double, double)> _singularityVoices = <(double, double)>[
+  (0.86, 1),
+  (0.868, 0.55),
+  (0.43, 0.6),
+  (1.29, 0.16),
+];
+
+/// Delay window of the shifters, in seconds.
+const double _singularityWindowSeconds = 0.060;
+
+/// The slow flanger: middle delay and sweep in seconds, speed in Hz, share.
+const double _singularityFlangeSeconds = 0.0032;
+const double _singularityFlangeSweep = 0.0024;
+const double _singularityFlangeHz = 0.23;
+const double _singularityFlangeMix = 0.6;
+
+/// The space around it: comb delays in seconds, their feedback, and the
+/// levels of what follows each word and of what comes before it (the same
+/// space played backwards).
+const List<double> _singularitySpaceSeconds = <double>[
+  0.0531,
+  0.0617,
+  0.0713,
+  0.0797,
+];
+const double _singularitySpaceFeedback = 0.74;
+const double _singularityAfterLevel = 0.30;
+const double _singularityBeforeLevel = 0.22;
+
+/// Corner of the highpass that keeps the space from rumbling, in Hz.
+const double _singularitySpaceHighpassHz = 260;
+
+/// Q of that highpass (0.707: Butterworth).
+const double _singularitySpaceQ = 0.707;
+
+/// The ends of the clip fade over this long: the space would be cut short.
+const double _singularityEdgeSeconds = 0.025;
+
+/// Peak of the finished Singularity voice.
+const double _singularityPeak = 0.89;
+
+// All.
 
 /// Below this peak a clip is silence and is never normalised.
 const double _silencePeak = 1e-6;
@@ -96,6 +156,8 @@ abstract final class VoiceFx {
         _normalizePeak(out, _batmanPeak);
       case VoiceEffect.robocop:
         _normalizePeak(out, _robocopPeak);
+      case VoiceEffect.singularity:
+        _normalizePeak(out, _singularityPeak);
     }
     return out;
   }
@@ -111,6 +173,7 @@ abstract final class VoiceFx {
     VoiceEffect.none => Float32List.fromList(samples),
     VoiceEffect.batman => _batman(samples, sampleRate),
     VoiceEffect.robocop => _robocop(samples, sampleRate),
+    VoiceEffect.singularity => _singularity(samples, sampleRate),
   };
 
   static Float32List _batman(Float32List samples, int sampleRate) {
@@ -138,7 +201,12 @@ abstract final class VoiceFx {
   }
 
   static Float32List _robocop(Float32List samples, int sampleRate) {
-    final Float32List out = Float32List.fromList(samples);
+    final Float32List out = _pitchShift(
+      samples,
+      sampleRate,
+      _robocopPitchRatio,
+      _robocopWindowSeconds,
+    );
     _Biquad.highpass(_robocopHighpassHz, _robocopBandQ, sampleRate).filter(out);
     _Biquad.lowpass(_robocopLowpassHz, _robocopBandQ, sampleRate).filter(out);
     final double ringStep = 2 * math.pi * _robocopRingHz / sampleRate;
@@ -146,16 +214,97 @@ abstract final class VoiceFx {
       out[i] *=
           1 - _robocopRingDepth + _robocopRingDepth * math.sin(ringStep * i);
     }
-    // In place: out[i - delay] already holds the comb's output there.
-    final int delay = (_robocopCombSeconds * sampleRate).round();
-    for (int i = delay; i < out.length; i++) {
-      out[i] += _robocopCombFeedback * out[i - delay];
+    for (final double seconds in _robocopCombSeconds) {
+      _comb(out, (seconds * sampleRate).round(), _robocopCombFeedback);
     }
+    _Biquad.peak(
+      _robocopPresenceHz,
+      _robocopPresenceGainDb,
+      _robocopPresenceQ,
+      sampleRate,
+    ).filter(out);
+    _saturate(out, _robocopDrive);
     _crush(out, _robocopCrushBits, _robocopCrushPeak);
     return out;
   }
 
-  /// Lowers the pitch of [samples] by [ratio] at the same length: a delay
+  static Float32List _singularity(Float32List samples, int sampleRate) {
+    final Float32List voices = Float32List(samples.length);
+    for (final (double ratio, double level) in _singularityVoices) {
+      final Float32List voice = _pitchShift(
+        samples,
+        sampleRate,
+        ratio,
+        _singularityWindowSeconds,
+      );
+      for (int i = 0; i < voices.length; i++) {
+        voices[i] += level * voice[i];
+      }
+    }
+    final Float32List out = Float32List(samples.length);
+    final double sweep = 2 * math.pi * _singularityFlangeHz / sampleRate;
+    for (int i = 0; i < out.length; i++) {
+      final double delay =
+          (_singularityFlangeSeconds +
+              _singularityFlangeSweep * math.sin(sweep * i)) *
+          sampleRate;
+      out[i] = voices[i] + _singularityFlangeMix * _readAt(voices, i - delay);
+    }
+    final Float32List after = _space(out, sampleRate);
+    final Float32List before = _reversed(_space(_reversed(out), sampleRate));
+    final int edge = (_singularityEdgeSeconds * sampleRate).round();
+    for (int i = 0; i < out.length; i++) {
+      out[i] +=
+          _singularityAfterLevel * after[i] +
+          _singularityBeforeLevel * before[i];
+      final int fromEnd = math.min(i, out.length - 1 - i);
+      if (fromEnd < edge) out[i] *= fromEnd / edge;
+    }
+    return out;
+  }
+
+  /// Bends [samples] in place through a tanh of [drive], set for the clip's
+  /// own peak: that peak stays, what is below comes up.
+  static void _saturate(Float32List samples, double drive) {
+    final double level = _peakOf(samples);
+    if (level < _silencePeak) return;
+    final double unity = level / _tanh(drive);
+    for (int i = 0; i < samples.length; i++) {
+      samples[i] = unity * _tanh(drive * samples[i] / level);
+    }
+  }
+
+  /// The echoes of [samples] in a wide space, without the sound itself.
+  static Float32List _space(Float32List samples, int sampleRate) {
+    final Float32List out = Float32List(samples.length);
+    for (final double seconds in _singularitySpaceSeconds) {
+      final int delay = (seconds * sampleRate).round();
+      final Float32List line = Float32List.fromList(samples);
+      _comb(line, delay, _singularitySpaceFeedback);
+      for (int i = 0; i < out.length; i++) {
+        out[i] += line[i] - samples[i];
+      }
+    }
+    _Biquad.highpass(
+      _singularitySpaceHighpassHz,
+      _singularitySpaceQ,
+      sampleRate,
+    ).filter(out);
+    return out;
+  }
+
+  static Float32List _reversed(Float32List samples) =>
+      Float32List.fromList(samples.reversed.toList(growable: false));
+
+  /// A feedback comb over [samples], in place: `out[i - delay]` already holds
+  /// the comb's output there.
+  static void _comb(Float32List samples, int delay, double feedback) {
+    for (int i = delay; i < samples.length; i++) {
+      samples[i] += feedback * samples[i - delay];
+    }
+  }
+
+  /// Moves the pitch of [samples] by [ratio] at the same length: a delay
   /// line read by two taps half a window of [windowSeconds] apart. Each
   /// tap's delay sweeps the window and wraps; a raised-cosine (Hann) gain
   /// fades each tap out at its wrap, and the two gains always sum to 1.
@@ -273,6 +422,22 @@ final class _Biquad {
       1 + alpha,
       -2 * cosW0,
       1 - alpha,
+    );
+  }
+
+  factory _Biquad.peak(double hz, double gainDb, double q, int sampleRate) {
+    if (hz >= sampleRate / 2) return _passThrough;
+    final double a = math.pow(10, gainDb / 40).toDouble();
+    final double w0 = 2 * math.pi * hz / sampleRate;
+    final double cosW0 = math.cos(w0);
+    final double alpha = math.sin(w0) / (2 * q);
+    return _Biquad._normalised(
+      1 + alpha * a,
+      -2 * cosW0,
+      1 - alpha * a,
+      1 + alpha / a,
+      -2 * cosW0,
+      1 - alpha / a,
     );
   }
 
