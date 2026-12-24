@@ -24,7 +24,10 @@ mixin _$LlmConfig {
  String get model;/// Temperature for text generation (0.0 - 2.0)
 /// Lower = more focused, Higher = more creative
  double get temperature;/// Response format type for JSON mode
- ResponseFormatType get responseFormatType;
+ ResponseFormatType get responseFormatType;/// Whether the app's tools are offered to this model. Off suits small
+/// models that call them for no reason, and servers that refuse tools
+/// together with a JSON [responseFormatType] (llama.cpp).
+ bool get useTools;
 /// Create a copy of LlmConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -38,20 +41,20 @@ $LlmConfigCopyWith<LlmConfig> get copyWith => _$LlmConfigCopyWithImpl<LlmConfig>
 @override
 bool operator ==(Object other) {
   final _this = this as LlmConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LlmConfig&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.baseUrl, _this.baseUrl) || other.baseUrl == _this.baseUrl)&&(identical(other.apiKey, _this.apiKey) || other.apiKey == _this.apiKey)&&(identical(other.model, _this.model) || other.model == _this.model)&&(identical(other.temperature, _this.temperature) || other.temperature == _this.temperature)&&(identical(other.responseFormatType, _this.responseFormatType) || other.responseFormatType == _this.responseFormatType));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LlmConfig&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.baseUrl, _this.baseUrl) || other.baseUrl == _this.baseUrl)&&(identical(other.apiKey, _this.apiKey) || other.apiKey == _this.apiKey)&&(identical(other.model, _this.model) || other.model == _this.model)&&(identical(other.temperature, _this.temperature) || other.temperature == _this.temperature)&&(identical(other.responseFormatType, _this.responseFormatType) || other.responseFormatType == _this.responseFormatType)&&(identical(other.useTools, _this.useTools) || other.useTools == _this.useTools));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LlmConfig;
-  return Object.hash(runtimeType,_this.id,_this.label,_this.baseUrl,_this.apiKey,_this.model,_this.temperature,_this.responseFormatType);
+  return Object.hash(runtimeType,_this.id,_this.label,_this.baseUrl,_this.apiKey,_this.model,_this.temperature,_this.responseFormatType,_this.useTools);
 }
 
 @override
 String toString() {
   final _this = this as LlmConfig;
-  return 'LlmConfig(id: ${_this.id}, label: ${_this.label}, baseUrl: ${_this.baseUrl}, apiKey: ${_this.apiKey}, model: ${_this.model}, temperature: ${_this.temperature}, responseFormatType: ${_this.responseFormatType})';
+  return 'LlmConfig(id: ${_this.id}, label: ${_this.label}, baseUrl: ${_this.baseUrl}, apiKey: ${_this.apiKey}, model: ${_this.model}, temperature: ${_this.temperature}, responseFormatType: ${_this.responseFormatType}, useTools: ${_this.useTools})';
 }
 
 
@@ -62,7 +65,7 @@ abstract mixin class $LlmConfigCopyWith<$Res>  {
   factory $LlmConfigCopyWith(LlmConfig value, $Res Function(LlmConfig) _then) = _$LlmConfigCopyWithImpl;
 @useResult
 $Res call({
- String id, String label, String baseUrl, String apiKey, String model, double temperature, ResponseFormatType responseFormatType
+ String id, String label, String baseUrl, String apiKey, String model, double temperature, ResponseFormatType responseFormatType, bool useTools
 });
 
 
@@ -79,7 +82,7 @@ class _$LlmConfigCopyWithImpl<$Res>
 
 /// Create a copy of LlmConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? baseUrl = null,Object? apiKey = null,Object? model = null,Object? temperature = null,Object? responseFormatType = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? baseUrl = null,Object? apiKey = null,Object? model = null,Object? temperature = null,Object? responseFormatType = null,Object? useTools = null,}) {
   return _then(LlmConfig(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
@@ -88,7 +91,8 @@ as String,apiKey: null == apiKey ? _self.apiKey : apiKey // ignore: cast_nullabl
 as String,model: null == model ? _self.model : model // ignore: cast_nullable_to_non_nullable
 as String,temperature: null == temperature ? _self.temperature : temperature // ignore: cast_nullable_to_non_nullable
 as double,responseFormatType: null == responseFormatType ? _self.responseFormatType : responseFormatType // ignore: cast_nullable_to_non_nullable
-as ResponseFormatType,
+as ResponseFormatType,useTools: null == useTools ? _self.useTools : useTools // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -170,10 +174,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String label,  String baseUrl,  String apiKey,  String model,  double temperature,  ResponseFormatType responseFormatType)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String label,  String baseUrl,  String apiKey,  String model,  double temperature,  ResponseFormatType responseFormatType,  bool useTools)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LlmConfig() when $default != null:
-return $default(_that.id,_that.label,_that.baseUrl,_that.apiKey,_that.model,_that.temperature,_that.responseFormatType);case _:
+return $default(_that.id,_that.label,_that.baseUrl,_that.apiKey,_that.model,_that.temperature,_that.responseFormatType,_that.useTools);case _:
   return orElse();
 
 }
@@ -191,10 +195,10 @@ return $default(_that.id,_that.label,_that.baseUrl,_that.apiKey,_that.model,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String label,  String baseUrl,  String apiKey,  String model,  double temperature,  ResponseFormatType responseFormatType)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String label,  String baseUrl,  String apiKey,  String model,  double temperature,  ResponseFormatType responseFormatType,  bool useTools)  $default,) {final _that = this;
 switch (_that) {
 case _LlmConfig():
-return $default(_that.id,_that.label,_that.baseUrl,_that.apiKey,_that.model,_that.temperature,_that.responseFormatType);}
+return $default(_that.id,_that.label,_that.baseUrl,_that.apiKey,_that.model,_that.temperature,_that.responseFormatType,_that.useTools);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -208,10 +212,10 @@ return $default(_that.id,_that.label,_that.baseUrl,_that.apiKey,_that.model,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String label,  String baseUrl,  String apiKey,  String model,  double temperature,  ResponseFormatType responseFormatType)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String label,  String baseUrl,  String apiKey,  String model,  double temperature,  ResponseFormatType responseFormatType,  bool useTools)?  $default,) {final _that = this;
 switch (_that) {
 case _LlmConfig() when $default != null:
-return $default(_that.id,_that.label,_that.baseUrl,_that.apiKey,_that.model,_that.temperature,_that.responseFormatType);case _:
+return $default(_that.id,_that.label,_that.baseUrl,_that.apiKey,_that.model,_that.temperature,_that.responseFormatType,_that.useTools);case _:
   return null;
 
 }
@@ -223,7 +227,7 @@ return $default(_that.id,_that.label,_that.baseUrl,_that.apiKey,_that.model,_tha
 @JsonSerializable()
 
 class _LlmConfig implements LlmConfig {
-  const _LlmConfig({required this.id, required this.label, required this.baseUrl, required this.apiKey, required this.model, this.temperature = 0.7, this.responseFormatType = ResponseFormatType.jsonObject});
+  const _LlmConfig({required this.id, required this.label, required this.baseUrl, required this.apiKey, required this.model, this.temperature = 0.7, this.responseFormatType = ResponseFormatType.jsonObject, this.useTools = true});
   factory _LlmConfig.fromJson(Map<String, dynamic> json) => _$LlmConfigFromJson(json);
 
 /// Unique identifier for this configuration
@@ -241,6 +245,10 @@ class _LlmConfig implements LlmConfig {
 @override@JsonKey() final  double temperature;
 /// Response format type for JSON mode
 @override@JsonKey() final  ResponseFormatType responseFormatType;
+/// Whether the app's tools are offered to this model. Off suits small
+/// models that call them for no reason, and servers that refuse tools
+/// together with a JSON [responseFormatType] (llama.cpp).
+@override@JsonKey() final  bool useTools;
 
 /// Create a copy of LlmConfig
 /// with the given fields replaced by the non-null parameter values.
@@ -255,18 +263,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LlmConfig&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.baseUrl, baseUrl) || other.baseUrl == baseUrl)&&(identical(other.apiKey, apiKey) || other.apiKey == apiKey)&&(identical(other.model, model) || other.model == model)&&(identical(other.temperature, temperature) || other.temperature == temperature)&&(identical(other.responseFormatType, responseFormatType) || other.responseFormatType == responseFormatType));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LlmConfig&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.baseUrl, baseUrl) || other.baseUrl == baseUrl)&&(identical(other.apiKey, apiKey) || other.apiKey == apiKey)&&(identical(other.model, model) || other.model == model)&&(identical(other.temperature, temperature) || other.temperature == temperature)&&(identical(other.responseFormatType, responseFormatType) || other.responseFormatType == responseFormatType)&&(identical(other.useTools, useTools) || other.useTools == useTools));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,label,baseUrl,apiKey,model,temperature,responseFormatType);
+    return Object.hash(runtimeType,id,label,baseUrl,apiKey,model,temperature,responseFormatType,useTools);
 }
 
 @override
 String toString() {
-    return 'LlmConfig(id: $id, label: $label, baseUrl: $baseUrl, apiKey: $apiKey, model: $model, temperature: $temperature, responseFormatType: $responseFormatType)';
+    return 'LlmConfig(id: $id, label: $label, baseUrl: $baseUrl, apiKey: $apiKey, model: $model, temperature: $temperature, responseFormatType: $responseFormatType, useTools: $useTools)';
 }
 
 
@@ -277,7 +285,7 @@ abstract mixin class _$LlmConfigCopyWith<$Res> implements $LlmConfigCopyWith<$Re
   factory _$LlmConfigCopyWith(_LlmConfig value, $Res Function(_LlmConfig) _then) = __$LlmConfigCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String label, String baseUrl, String apiKey, String model, double temperature, ResponseFormatType responseFormatType
+ String id, String label, String baseUrl, String apiKey, String model, double temperature, ResponseFormatType responseFormatType, bool useTools
 });
 
 
@@ -294,7 +302,7 @@ class __$LlmConfigCopyWithImpl<$Res>
 
 /// Create a copy of LlmConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? baseUrl = null,Object? apiKey = null,Object? model = null,Object? temperature = null,Object? responseFormatType = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? baseUrl = null,Object? apiKey = null,Object? model = null,Object? temperature = null,Object? responseFormatType = null,Object? useTools = null,}) {
   return _then(_LlmConfig(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
@@ -303,7 +311,8 @@ as String,apiKey: null == apiKey ? _self.apiKey : apiKey // ignore: cast_nullabl
 as String,model: null == model ? _self.model : model // ignore: cast_nullable_to_non_nullable
 as String,temperature: null == temperature ? _self.temperature : temperature // ignore: cast_nullable_to_non_nullable
 as double,responseFormatType: null == responseFormatType ? _self.responseFormatType : responseFormatType // ignore: cast_nullable_to_non_nullable
-as ResponseFormatType,
+as ResponseFormatType,useTools: null == useTools ? _self.useTools : useTools // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

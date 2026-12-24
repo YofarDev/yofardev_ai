@@ -811,4 +811,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get commonLoading => 'Chargement…';
+
+  @override
+  String get llmConfigUseTools => 'Utiliser les outils';
+
+  @override
+  String get llmConfigUseToolsHelper =>
+      'Météo, alarme, recherche… À désactiver pour un petit modèle qui les appelle sans raison.';
 }

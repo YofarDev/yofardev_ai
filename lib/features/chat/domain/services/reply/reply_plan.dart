@@ -56,7 +56,7 @@ class ReplyPlanner {
     return ReplyPlan(
       config: config,
       messages: await _withContext(history, avatar, language),
-      tools: withTools ? await _availableTools() : null,
+      tools: withTools && config.useTools ? await _availableTools() : null,
       systemPrompt: await promptDatasource.getSystemPrompt(),
     );
   }

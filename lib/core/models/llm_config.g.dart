@@ -19,6 +19,7 @@ _LlmConfig _$LlmConfigFromJson(Map<String, dynamic> json) => _LlmConfig(
         json['responseFormatType'],
       ) ??
       ResponseFormatType.jsonObject,
+  useTools: json['useTools'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$LlmConfigToJson(_LlmConfig instance) =>
@@ -31,6 +32,7 @@ Map<String, dynamic> _$LlmConfigToJson(_LlmConfig instance) =>
       'temperature': instance.temperature,
       'responseFormatType':
           _$ResponseFormatTypeEnumMap[instance.responseFormatType]!,
+      'useTools': instance.useTools,
     };
 
 const _$ResponseFormatTypeEnumMap = {

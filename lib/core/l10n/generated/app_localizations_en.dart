@@ -800,4 +800,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonLoading => 'Loading…';
+
+  @override
+  String get llmConfigUseTools => 'Use tools';
+
+  @override
+  String get llmConfigUseToolsHelper =>
+      'Weather, alarm, search… Turn off for a small model that calls them for no reason.';
 }

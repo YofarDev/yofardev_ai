@@ -1565,6 +1565,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading…'**
   String get commonLoading;
+
+  /// No description provided for @llmConfigUseTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Use tools'**
+  String get llmConfigUseTools;
+
+  /// No description provided for @llmConfigUseToolsHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather, alarm, search… Turn off for a small model that calls them for no reason.'**
+  String get llmConfigUseToolsHelper;
 }
 
 class _AppLocalizationsDelegate

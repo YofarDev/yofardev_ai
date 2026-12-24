@@ -244,6 +244,34 @@ void main() {
     expect(log, <String>['tool:fakeTool', 'execute', 'tool:null', 'complete']);
   });
 
+  test('offers the tools only to a model that uses them', () async {
+    Future<Object?> toolsSentTo(LlmConfig config) async {
+      when(() => llmService.getCurrentConfig()).thenReturn(config);
+      await run(buildService(_FakeTool(log)));
+      return verify(
+        () => llmService.promptModelStream(
+          messages: any(named: 'messages'),
+          systemPrompt: any(named: 'systemPrompt'),
+          config: any(named: 'config'),
+          returnJson: any(named: 'returnJson'),
+          debugLogs: any(named: 'debugLogs'),
+          tools: captureAny(named: 'tools'),
+        ),
+      ).captured.first;
+    }
+
+    const LlmConfig config = LlmConfig(
+      id: 'test',
+      label: 'test',
+      baseUrl: 'http://localhost',
+      apiKey: 'key',
+      model: 'test-model',
+    );
+
+    expect(await toolsSentTo(config), isNotNull);
+    expect(await toolsSentTo(config.copyWith(useTools: false)), isNull);
+  });
+
   test('clears the running tool before reporting an error', () async {
     // A result that cannot be JSON-encoded makes the tool round throw after
     // the tool started.
