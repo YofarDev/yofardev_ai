@@ -8,7 +8,6 @@ import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
 import 'package:yofardev_ai/core/services/audio/interruption_service.dart';
 import 'package:yofardev_ai/core/services/audio/voice_effects_service.dart';
 import 'package:yofardev_ai/features/sound/sound.dart';
-import 'package:yofardev_ai/features/talking/data/repositories/talking_repository_impl.dart';
 import 'package:yofardev_ai/features/talking/talking.dart';
 
 /// Each synthesis waits for the test: [answer] completes the oldest one with
@@ -57,14 +56,8 @@ void main() {
       interruptionService: interruption,
       voiceEffectsService: VoiceEffectsService(),
     );
-    playback = TtsPlaybackService(TalkingRepositoryImpl());
-    talking = TalkingCubit(
-      TalkingRepositoryImpl(),
-      interruption,
-      playback,
-      lifecycle,
-      queue,
-    );
+    playback = TtsPlaybackService();
+    talking = TalkingCubit(interruption, playback, lifecycle, queue);
     phases = <TalkingPhase>[];
     talking.stream.listen((TalkingState s) => phases.add(s.phase));
   });

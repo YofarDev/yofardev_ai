@@ -2,8 +2,6 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:audio_analyzer/audio_analyzer.dart';
-
 import '../../models/performance/speech_timeline.dart';
 import '../../utils/logger.dart';
 import 'speech_analyzer.dart';
@@ -13,13 +11,9 @@ import 'wav_pcm.dart';
 /// Service for extracting audio amplitudes for avatar mouth animation
 /// Extracted from ChatCubit to follow single responsibility principle
 class AudioAmplitudeService {
-  AudioAmplitudeService({
-    AudioAnalyzer? analyzer,
-    WavAmplitudeExtractor? extractor,
-  }) : _analyzer = analyzer ?? AudioAnalyzer(),
-       _extractor = extractor ?? const WavAmplitudeExtractor();
+  AudioAmplitudeService({WavAmplitudeExtractor? extractor})
+    : _extractor = extractor ?? const WavAmplitudeExtractor();
 
-  final AudioAnalyzer _analyzer;
   final WavAmplitudeExtractor _extractor;
 
   /// 40 fps amplitudes, one value per 25 ms window.
@@ -28,31 +22,15 @@ class AudioAmplitudeService {
   /// Extract amplitudes from audio file for smooth mouth animation
   ///
   /// Returns a list of amplitude values (0-100) representing audio intensity
-  /// over time. WAV files are parsed in pure Dart (platform-independent 25 ms
-  /// frames); anything else, or an unreadable WAV, falls back to the
-  /// [AudioAnalyzer] plugin, then to the default amplitudes on error.
+  /// over time, one per 25 ms frame of the TTS WAV file, parsed in pure Dart.
+  /// Never throws: a non-WAV or unreadable file is logged and gives default
+  /// amplitudes, so the mouth still moves.
   Future<List<int>> extractAmplitudes(String audioPath) async {
-    if (audioPath.toLowerCase().endsWith('.wav')) {
-      try {
-        final Uint8List wavBytes = await File(audioPath).readAsBytes();
-        final List<int> amplitudes = _extractor.extract(wavBytes);
-        AppLogger.debug(
-          'Extracted ${amplitudes.length} amplitudes from WAV $audioPath',
-          tag: 'AudioAmplitude',
-        );
-        return amplitudes;
-      } catch (e) {
-        AppLogger.error(
-          'WAV extraction failed for $audioPath, falling back to analyzer',
-          tag: 'AudioAmplitude',
-          error: e,
-        );
-      }
-    }
     try {
-      final List<int> amplitudes = await _analyzer.getAmplitudes(audioPath);
+      final Uint8List wavBytes = await File(audioPath).readAsBytes();
+      final List<int> amplitudes = _extractor.extract(wavBytes);
       AppLogger.debug(
-        'Extracted ${amplitudes.length} amplitudes for $audioPath',
+        'Extracted ${amplitudes.length} amplitudes from WAV $audioPath',
         tag: 'AudioAmplitude',
       );
       return amplitudes;
@@ -105,7 +83,7 @@ class AudioAmplitudeService {
   }
 
   /// Static so the isolate closure captures only the bytes, the text and
-  /// the language (never this service and its platform plugin).
+  /// the language (never this service).
   static Future<SpeechTimeline> _analyzeInIsolate(
     Uint8List wavBytes,
     String? text,

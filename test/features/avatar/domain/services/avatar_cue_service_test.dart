@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
 import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/core/models/avatar_mood.dart';
@@ -15,10 +14,7 @@ import 'package:yofardev_ai/features/avatar/domain/services/avatar_animation_ser
 import 'package:yofardev_ai/features/avatar/domain/services/idle_ladder.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/performance_director.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/avatar_cue_service.dart';
-import 'package:yofardev_ai/features/talking/domain/repositories/talking_repository.dart';
 import 'package:yofardev_ai/features/talking/domain/services/tts_playback_service.dart';
-
-class MockTalkingRepository extends Mock implements TalkingRepository {}
 
 class _NoPowerSaver implements PowerSaverSource {
   @override
@@ -52,7 +48,7 @@ void main() {
 
   setUp(() {
     animationService = AvatarAnimationService();
-    playbackService = TtsPlaybackService(MockTalkingRepository());
+    playbackService = TtsPlaybackService();
     streamingCuesController = StreamController<List<AvatarCue>>.broadcast();
     currentTime = DateTime(2026, 10, 22, 12);
     director = PerformanceDirector(now: () => currentTime);

@@ -19,7 +19,6 @@ _Chat _$ChatFromJson(Map<String, dynamic> json) => _Chat(
           json['avatar'] as Map<String, dynamic>,
         ),
   language: json['language'] as String? ?? 'fr',
-  systemPrompt: json['systemPrompt'] as String? ?? '',
   persona:
       $enumDecodeNullable(_$ChatPersonaEnumMap, json['persona']) ??
       ChatPersona.normal,
@@ -32,7 +31,6 @@ Map<String, dynamic> _$ChatToJson(_Chat instance) => <String, dynamic>{
   'entries': instance.entries,
   'avatar': const AvatarJsonConverter().toJson(instance.avatar),
   'language': instance.language,
-  'systemPrompt': instance.systemPrompt,
   'persona': _$ChatPersonaEnumMap[instance.persona]!,
   'title': instance.title,
   'titleGenerated': instance.titleGenerated,

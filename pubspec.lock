@@ -65,14 +65,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.13.1"
-  audio_analyzer:
-    dependency: "direct main"
-    description:
-      name: audio_analyzer
-      sha256: "3a0ba9cc9796595e000ee4d399d16fae55e9e2ccca9f46b301a2594285db253a"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.1.2"
   audioplayers:
     dependency: "direct main"
     description:
@@ -629,14 +621,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_volume_controller:
-    dependency: "direct main"
-    description:
-      name: flutter_volume_controller
-      sha256: f9ba12aa17880c1ee3e1668f14eefbc6704e2fed90ed0b2ca97b7dee71133240
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.0.2"
   flutter_web_plugins:
     dependency: transitive
     description: flutter

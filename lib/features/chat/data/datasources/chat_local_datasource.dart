@@ -8,7 +8,6 @@ import '../../../../core/models/chat_entry.dart';
 import '../../../../core/models/avatar_config.dart';
 import '../../../../core/models/avatar_scene.dart';
 import '../../../../core/utils/logger.dart';
-import '../../../../core/services/prompt_datasource.dart';
 import '../../../../core/services/settings_local_datasource.dart';
 
 class ChatLocalDatasource {
@@ -16,13 +15,9 @@ class ChatLocalDatasource {
   static const String _chatMigrationKey = 'chat_title_migration_v1';
 
   final SettingsLocalDatasource _settingsDatasource;
-  final PromptDatasource _promptDatasource;
 
-  ChatLocalDatasource({
-    required SettingsLocalDatasource settingsDatasource,
-    required PromptDatasource promptDatasource,
-  }) : _settingsDatasource = settingsDatasource,
-       _promptDatasource = promptDatasource;
+  ChatLocalDatasource({required SettingsLocalDatasource settingsDatasource})
+    : _settingsDatasource = settingsDatasource;
 
   Future<void> init() async {
     await _migrateChatDataIfNeeded();
@@ -42,7 +37,6 @@ class ChatLocalDatasource {
       id: newChatId,
       avatar: defaultAvatar.copyWith(background: randomBackground),
       language: chatLanguage,
-      systemPrompt: await _promptDatasource.getSystemPrompt(),
       persona: persona,
     );
     await _removeEmptyChats();

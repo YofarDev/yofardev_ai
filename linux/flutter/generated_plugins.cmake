@@ -3,11 +3,9 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  audio_analyzer
   audioplayers_linux
   file_selector_linux
   flutter_secure_storage_linux
-  flutter_volume_controller
   rive_native
 )
 

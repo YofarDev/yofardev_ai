@@ -45,7 +45,6 @@ sealed class Chat with _$Chat {
     @Default(<ChatEntry>[]) List<ChatEntry> entries,
     @AvatarJsonConverter() @Default(Avatar()) Avatar avatar,
     @Default('fr') String language,
-    @Default('') String systemPrompt,
     @Default(ChatPersona.normal) ChatPersona persona,
     @Default('') String title,
     @Default(false) bool titleGenerated,
@@ -60,7 +59,6 @@ sealed class Chat with _$Chat {
       'entries': entries.map((ChatEntry x) => x.toJson()).toList(),
       'avatar': avatar.toMap(),
       'language': language,
-      'systemPrompt': systemPrompt,
       'persona': persona.name,
       'title': title,
       'titleGenerated': titleGenerated,
@@ -79,7 +77,6 @@ sealed class Chat with _$Chat {
         map['avatar'] as Map<String, dynamic>? ?? <String, dynamic>{},
       ),
       language: map['language'] as String? ?? 'en',
-      systemPrompt: map['systemPrompt'] as String? ?? '',
       persona: ChatPersona.fromName(map['persona'] as String?),
       // NEW FIELDS (with defaults for backward compatibility):
       title: map['title'] as String? ?? '',

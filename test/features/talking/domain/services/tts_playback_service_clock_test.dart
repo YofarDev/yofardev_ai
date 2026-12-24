@@ -2,12 +2,8 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
-import 'package:yofardev_ai/features/talking/domain/repositories/talking_repository.dart';
 import 'package:yofardev_ai/features/talking/domain/services/playback_clock.dart';
 import 'package:yofardev_ai/features/talking/domain/services/tts_playback_service.dart';
-
-class _MockTalkingRepository extends Mock implements TalkingRepository {}
 
 /// Stopwatch whose elapsed time is driven by the test instead of the real
 /// clock, so it is deterministic under [fakeAsync].
@@ -74,10 +70,8 @@ class _FakePositionSource implements PlaybackPositionSource {
 /// stopwatch and position source are fully controlled by the test.
 class _Harness {
   _Harness(this.async) {
-    final _MockTalkingRepository repository = _MockTalkingRepository();
-    when(repository.stop).thenAnswer((_) async {});
     clock = PlaybackClock(source: source, stopwatchFactory: () => stopwatch);
-    service = TtsPlaybackService(repository, clock: clock);
+    service = TtsPlaybackService(clock: clock);
     service.events.listen(events.add);
   }
 
@@ -346,9 +340,7 @@ void main() {
   test(
     'without a clock, the pure stopwatch clock still completes the animation',
     () async {
-      final TtsPlaybackService service = TtsPlaybackService(
-        _MockTalkingRepository(),
-      );
+      final TtsPlaybackService service = TtsPlaybackService();
       final List<PlaybackEvent> events = <PlaybackEvent>[];
       service.events.listen(events.add);
       service.startAmplitudeAnimation('/a.wav', const <int>[

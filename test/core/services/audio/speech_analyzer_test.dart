@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
-import 'package:audio_analyzer/audio_analyzer.dart';
 import 'package:yofardev_ai/core/models/performance/speech_timeline.dart';
 import 'package:yofardev_ai/core/models/performance/viseme.dart';
 import 'package:yofardev_ai/core/services/audio/audio_amplitude_service.dart';
@@ -14,8 +12,6 @@ import 'package:yofardev_ai/core/services/audio/speech_analyzer.dart';
 import 'package:yofardev_ai/core/services/audio/wav_pcm.dart';
 
 import 'wav_amplitude_extractor_test.dart';
-
-class _MockAudioAnalyzer extends Mock implements AudioAnalyzer {}
 
 /// A phonemizer with a G2P bug: it throws for any text.
 class _ThrowingPhonemizer extends TextPhonemizer {
@@ -896,7 +892,7 @@ void main() {
 
     setUp(() {
       tempDir = Directory.systemTemp.createTempSync('speech_analyzer_test');
-      service = AudioAmplitudeService(analyzer: _MockAudioAnalyzer());
+      service = AudioAmplitudeService();
     });
 
     tearDown(() {

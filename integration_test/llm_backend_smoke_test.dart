@@ -39,7 +39,6 @@ void main() {
     final Completer<Chat> done = Completer<Chat>();
     final Chat chat = Chat(
       id: 'integration-smoke-${DateTime.now().millisecondsSinceEpoch}',
-      systemPrompt: 'Tu es un assistant de test. Réponds en UNE phrase courte.',
       language: 'fr',
     );
 

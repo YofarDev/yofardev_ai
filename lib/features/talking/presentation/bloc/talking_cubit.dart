@@ -5,9 +5,7 @@ import '../../../../core/services/app_lifecycle_service.dart';
 import '../../../../core/services/audio/interruption_service.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../sound/sound.dart';
-import '../../domain/repositories/talking_repository.dart';
 import '../../domain/services/tts_playback_service.dart';
-import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/models/chat_status.dart';
 import '../../../../core/models/failure.dart';
 import '../../../../core/models/talking_phase.dart';
@@ -15,7 +13,6 @@ import 'talking_state.dart';
 
 class TalkingCubit extends Cubit<TalkingState> {
   TalkingCubit(
-    this._repository,
     this._interruptionService,
     this._playbackService,
     this._appLifecycleService,
@@ -58,7 +55,6 @@ class TalkingCubit extends Cubit<TalkingState> {
     );
   }
 
-  final TalkingRepository _repository;
   final InterruptionService _interruptionService;
   final TtsPlaybackService _playbackService;
   final AppLifecycleService _appLifecycleService;
@@ -196,37 +192,6 @@ class TalkingCubit extends Cubit<TalkingState> {
     emit(const TalkingState.idle());
   }
 
-  Future<void> playWaitingSentence(String sentence) async {
-    emit(const TalkingState.waiting());
-
-    try {
-      await _repository.playWaitingSentence(sentence);
-    } catch (e, st) {
-      emit(
-        TalkingState.error(
-          mapExceptionToFailure(e, stackTrace: st, tag: 'TalkingCubit'),
-        ),
-      );
-    }
-  }
-
-  Future<void> generateSpeech(String text) async {
-    emit(const TalkingState.generating());
-
-    try {
-      await _repository.generateSpeech(text);
-      if (isClosed) return;
-      emit(const TalkingState.speaking());
-    } catch (e, st) {
-      if (isClosed) return;
-      emit(
-        TalkingState.error(
-          mapExceptionToFailure(e, stackTrace: st, tag: 'TalkingCubit'),
-        ),
-      );
-    }
-  }
-
   void setSpeakingState() {
     AppLogger.debug(
       'TalkingCubit: setSpeakingState called, current state: ${state.runtimeType}, about to emit SpeakingState',
@@ -244,7 +209,6 @@ class TalkingCubit extends Cubit<TalkingState> {
     _idleCooldownTimer?.cancel();
     _idleCooldownTimer = null;
     _playbackService.cancelAnimation();
-    await _repository.stop();
     if (isClosed) return;
     emit(const TalkingState.idle());
   }

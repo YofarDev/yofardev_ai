@@ -23,7 +23,6 @@ import 'package:yofardev_ai/features/chat/domain/services/chat_streaming_service
 import 'package:yofardev_ai/features/chat/domain/services/chat_title_service.dart';
 import 'package:yofardev_ai/features/chat/domain/services/global_memory_service.dart';
 import 'package:yofardev_ai/features/sound/sound.dart';
-import 'package:yofardev_ai/features/talking/data/repositories/talking_repository_impl.dart';
 import 'package:yofardev_ai/features/talking/talking.dart';
 
 class MockRigChatRepository extends Mock implements ChatRepository {}
@@ -143,13 +142,7 @@ class RealReplyRig {
       appLifecycleService: lifecycle,
       globalMemoryService: memory,
     );
-    talking = TalkingCubit(
-      TalkingRepositoryImpl(),
-      interruption,
-      playback,
-      lifecycle,
-      ttsQueue,
-    );
+    talking = TalkingCubit(interruption, playback, lifecycle, ttsQueue);
   }
 
   static void registerFallbacks() {
@@ -170,9 +163,7 @@ class RealReplyRig {
   final AppLifecycleService lifecycle = AppLifecycleService();
   final InterruptionService interruption = InterruptionService();
   final RecordingSynthesizer synthesizer = RecordingSynthesizer();
-  final TtsPlaybackService playback = TtsPlaybackService(
-    TalkingRepositoryImpl(),
-  );
+  final TtsPlaybackService playback = TtsPlaybackService();
   final MockRigLlmService llm = MockRigLlmService();
   final MockRigChatRepository chatRepository = MockRigChatRepository();
 

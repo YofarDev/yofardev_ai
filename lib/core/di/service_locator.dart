@@ -44,8 +44,6 @@ import '../../features/sound/data/repositories/sound_repository_impl.dart';
 import '../../features/sound/domain/services/tts_queue_service.dart';
 import '../../features/sound/domain/services/tts_synthesizer.dart';
 import '../../features/sound/domain/repositories/sound_repository.dart';
-import '../../features/talking/data/repositories/talking_repository_impl.dart';
-import '../../features/talking/domain/repositories/talking_repository.dart';
 import '../../features/talking/domain/services/playback_clock.dart';
 import '../../features/talking/domain/services/tts_playback_service.dart';
 import '../../features/talking/presentation/bloc/caption_cubit.dart';
@@ -165,7 +163,6 @@ Future<void> setupServiceLocator({
   getIt.registerLazySingleton<ChatLocalDatasource>(
     () => ChatLocalDatasource(
       settingsDatasource: getIt<SettingsLocalDatasource>(),
-      promptDatasource: getIt<PromptDatasource>(),
     ),
   );
   getIt.registerLazySingleton<GlobalMemoryLocalDatasource>(
@@ -235,7 +232,6 @@ Future<void> setupServiceLocator({
     ),
   );
   getIt.registerLazySingleton<SoundRepository>(() => SoundRepositoryImpl());
-  getIt.registerLazySingleton<TalkingRepository>(() => TalkingRepositoryImpl());
   getIt.registerLazySingleton<DemoRepository>(
     () => DemoRepositoryImpl(chatRepository: getIt<ChatRepository>()),
   );
@@ -303,10 +299,7 @@ Future<void> setupServiceLocator({
     ),
   );
   getIt.registerLazySingleton<TtsPlaybackService>(
-    () => TtsPlaybackService(
-      getIt<TalkingRepository>(),
-      clock: getIt<PlaybackClock>(),
-    ),
+    () => TtsPlaybackService(clock: getIt<PlaybackClock>()),
   );
   getIt.registerLazySingleton<AvatarAnimationService>(
     () => AvatarAnimationService(),
@@ -360,7 +353,6 @@ Future<void> setupServiceLocator({
   );
   getIt.registerFactory<TalkingCubit>(
     () => TalkingCubit(
-      getIt<TalkingRepository>(),
       getIt<InterruptionService>(),
       getIt<TtsPlaybackService>(),
       getIt<AppLifecycleService>(),

@@ -12,12 +12,9 @@ import 'package:yofardev_ai/core/services/audio/interruption_service.dart';
 import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
 import 'package:yofardev_ai/core/models/app_lifecycle_event.dart';
 import 'package:yofardev_ai/features/sound/sound.dart';
-import 'package:yofardev_ai/features/talking/domain/repositories/talking_repository.dart';
 import 'package:yofardev_ai/features/talking/domain/services/tts_playback_service.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/talking_cubit.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/talking_state.dart';
-
-class MockTalkingRepository extends Mock implements TalkingRepository {}
 
 class MockTtsPlaybackService implements TtsPlaybackService {
   @override
@@ -69,16 +66,13 @@ class MockTtsPlaybackService implements TtsPlaybackService {
 void main() {
   group('TalkingCubit', () {
     late TalkingCubit cubit;
-    late MockTalkingRepository mockRepository;
     late InterruptionService interruptionService;
     late MockTtsPlaybackService mockPlaybackService;
 
     setUp(() {
-      mockRepository = MockTalkingRepository();
       interruptionService = InterruptionService();
       mockPlaybackService = MockTtsPlaybackService();
       cubit = TalkingCubit(
-        mockRepository,
         interruptionService,
         mockPlaybackService,
         MockAppLifecycleService(),
@@ -111,105 +105,6 @@ void main() {
       });
     });
 
-    group('playWaitingSentence', () {
-      blocTest<TalkingCubit, TalkingState>(
-        'emits waiting then idle on success',
-        build: () {
-          when(
-            () => mockRepository.playWaitingSentence(any()),
-          ).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.playWaitingSentence('Test sentence'),
-        expect: () => <TalkingState>[const TalkingState.waiting()],
-        verify: (_) {
-          verify(
-            () => mockRepository.playWaitingSentence('Test sentence'),
-          ).called(1);
-        },
-      );
-
-      blocTest<TalkingCubit, TalkingState>(
-        'should emit error state on repository failure',
-        build: () {
-          when(
-            () => mockRepository.playWaitingSentence(any()),
-          ).thenThrow(Exception('TTS failed'));
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.playWaitingSentence('Test'),
-        expect: () => <Object>[
-          const TalkingState.waiting(),
-          predicate<TalkingState>(
-            (TalkingState state) => state.maybeWhen(
-              error: (Failure failure, _) =>
-                  failure.cause.toString().contains('TTS failed'),
-              orElse: () => false,
-            ),
-          ),
-        ],
-      );
-    });
-
-    group('generateSpeech', () {
-      blocTest<TalkingCubit, TalkingState>(
-        'emits [generating, speaking] on success',
-        build: () {
-          when(
-            () => mockRepository.generateSpeech(any()),
-          ).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.generateSpeech('Hello'),
-        expect: () => <TalkingState>[
-          const TalkingState.generating(),
-          const TalkingState.speaking(),
-        ],
-        verify: (_) {
-          verify(() => mockRepository.generateSpeech('Hello')).called(1);
-        },
-      );
-
-      blocTest<TalkingCubit, TalkingState>(
-        'emits generating then error on generateSpeech failure',
-        build: () {
-          when(
-            () => mockRepository.generateSpeech(any()),
-          ).thenThrow(Exception('TTS generation failed'));
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.generateSpeech('Error test'),
-        expect: () => <Object>[
-          const TalkingState.generating(),
-          predicate<TalkingState>(
-            (TalkingState state) => state.maybeWhen(
-              error: (Failure failure, _) =>
-                  failure.cause.toString().contains('TTS generation failed'),
-              orElse: () => false,
-            ),
-          ),
-        ],
-      );
-
-      blocTest<TalkingCubit, TalkingState>(
-        'should map generating to loading status',
-        build: () {
-          when(
-            () => mockRepository.generateSpeech(any()),
-          ).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.generateSpeech('Test'),
-        expect: () => <TalkingState>[
-          const TalkingState.generating(),
-          const TalkingState.speaking(),
-        ],
-        verify: (_) {
-          expect(cubit.state.status, TalkingStatus.success);
-        },
-      );
-    });
-
     group('setSpeakingState', () {
       test('should emit speaking state', () {
         cubit.setSpeakingState();
@@ -224,166 +119,33 @@ void main() {
     group('stop', () {
       blocTest<TalkingCubit, TalkingState>(
         'emits idle when stop is called',
-        build: () {
-          when(() => mockRepository.stop()).thenAnswer((_) async {});
-          return cubit;
-        },
+        build: () => cubit,
         seed: () => const TalkingState.speaking(),
         act: (TalkingCubit c) => c.stop(),
         expect: () => <TalkingState>[const TalkingState.idle()],
-        verify: (_) {
-          verify(() => mockRepository.stop()).called(1);
-        },
       );
-
-      test('should propagate repository errors', () async {
-        when(() => mockRepository.stop()).thenThrow(Exception('Stop failed'));
-
-        // stop() doesn't have try/catch, so errors propagate
-        expect(() => cubit.stop(), throwsA(isA<Exception>()));
-      });
     });
 
     group('State extensions', () {
-      blocTest<TalkingCubit, TalkingState>(
-        'shouldShowTalking returns true for generating',
-        build: () {
-          when(
-            () => mockRepository.generateSpeech(any()),
-          ).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.generateSpeech('Test'),
-        verify: (_) {
-          expect(cubit.state.shouldShowTalking, isTrue);
-        },
-      );
+      test('generating shows talking without playing audio', () {
+        const TalkingState state = TalkingState.generating();
 
-      test('shouldShowTalking returns true for speaking', () {
-        cubit.setSpeakingState();
-        expect(cubit.state.shouldShowTalking, isTrue);
+        expect(state.shouldShowTalking, isTrue);
+        expect(state.isPlaying, isFalse);
+        expect(state.status, TalkingStatus.loading);
       });
 
-      test('shouldShowTalking returns false for idle', () {
+      test('waiting plays audio without showing talking', () {
+        const TalkingState state = TalkingState.waiting();
+
+        expect(state.shouldShowTalking, isFalse);
+        expect(state.isPlaying, isTrue);
+      });
+
+      test('idle does neither', () {
         expect(cubit.state.shouldShowTalking, isFalse);
+        expect(cubit.state.isPlaying, isFalse);
       });
-
-      blocTest<TalkingCubit, TalkingState>(
-        'shouldShowTalking returns false for waiting',
-        build: () {
-          when(
-            () => mockRepository.playWaitingSentence(any()),
-          ).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.playWaitingSentence('Test'),
-        expect: () => <TalkingState>[const TalkingState.waiting()],
-        verify: (_) {
-          expect(cubit.state.shouldShowTalking, isFalse);
-        },
-      );
-
-      blocTest<TalkingCubit, TalkingState>(
-        'isPlaying returns true for waiting',
-        build: () {
-          when(
-            () => mockRepository.playWaitingSentence(any()),
-          ).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.playWaitingSentence('Test'),
-        expect: () => <TalkingState>[const TalkingState.waiting()],
-        verify: (_) {
-          expect(cubit.state.isPlaying, isTrue);
-        },
-      );
-
-      test('isPlaying returns true for speaking', () {
-        cubit.setSpeakingState();
-        expect(cubit.state.isPlaying, isTrue);
-      });
-
-      blocTest<TalkingCubit, TalkingState>(
-        'isPlaying returns false for generating and true for speaking',
-        build: () {
-          when(
-            () => mockRepository.generateSpeech(any()),
-          ).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.generateSpeech('Test'),
-        expect: () => <TalkingState>[
-          const TalkingState.generating(),
-          const TalkingState.speaking(),
-        ],
-        verify: (_) {
-          expect(cubit.state.isPlaying, isTrue);
-        },
-      );
-    });
-
-    group('State transitions', () {
-      blocTest<TalkingCubit, TalkingState>(
-        'idle -> waiting -> idle',
-        build: () {
-          when(
-            () => mockRepository.playWaitingSentence(any()),
-          ).thenAnswer((_) async {});
-          when(() => mockRepository.stop()).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) async {
-          await c.playWaitingSentence('Test');
-          await c.stop();
-        },
-        expect: () => <TalkingState>[
-          const TalkingState.waiting(),
-          const TalkingState.idle(),
-        ],
-      );
-
-      blocTest<TalkingCubit, TalkingState>(
-        'idle -> generating -> speaking -> idle',
-        build: () {
-          when(
-            () => mockRepository.generateSpeech(any()),
-          ).thenAnswer((_) async {});
-          when(() => mockRepository.stop()).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) async {
-          await c.generateSpeech('Test');
-          await c.stop();
-        },
-        expect: () => <TalkingState>[
-          const TalkingState.generating(),
-          const TalkingState.speaking(),
-          const TalkingState.idle(),
-        ],
-      );
-
-      blocTest<TalkingCubit, TalkingState>(
-        'error -> idle after stop',
-        build: () {
-          when(
-            () => mockRepository.generateSpeech(any()),
-          ).thenThrow(Exception('Error'));
-          when(() => mockRepository.stop()).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) async {
-          await c.generateSpeech('Test');
-          await c.stop();
-        },
-        expect: () => <Object>[
-          const TalkingState.generating(),
-          predicate<TalkingState>(
-            (TalkingState state) =>
-                state.maybeWhen(error: (_, _) => true, orElse: () => false),
-          ),
-          const TalkingState.idle(),
-        ],
-      );
     });
 
     group('TalkingState value equality', () {
@@ -442,21 +204,15 @@ void main() {
     group('Edge cases', () {
       blocTest<TalkingCubit, TalkingState>(
         'multiple rapid state changes',
-        build: () {
-          when(
-            () => mockRepository.playWaitingSentence(any()),
-          ).thenAnswer((_) async {});
-          when(() => mockRepository.stop()).thenAnswer((_) async {});
-          return cubit;
-        },
+        build: () => cubit,
         act: (TalkingCubit c) async {
-          await c.playWaitingSentence('Test');
+          c.setSpeakingState();
           await c.stop();
           c.setSpeakingState();
           await c.stop();
         },
         expect: () => <TalkingState>[
-          const TalkingState.waiting(),
+          const TalkingState.speaking(),
           const TalkingState.idle(),
           const TalkingState.speaking(),
           const TalkingState.idle(),
@@ -465,50 +221,22 @@ void main() {
 
       blocTest<TalkingCubit, TalkingState>(
         'calling stop when already idle',
-        build: () {
-          when(() => mockRepository.stop()).thenAnswer((_) async {});
-          return cubit;
-        },
+        build: () => cubit,
         seed: () => const TalkingState.idle(),
         act: (TalkingCubit c) => c.stop(),
         expect: () =>
             <TalkingState>[], // No state emitted (same state suppressed)
-        verify: (_) {
-          verify(() => mockRepository.stop()).called(1);
-        },
-      );
-
-      blocTest<TalkingCubit, TalkingState>(
-        'generating state does not play audio',
-        build: () {
-          when(
-            () => mockRepository.generateSpeech(any()),
-          ).thenAnswer((_) async {});
-          return cubit;
-        },
-        act: (TalkingCubit c) => c.generateSpeech('Test'),
-        expect: () => <TalkingState>[
-          const TalkingState.generating(),
-          const TalkingState.speaking(),
-        ],
-        verify: (_) {
-          expect(cubit.state.isPlaying, isTrue);
-        },
       );
     });
 
     group('Interruption', () {
-      late MockTalkingRepository mockRepository;
       late InterruptionService interruptionService;
       late MockTtsPlaybackService mockPlaybackService;
       late TalkingCubit cubit;
 
       setUp(() {
-        mockRepository = MockTalkingRepository();
         interruptionService = InterruptionService();
         mockPlaybackService = MockTtsPlaybackService();
-
-        when(() => mockRepository.stop()).thenAnswer((_) async {});
       });
 
       tearDown(() {
@@ -521,7 +249,6 @@ void main() {
         'emits idle when interrupted while speaking',
         build: () {
           cubit = TalkingCubit(
-            mockRepository,
             interruptionService,
             mockPlaybackService,
             MockAppLifecycleService(),
@@ -538,9 +265,6 @@ void main() {
           const TalkingState.speaking(),
           const TalkingState.idle(),
         ],
-        verify: (_) {
-          verify(() => mockRepository.stop()).called(1);
-        },
       );
     });
   });

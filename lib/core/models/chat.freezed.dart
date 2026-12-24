@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Chat {
 
- String get id; List<ChatEntry> get entries;@AvatarJsonConverter() Avatar get avatar; String get language; String get systemPrompt; ChatPersona get persona; String get title; bool get titleGenerated;
+ String get id; List<ChatEntry> get entries;@AvatarJsonConverter() Avatar get avatar; String get language; ChatPersona get persona; String get title; bool get titleGenerated;
 /// Create a copy of Chat
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $ChatCopyWith<Chat> get copyWith => _$ChatCopyWithImpl<Chat>(this as Chat, _$ide
 @override
 bool operator ==(Object other) {
   final _this = this as Chat;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Chat&&(identical(other.id, _this.id) || other.id == _this.id)&&const DeepCollectionEquality().equals(other.entries, _this.entries)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar)&&(identical(other.language, _this.language) || other.language == _this.language)&&(identical(other.systemPrompt, _this.systemPrompt) || other.systemPrompt == _this.systemPrompt)&&(identical(other.persona, _this.persona) || other.persona == _this.persona)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.titleGenerated, _this.titleGenerated) || other.titleGenerated == _this.titleGenerated));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Chat&&(identical(other.id, _this.id) || other.id == _this.id)&&const DeepCollectionEquality().equals(other.entries, _this.entries)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar)&&(identical(other.language, _this.language) || other.language == _this.language)&&(identical(other.persona, _this.persona) || other.persona == _this.persona)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.titleGenerated, _this.titleGenerated) || other.titleGenerated == _this.titleGenerated));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Chat;
-  return Object.hash(runtimeType,_this.id,const DeepCollectionEquality().hash(_this.entries),_this.avatar,_this.language,_this.systemPrompt,_this.persona,_this.title,_this.titleGenerated);
+  return Object.hash(runtimeType,_this.id,const DeepCollectionEquality().hash(_this.entries),_this.avatar,_this.language,_this.persona,_this.title,_this.titleGenerated);
 }
 
 @override
 String toString() {
   final _this = this as Chat;
-  return 'Chat(id: ${_this.id}, entries: ${_this.entries}, avatar: ${_this.avatar}, language: ${_this.language}, systemPrompt: ${_this.systemPrompt}, persona: ${_this.persona}, title: ${_this.title}, titleGenerated: ${_this.titleGenerated})';
+  return 'Chat(id: ${_this.id}, entries: ${_this.entries}, avatar: ${_this.avatar}, language: ${_this.language}, persona: ${_this.persona}, title: ${_this.title}, titleGenerated: ${_this.titleGenerated})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $ChatCopyWith<$Res>  {
   factory $ChatCopyWith(Chat value, $Res Function(Chat) _then) = _$ChatCopyWithImpl;
 @useResult
 $Res call({
- String id, List<ChatEntry> entries,@AvatarJsonConverter() Avatar avatar, String language, String systemPrompt, ChatPersona persona, String title, bool titleGenerated
+ String id, List<ChatEntry> entries,@AvatarJsonConverter() Avatar avatar, String language, ChatPersona persona, String title, bool titleGenerated
 });
 
 
@@ -71,13 +71,12 @@ class _$ChatCopyWithImpl<$Res>
 
 /// Create a copy of Chat
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? entries = null,Object? avatar = null,Object? language = null,Object? systemPrompt = null,Object? persona = null,Object? title = null,Object? titleGenerated = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? entries = null,Object? avatar = null,Object? language = null,Object? persona = null,Object? title = null,Object? titleGenerated = null,}) {
   return _then(Chat(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,entries: null == entries ? _self.entries : entries // ignore: cast_nullable_to_non_nullable
 as List<ChatEntry>,avatar: null == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
 as Avatar,language: null == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
-as String,systemPrompt: null == systemPrompt ? _self.systemPrompt : systemPrompt // ignore: cast_nullable_to_non_nullable
 as String,persona: null == persona ? _self.persona : persona // ignore: cast_nullable_to_non_nullable
 as ChatPersona,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,titleGenerated: null == titleGenerated ? _self.titleGenerated : titleGenerated // ignore: cast_nullable_to_non_nullable
@@ -172,10 +171,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  List<ChatEntry> entries, @AvatarJsonConverter()  Avatar avatar,  String language,  String systemPrompt,  ChatPersona persona,  String title,  bool titleGenerated)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  List<ChatEntry> entries, @AvatarJsonConverter()  Avatar avatar,  String language,  ChatPersona persona,  String title,  bool titleGenerated)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Chat() when $default != null:
-return $default(_that.id,_that.entries,_that.avatar,_that.language,_that.systemPrompt,_that.persona,_that.title,_that.titleGenerated);case _:
+return $default(_that.id,_that.entries,_that.avatar,_that.language,_that.persona,_that.title,_that.titleGenerated);case _:
   return orElse();
 
 }
@@ -193,10 +192,10 @@ return $default(_that.id,_that.entries,_that.avatar,_that.language,_that.systemP
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  List<ChatEntry> entries, @AvatarJsonConverter()  Avatar avatar,  String language,  String systemPrompt,  ChatPersona persona,  String title,  bool titleGenerated)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  List<ChatEntry> entries, @AvatarJsonConverter()  Avatar avatar,  String language,  ChatPersona persona,  String title,  bool titleGenerated)  $default,) {final _that = this;
 switch (_that) {
 case _Chat():
-return $default(_that.id,_that.entries,_that.avatar,_that.language,_that.systemPrompt,_that.persona,_that.title,_that.titleGenerated);}
+return $default(_that.id,_that.entries,_that.avatar,_that.language,_that.persona,_that.title,_that.titleGenerated);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -210,10 +209,10 @@ return $default(_that.id,_that.entries,_that.avatar,_that.language,_that.systemP
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  List<ChatEntry> entries, @AvatarJsonConverter()  Avatar avatar,  String language,  String systemPrompt,  ChatPersona persona,  String title,  bool titleGenerated)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  List<ChatEntry> entries, @AvatarJsonConverter()  Avatar avatar,  String language,  ChatPersona persona,  String title,  bool titleGenerated)?  $default,) {final _that = this;
 switch (_that) {
 case _Chat() when $default != null:
-return $default(_that.id,_that.entries,_that.avatar,_that.language,_that.systemPrompt,_that.persona,_that.title,_that.titleGenerated);case _:
+return $default(_that.id,_that.entries,_that.avatar,_that.language,_that.persona,_that.title,_that.titleGenerated);case _:
   return null;
 
 }
@@ -225,7 +224,7 @@ return $default(_that.id,_that.entries,_that.avatar,_that.language,_that.systemP
 @JsonSerializable()
 
 class _Chat extends Chat {
-  const _Chat({this.id = '',  List<ChatEntry> entries = const <ChatEntry>[], @AvatarJsonConverter() this.avatar = const Avatar(), this.language = 'fr', this.systemPrompt = '', this.persona = ChatPersona.normal, this.title = '', this.titleGenerated = false}): _entries = entries,super._();
+  const _Chat({this.id = '',  List<ChatEntry> entries = const <ChatEntry>[], @AvatarJsonConverter() this.avatar = const Avatar(), this.language = 'fr', this.persona = ChatPersona.normal, this.title = '', this.titleGenerated = false}): _entries = entries,super._();
   factory _Chat.fromJson(Map<String, dynamic> json) => _$ChatFromJson(json);
 
 @override@JsonKey() final  String id;
@@ -238,7 +237,6 @@ class _Chat extends Chat {
 
 @override@JsonKey()@AvatarJsonConverter() final  Avatar avatar;
 @override@JsonKey() final  String language;
-@override@JsonKey() final  String systemPrompt;
 @override@JsonKey() final  ChatPersona persona;
 @override@JsonKey() final  String title;
 @override@JsonKey() final  bool titleGenerated;
@@ -256,18 +254,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Chat&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other.entries, _entries)&&(identical(other.avatar, avatar) || other.avatar == avatar)&&(identical(other.language, language) || other.language == language)&&(identical(other.systemPrompt, systemPrompt) || other.systemPrompt == systemPrompt)&&(identical(other.persona, persona) || other.persona == persona)&&(identical(other.title, title) || other.title == title)&&(identical(other.titleGenerated, titleGenerated) || other.titleGenerated == titleGenerated));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Chat&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other.entries, _entries)&&(identical(other.avatar, avatar) || other.avatar == avatar)&&(identical(other.language, language) || other.language == language)&&(identical(other.persona, persona) || other.persona == persona)&&(identical(other.title, title) || other.title == title)&&(identical(other.titleGenerated, titleGenerated) || other.titleGenerated == titleGenerated));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,const DeepCollectionEquality().hash(_entries),avatar,language,systemPrompt,persona,title,titleGenerated);
+    return Object.hash(runtimeType,id,const DeepCollectionEquality().hash(_entries),avatar,language,persona,title,titleGenerated);
 }
 
 @override
 String toString() {
-    return 'Chat(id: $id, entries: $entries, avatar: $avatar, language: $language, systemPrompt: $systemPrompt, persona: $persona, title: $title, titleGenerated: $titleGenerated)';
+    return 'Chat(id: $id, entries: $entries, avatar: $avatar, language: $language, persona: $persona, title: $title, titleGenerated: $titleGenerated)';
 }
 
 
@@ -278,7 +276,7 @@ abstract mixin class _$ChatCopyWith<$Res> implements $ChatCopyWith<$Res> {
   factory _$ChatCopyWith(_Chat value, $Res Function(_Chat) _then) = __$ChatCopyWithImpl;
 @override @useResult
 $Res call({
- String id, List<ChatEntry> entries,@AvatarJsonConverter() Avatar avatar, String language, String systemPrompt, ChatPersona persona, String title, bool titleGenerated
+ String id, List<ChatEntry> entries,@AvatarJsonConverter() Avatar avatar, String language, ChatPersona persona, String title, bool titleGenerated
 });
 
 
@@ -295,13 +293,12 @@ class __$ChatCopyWithImpl<$Res>
 
 /// Create a copy of Chat
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? entries = null,Object? avatar = null,Object? language = null,Object? systemPrompt = null,Object? persona = null,Object? title = null,Object? titleGenerated = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? entries = null,Object? avatar = null,Object? language = null,Object? persona = null,Object? title = null,Object? titleGenerated = null,}) {
   return _then(_Chat(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,entries: null == entries ? _self._entries : entries // ignore: cast_nullable_to_non_nullable
 as List<ChatEntry>,avatar: null == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
 as Avatar,language: null == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
-as String,systemPrompt: null == systemPrompt ? _self.systemPrompt : systemPrompt // ignore: cast_nullable_to_non_nullable
 as String,persona: null == persona ? _self.persona : persona // ignore: cast_nullable_to_non_nullable
 as ChatPersona,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,titleGenerated: null == titleGenerated ? _self.titleGenerated : titleGenerated // ignore: cast_nullable_to_non_nullable

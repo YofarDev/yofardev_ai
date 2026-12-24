@@ -144,10 +144,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     lifecycle = AppLifecycleService();
     final SettingsLocalDatasource settings = SettingsLocalDatasource();
-    datasource = ChatLocalDatasource(
-      settingsDatasource: settings,
-      promptDatasource: _FakePromptDatasource(),
-    );
+    datasource = ChatLocalDatasource(settingsDatasource: settings);
     await (await SharedPreferences.getInstance()).setString(
       'chat_${seeded.id}',
       json.encode(seeded.toMap()),

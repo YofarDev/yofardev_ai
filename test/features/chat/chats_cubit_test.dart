@@ -696,7 +696,6 @@ void main() {
       expect(chat.entries, isEmpty);
       expect(chat.avatar, const Avatar());
       expect(chat.language, 'fr');
-      expect(chat.systemPrompt, '');
       expect(chat.persona, ChatPersona.normal);
     });
 
@@ -704,13 +703,11 @@ void main() {
       const Chat chat = Chat(
         id: 'test-id',
         language: 'fr',
-        systemPrompt: 'You are helpful',
         persona: ChatPersona.assistant,
       );
 
       expect(chat.id, 'test-id');
       expect(chat.language, 'fr');
-      expect(chat.systemPrompt, 'You are helpful');
       expect(chat.persona, ChatPersona.assistant);
     });
 
@@ -751,7 +748,6 @@ void main() {
           ),
         ],
         language: 'fr',
-        systemPrompt: 'Test prompt',
         persona: ChatPersona.coach,
       );
 
@@ -762,7 +758,6 @@ void main() {
       expect(deserialized.entries.length, chat.entries.length);
       expect(deserialized.entries.first.body, chat.entries.first.body);
       expect(deserialized.language, chat.language);
-      expect(deserialized.systemPrompt, chat.systemPrompt);
       expect(deserialized.persona, chat.persona);
     });
 

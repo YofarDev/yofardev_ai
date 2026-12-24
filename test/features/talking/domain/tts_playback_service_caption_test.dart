@@ -1,18 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
 import 'package:yofardev_ai/core/models/avatar_gesture.dart';
-import 'package:yofardev_ai/features/talking/domain/repositories/talking_repository.dart';
 import 'package:yofardev_ai/features/talking/domain/services/tts_playback_service.dart';
-
-class _MockTalkingRepository extends Mock implements TalkingRepository {}
 
 void main() {
   late TtsPlaybackService service;
   late List<PlaybackEvent> events;
 
   setUp(() {
-    service = TtsPlaybackService(_MockTalkingRepository());
+    service = TtsPlaybackService();
     events = <PlaybackEvent>[];
     service.events.listen(events.add);
   });

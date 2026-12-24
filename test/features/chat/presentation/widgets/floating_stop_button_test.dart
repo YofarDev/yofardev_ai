@@ -34,7 +34,6 @@ import 'package:yofardev_ai/features/chat/presentation/bloc/chat_state.dart';
 import 'package:yofardev_ai/features/chat/presentation/widgets/floating_stop_button.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
 import 'package:yofardev_ai/features/sound/domain/tts_queue_item.dart';
-import 'package:yofardev_ai/features/talking/domain/repositories/talking_repository.dart';
 import 'package:yofardev_ai/features/talking/domain/services/tts_playback_service.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/talking_cubit.dart';
 import 'package:yofardev_ai/core/l10n/app_localization_delegates.dart';
@@ -283,8 +282,6 @@ ChatStreamingService createMockChatStreamingService({
 class MockStreamProcessorService extends Mock
     implements StreamProcessorService {}
 
-class MockTalkingRepository extends Mock implements TalkingRepository {}
-
 class MockTtsPlaybackService implements TtsPlaybackService {
   @override
   void announceSpeech(Duration lead, {Viseme? onset}) {}
@@ -437,22 +434,12 @@ void main() {
     late InterruptionService interruptionService;
     late ChatCubit chatsCubit;
     late TalkingCubit talkingCubit;
-    late MockTalkingRepository talkingRepository;
     late MockTtsPlaybackService playbackService;
 
     setUp(() {
       interruptionService = InterruptionService();
-      talkingRepository = MockTalkingRepository();
       playbackService = MockTtsPlaybackService();
-      when(() => talkingRepository.stop()).thenAnswer((_) async {});
-      when(
-        () => talkingRepository.generateSpeech(any()),
-      ).thenAnswer((_) async {});
-      when(
-        () => talkingRepository.playWaitingSentence(any()),
-      ).thenAnswer((_) async {});
       talkingCubit = TalkingCubit(
-        talkingRepository,
         interruptionService,
         playbackService,
         MockAppLifecycleService(),

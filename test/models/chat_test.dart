@@ -15,7 +15,6 @@ void main() {
       expect(chat.entries, <ChatEntry>[]);
       expect(chat.avatar, const Avatar());
       expect(chat.language, 'fr');
-      expect(chat.systemPrompt, '');
       expect(chat.persona, ChatPersona.normal);
     });
 
@@ -33,14 +32,12 @@ void main() {
         entries: entries,
         avatar: const Avatar(background: AvatarScene.beach),
         language: 'fr',
-        systemPrompt: 'You are helpful',
         persona: ChatPersona.assistant,
       );
       expect(chat.id, 'chat123');
       expect(chat.entries.length, 1);
       expect(chat.avatar.background, AvatarScene.beach);
       expect(chat.language, 'fr');
-      expect(chat.systemPrompt, 'You are helpful');
       expect(chat.persona, ChatPersona.assistant);
     });
 
@@ -89,7 +86,6 @@ void main() {
         entries: entries,
         avatar: const Avatar(background: AvatarScene.beach),
         language: 'fr',
-        systemPrompt: 'You are helpful',
         persona: ChatPersona.assistant,
       );
 
@@ -99,7 +95,6 @@ void main() {
       expect(map['entries'] is List, true);
       expect(map['avatar'] is Map<String, dynamic>, true);
       expect(map['language'], 'fr');
-      expect(map['systemPrompt'], 'You are helpful');
       expect(map['persona'], 'assistant');
     });
 
@@ -117,7 +112,6 @@ void main() {
         'entries': entries.map((ChatEntry e) => e.toJson()).toList(),
         'avatar': const Avatar().toMap(),
         'language': 'fr',
-        'systemPrompt': 'You are helpful',
         'persona': 'assistant',
       };
 
@@ -126,7 +120,6 @@ void main() {
       expect(chat.id, 'chat123');
       expect(chat.entries.length, 1);
       expect(chat.language, 'fr');
-      expect(chat.systemPrompt, 'You are helpful');
       expect(chat.persona, ChatPersona.assistant);
     });
 
@@ -149,6 +142,21 @@ void main() {
 
       expect(deserialized.id, 'chat123');
       expect(deserialized.language, 'fr');
+    });
+
+    test('should load a chat saved with a systemPrompt', () {
+      // Older versions stored a copy of the system prompt in every chat.
+      final Chat chat = Chat.fromMap(<String, dynamic>{
+        'id': 'chat123',
+        'avatar': const Avatar().toMap(),
+        'language': 'en',
+        'systemPrompt': 'You are helpful',
+        'persona': 'coach',
+      });
+
+      expect(chat.id, 'chat123');
+      expect(chat.persona, ChatPersona.coach);
+      expect(chat.toMap(), isNot(contains('systemPrompt')));
     });
 
     test('should handle empty entries list', () {

@@ -5,14 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/models/chat_entry.dart';
-import 'package:yofardev_ai/core/services/prompt_datasource.dart';
 import 'package:yofardev_ai/core/services/settings_local_datasource.dart';
 import 'package:yofardev_ai/features/chat/data/datasources/chat_local_datasource.dart';
-
-class _FakePromptDatasource implements PromptDatasource {
-  @override
-  Future<String> getSystemPrompt() async => 'system';
-}
 
 ChatEntry _entry(String id, {EntryType type = EntryType.user}) =>
     ChatEntry(id: id, entryType: type, body: id, timestamp: DateTime(2026));
@@ -38,7 +32,6 @@ void main() {
     });
     datasource = ChatLocalDatasource(
       settingsDatasource: SettingsLocalDatasource(),
-      promptDatasource: _FakePromptDatasource(),
     );
     return SharedPreferences.getInstance();
   }

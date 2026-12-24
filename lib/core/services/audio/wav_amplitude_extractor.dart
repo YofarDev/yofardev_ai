@@ -5,15 +5,13 @@ import 'wav_pcm.dart';
 
 /// Pure-Dart WAV amplitude extraction.
 ///
-/// The `audio_analyzer` plugin ignores `samplesPerSecond` on Android
-/// (Amplituda, ~85 ms frames) while iOS/macOS give 25 ms RMS frames. All TTS
-/// output in this app is WAV, so we parse the bytes ourselves to get
-/// platform-independent 40 fps amplitudes.
+/// All TTS output in this app is WAV, so the bytes are parsed here: the same
+/// 40 fps amplitudes on every platform, without a native plugin.
 class WavAmplitudeExtractor {
   const WavAmplitudeExtractor({this.framesPerSecond = 40});
 
-  /// Number of amplitude frames per second of audio (matches the Swift
-  /// plugin's `round(rms * 100).clamp(0, 100)` on 25 ms windows).
+  /// Number of amplitude frames per second of audio. Each value is
+  /// `round(rms * 100).clamp(0, 100)` over one window.
   final int framesPerSecond;
 
   /// Extracts one amplitude value (0-100) per [framesPerSecond] window of

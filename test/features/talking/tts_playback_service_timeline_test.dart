@@ -2,16 +2,12 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
 import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/core/models/performance/speech_timeline.dart';
 import 'package:yofardev_ai/core/models/performance/viseme.dart';
-import 'package:yofardev_ai/features/talking/domain/repositories/talking_repository.dart';
 import 'package:yofardev_ai/features/talking/domain/services/playback_clock.dart';
 import 'package:yofardev_ai/features/talking/talking.dart';
-
-class _MockTalkingRepository extends Mock implements TalkingRepository {}
 
 /// Stopwatch advanced by the test (deterministic under [fakeAsync]).
 class _FakeStopwatch implements Stopwatch {
@@ -65,19 +61,14 @@ class _NoPositionSource implements PlaybackPositionSource {
 }
 
 void main() {
-  late _MockTalkingRepository repository;
-
-  setUp(() {
-    repository = _MockTalkingRepository();
-    when(repository.stop).thenAnswer((_) async {});
-  });
+  setUp(() {});
 
   group('SpeechTimelineEvent', () {
     late TtsPlaybackService service;
     late List<PlaybackEvent> events;
 
     setUp(() {
-      service = TtsPlaybackService(repository);
+      service = TtsPlaybackService();
       events = <PlaybackEvent>[];
       service.events.listen(events.add);
     });
@@ -179,7 +170,7 @@ void main() {
     late List<PlaybackEvent> events;
 
     setUp(() {
-      service = TtsPlaybackService(repository);
+      service = TtsPlaybackService();
       events = <PlaybackEvent>[];
       service.events.listen(events.add);
     });
@@ -244,7 +235,6 @@ void main() {
       fakeAsync((FakeAsync async) {
         final _FakeStopwatch stopwatch = _FakeStopwatch();
         final TtsPlaybackService timed = TtsPlaybackService(
-          repository,
           tick: const Duration(milliseconds: 10),
           stopwatchFactory: () => stopwatch,
         );
@@ -282,7 +272,6 @@ void main() {
       fakeAsync((FakeAsync async) {
         final _FakeStopwatch stopwatch = _FakeStopwatch();
         final TtsPlaybackService service = TtsPlaybackService(
-          repository,
           stopwatchFactory: () => stopwatch,
         );
         expect(service.speechPosition, isNull);
@@ -311,10 +300,7 @@ void main() {
           source: _NoPositionSource(),
           stopwatchFactory: () => stopwatch,
         );
-        final TtsPlaybackService service = TtsPlaybackService(
-          repository,
-          clock: clock,
-        );
+        final TtsPlaybackService service = TtsPlaybackService(clock: clock);
         final List<PlaybackEvent> events = <PlaybackEvent>[];
         service.events.listen(events.add);
         expect(service.speechPosition, isNull);

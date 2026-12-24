@@ -16,7 +16,6 @@ import 'package:yofardev_ai/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:yofardev_ai/core/models/voice_effect.dart';
 import 'package:yofardev_ai/core/services/audio/voice_effects_service.dart';
 import 'package:yofardev_ai/features/sound/sound.dart';
-import 'package:yofardev_ai/features/talking/data/repositories/talking_repository_impl.dart';
 import 'package:yofardev_ai/features/talking/talking.dart';
 
 class _MockChatRepository extends Mock implements ChatRepository {}
@@ -106,9 +105,8 @@ class ReplyRig {
       globalMemoryService: memory,
     );
     talking = TalkingCubit(
-      TalkingRepositoryImpl(),
       interruption,
-      TtsPlaybackService(TalkingRepositoryImpl()),
+      TtsPlaybackService(),
       lifecycle,
       ttsQueue,
     );

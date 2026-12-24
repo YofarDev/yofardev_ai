@@ -28,7 +28,7 @@ The suite's feature-flow tests pump the **real** dependency chain and replace
 only the I/O seams with fakes — the opposite of isolated unit tests, on purpose:
 
 - `test/features/home/presentation/widgets/stage/real_reply_rig.dart` — real
-  `ChatStreamingService` + `TalkingRepositoryImpl`, mocked LLM/settings I/O
+  `ChatStreamingService`, mocked LLM/settings I/O
 - `test/features/chat/bloc/chat_reply_failure_harness.dart` — the reply path
   driven to failure
 - `test/features/home/stage_harness.dart` — the stage assembled with fakes

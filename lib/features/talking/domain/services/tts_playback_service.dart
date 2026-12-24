@@ -4,7 +4,6 @@ import '../../../../core/models/avatar_cue.dart';
 import '../../../../core/models/performance/speech_timeline.dart';
 import '../../../../core/models/performance/viseme.dart';
 import '../../../../core/utils/logger.dart';
-import '../repositories/talking_repository.dart';
 import 'playback_clock.dart';
 
 sealed class PlaybackEvent {
@@ -80,16 +79,13 @@ class CaptionEvent extends PlaybackEvent {
 /// open-loop timer index: every tick derives the frame index from the clock's
 /// position, so a stalled UI isolate jumps straight to the real frame.
 class TtsPlaybackService {
-  TtsPlaybackService(
-    this._repository, {
+  TtsPlaybackService({
     PlaybackClock? clock,
     Duration? tick,
     Stopwatch Function()? stopwatchFactory,
   }) : _clock = clock,
        tick = tick ?? defaultTick,
        _stopwatchFactory = stopwatchFactory ?? Stopwatch.new;
-
-  final TalkingRepository _repository;
 
   /// Closed-loop clock anchored to the player position; null on platforms
   /// without a position source (tests, web), where a pure stopwatch drives
@@ -146,7 +142,6 @@ class TtsPlaybackService {
   /// Ends the current sentence (it finished playing).
   Future<void> stop() async {
     _cancelAnimation();
-    await _repository.stop();
     _controller.add(const SpeakingStoppedEvent());
   }
 
@@ -155,7 +150,6 @@ class TtsPlaybackService {
   Future<void> interrupt() async {
     _cancelAnimation();
     _controller.add(const SpeakingStoppedEvent(interrupted: true));
-    await _repository.stop();
   }
 
   /// Swaps the timeline of the sentence now playing for [timeline], its late

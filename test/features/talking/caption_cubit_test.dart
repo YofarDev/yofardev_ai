@@ -8,18 +8,15 @@ import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/result.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
 import 'package:yofardev_ai/core/services/audio/interruption_service.dart';
-import 'package:yofardev_ai/features/talking/domain/repositories/talking_repository.dart';
 import 'package:yofardev_ai/features/talking/domain/services/tts_playback_service.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/caption_cubit.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/caption_state.dart';
 
 class _MockSettingsRepository extends Mock implements SettingsRepository {}
 
-class _MockTalkingRepository extends Mock implements TalkingRepository {}
-
 /// Playback service whose event stream the test drives directly.
 class _FakePlaybackService extends TtsPlaybackService {
-  _FakePlaybackService() : super(_MockTalkingRepository());
+  _FakePlaybackService();
 
   final StreamController<PlaybackEvent> _events =
       StreamController<PlaybackEvent>.broadcast(sync: true);

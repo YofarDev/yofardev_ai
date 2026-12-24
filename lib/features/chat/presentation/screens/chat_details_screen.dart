@@ -168,7 +168,6 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
           'chat_id': chat.id,
           'persona': chat.persona.name,
           'language': chat.language,
-          'system_prompt': chat.systemPrompt,
           'avatar_config': chat.avatar.toMap(),
           'created_at': chat.entries.isNotEmpty
               ? chat.entries.first.timestamp.toIso8601String()

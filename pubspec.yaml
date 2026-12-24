@@ -17,7 +17,6 @@ dependencies:
   phonon_flutter: ^0.1.1
   path_provider: ^2.1.5
   shared_preferences: ^2.5.4
-  audio_analyzer: ^0.1.2
   flutter_bloc: ^9.1.1
   nested: ^1.0.0
   flutter_parsed_text: ^2.2.1
@@ -26,7 +25,6 @@ dependencies:
   path: ^1.9.1
   speech_to_text: ^7.3.0
   permission_handler: ^13.0.2
-  flutter_volume_controller: ^2.0.2
   http: ^1.6.0
   geocoding: ^5.0.0
   geolocator: ^14.0.2
