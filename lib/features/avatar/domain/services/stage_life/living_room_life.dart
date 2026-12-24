@@ -31,7 +31,7 @@ const _Light _lampOff = (
   lit: 0xFF8290C8,
   shade: 0xFFBCC2E0,
   rim: 0xFF5C88D8,
-  rimStrength: .62,
+  rimStrength: .3,
 );
 
 /// The living room at night: the lamp, the cat, the windows of the city, and
