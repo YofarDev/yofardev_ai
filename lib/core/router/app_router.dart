@@ -215,7 +215,7 @@ class AppRouter {
       GoRoute(
         path: RouteConstants.imageFullScreen,
         pageBuilder: (BuildContext context, GoRouterState state) {
-          final String? path = state.pathParameters['path'];
+          final String? path = state.uri.queryParameters['path'];
           return MaterialPage<void>(
             key: state.pageKey,
             child: ImageFullScreen(imagePath: path ?? ''),

@@ -28,10 +28,9 @@ class SettingsPage extends StatefulWidget {
 }
 
 class SettingsPageState extends State<SettingsPage> {
-  final TextEditingController _baseSystemPromptController =
-      TextEditingController();
   final TextEditingController _usernameController = TextEditingController();
   bool _isSoundEffectsEnabled = true;
+  bool _soundEffectsTouched = false;
   ChatPersona _persona = ChatPersona.assistant;
   bool _personaSelected = false;
 
@@ -47,7 +46,6 @@ class SettingsPageState extends State<SettingsPage> {
     _isSoundEffectsEnabled = settingsState.soundEffectsEnabled;
     _persona = settingsState.persona;
     _usernameController.text = settingsState.username ?? '';
-    _baseSystemPromptController.text = settingsState.systemPrompt ?? '';
     _loadSettings();
   }
 
@@ -59,17 +57,22 @@ class SettingsPageState extends State<SettingsPage> {
     await settingsCubit.loadSoundEffects();
 
     if (!mounted) return;
-    setState(() {});
+    setState(() {
+      // Nothing loads this one before the page: without it, the save would
+      // write the default back over the stored choice.
+      if (!_soundEffectsTouched) {
+        _isSoundEffectsEnabled = settingsCubit.state.soundEffectsEnabled;
+      }
+    });
   }
 
   void _onSaveButtonPressed() async {
     final SettingsCubit settingsCubit = context.read<SettingsCubit>();
 
-    if (_baseSystemPromptController.text.isNotEmpty) {
-      await settingsCubit.setSystemPrompt(_baseSystemPromptController.text);
-    }
-    if (_usernameController.text.isNotEmpty) {
-      await settingsCubit.setUsername(_usernameController.text);
+    // Cleared on purpose is a choice too: the avatar forgets the name.
+    final String username = _usernameController.text.trim();
+    if (username != (settingsCubit.state.username ?? '')) {
+      await settingsCubit.setUsername(username);
     }
     await settingsCubit.setPersona(_persona);
     await settingsCubit.setSoundEffects(_isSoundEffectsEnabled);
@@ -90,11 +93,9 @@ class SettingsPageState extends State<SettingsPage> {
       // never clobbered mid-save.
       listenWhen: (SettingsState previous, SettingsState current) =>
           previous.username != current.username ||
-          previous.systemPrompt != current.systemPrompt ||
           previous.persona != current.persona,
       listener: (BuildContext context, SettingsState state) {
         _usernameController.text = state.username ?? '';
-        _baseSystemPromptController.text = state.systemPrompt ?? '';
         if (!_personaSelected) {
           setState(() {
             _persona = state.persona;
@@ -155,6 +156,7 @@ class SettingsPageState extends State<SettingsPage> {
                           onChanged: (bool value) {
                             setState(() {
                               _isSoundEffectsEnabled = value;
+                              _soundEffectsTouched = true;
                             });
                           },
                         ),

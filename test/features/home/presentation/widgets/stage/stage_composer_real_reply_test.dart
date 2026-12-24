@@ -148,7 +148,9 @@ void main() {
     expect(orbState(tester), ComposerOrbState.idle);
   });
 
-  testWidgets('an empty reply leaves thinking', (WidgetTester tester) async {
+  testWidgets('an empty reply leaves thinking with an error', (
+    WidgetTester tester,
+  ) async {
     await pumpComposer(tester);
     await send(tester, 'Hello');
     // The provider ends the reply without a word.
@@ -160,6 +162,11 @@ void main() {
 
     expect(rig.synthesizer.texts, isEmpty);
     expect(rig.talking.state.phase, TalkingPhase.idle);
+    expect(orbState(tester), ComposerOrbState.error);
+
+    await tester.pump(StageComposer.errorFlash);
     expect(orbState(tester), ComposerOrbState.idle);
+    // Lets the toast go.
+    await tester.pump(const Duration(seconds: 10));
   });
 }

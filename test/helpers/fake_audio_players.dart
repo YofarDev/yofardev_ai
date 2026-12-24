@@ -30,6 +30,13 @@ class FakeAudioPlayersPlatform {
 
   final Map<String, _FakePlayer> _players = <String, _FakePlayer>{};
 
+  final Map<String, Completer<void>> _slowSources = <String, Completer<void>>{};
+
+  /// Holds every load of [url] until the returned completer completes (a
+  /// platform that takes its time to prepare the file).
+  Completer<void> holdSource(String url) =>
+      _slowSources[url] = Completer<void>();
+
   /// Whether a live player is playing the source at [url].
   bool isPlaying(String url) =>
       _players.values.any((_FakePlayer p) => p.url == url && p.playing);
@@ -97,6 +104,7 @@ class _FakeAudioplayers extends AudioplayersPlatformInterface {
     String? mimeType,
   }) async {
     final _FakePlayer player = _fake._player(playerId);
+    await _fake._slowSources[url]?.future;
     player
       ..url = url
       ..playing = false

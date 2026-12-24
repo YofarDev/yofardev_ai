@@ -160,13 +160,13 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String text,  int index)?  sentence,TResult Function( Map<String, dynamic> json)?  metadata,TResult Function()?  complete,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String text,  int index)?  sentence,TResult Function( Map<String, dynamic> json)?  metadata,TResult Function()?  complete,TResult Function( String message,  LlmErrorKind kind)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SentenceChunkSentence() when sentence != null:
 return sentence(_that.text,_that.index);case _SentenceChunkMetadata() when metadata != null:
 return metadata(_that.json);case _SentenceChunkComplete() when complete != null:
 return complete();case _SentenceChunkError() when error != null:
-return error(_that.message);case _:
+return error(_that.message,_that.kind);case _:
   return orElse();
 
 }
@@ -184,13 +184,13 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String text,  int index)  sentence,required TResult Function( Map<String, dynamic> json)  metadata,required TResult Function()  complete,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String text,  int index)  sentence,required TResult Function( Map<String, dynamic> json)  metadata,required TResult Function()  complete,required TResult Function( String message,  LlmErrorKind kind)  error,}) {final _that = this;
 switch (_that) {
 case _SentenceChunkSentence():
 return sentence(_that.text,_that.index);case _SentenceChunkMetadata():
 return metadata(_that.json);case _SentenceChunkComplete():
 return complete();case _SentenceChunkError():
-return error(_that.message);}
+return error(_that.message,_that.kind);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -204,13 +204,13 @@ return error(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String text,  int index)?  sentence,TResult? Function( Map<String, dynamic> json)?  metadata,TResult? Function()?  complete,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String text,  int index)?  sentence,TResult? Function( Map<String, dynamic> json)?  metadata,TResult? Function()?  complete,TResult? Function( String message,  LlmErrorKind kind)?  error,}) {final _that = this;
 switch (_that) {
 case _SentenceChunkSentence() when sentence != null:
 return sentence(_that.text,_that.index);case _SentenceChunkMetadata() when metadata != null:
 return metadata(_that.json);case _SentenceChunkComplete() when complete != null:
 return complete();case _SentenceChunkError() when error != null:
-return error(_that.message);case _:
+return error(_that.message,_that.kind);case _:
   return null;
 
 }
@@ -419,10 +419,11 @@ String toString() {
 @JsonSerializable()
 
 class _SentenceChunkError implements SentenceChunk {
-  const _SentenceChunkError(this.message, { String? $type}): $type = $type ?? 'error';
+  const _SentenceChunkError(this.message, {this.kind = LlmErrorKind.unknown,  String? $type}): $type = $type ?? 'error';
   factory _SentenceChunkError.fromJson(Map<String, dynamic> json) => _$SentenceChunkErrorFromJson(json);
 
  final  String message;
+@JsonKey() final  LlmErrorKind kind;
 
 @JsonKey(name: 'runtimeType')
 final String $type;
@@ -441,18 +442,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SentenceChunkError&&(identical(other.message, message) || other.message == message));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SentenceChunkError&&(identical(other.message, message) || other.message == message)&&(identical(other.kind, kind) || other.kind == kind));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,message);
+    return Object.hash(runtimeType,message,kind);
 }
 
 @override
 String toString() {
-    return 'SentenceChunk.error(message: $message)';
+    return 'SentenceChunk.error(message: $message, kind: $kind)';
 }
 
 
@@ -463,7 +464,7 @@ abstract mixin class _$SentenceChunkErrorCopyWith<$Res> implements $SentenceChun
   factory _$SentenceChunkErrorCopyWith(_SentenceChunkError value, $Res Function(_SentenceChunkError) _then) = __$SentenceChunkErrorCopyWithImpl;
 @useResult
 $Res call({
- String message
+ String message, LlmErrorKind kind
 });
 
 
@@ -480,10 +481,11 @@ class __$SentenceChunkErrorCopyWithImpl<$Res>
 
 /// Create a copy of SentenceChunk
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? message = null,Object? kind = null,}) {
   return _then(_SentenceChunkError(
 null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
-as String,
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as LlmErrorKind,
   ));
 }
 

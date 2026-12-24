@@ -3,6 +3,17 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'llm_stream_chunk.freezed.dart';
 part 'llm_stream_chunk.g.dart';
 
+/// What went wrong with a request, as far as the user can act on it.
+enum LlmErrorKind {
+  /// The provider refused the settings: key, model or address.
+  config,
+
+  /// The provider could not be reached, or is overloaded.
+  network,
+
+  unknown,
+}
+
 /// Represents a chunk of data from streaming LLM response
 @freezed
 sealed class LlmStreamChunk with _$LlmStreamChunk {
@@ -13,7 +24,10 @@ sealed class LlmStreamChunk with _$LlmStreamChunk {
   }) = _LlmStreamChunkText;
 
   /// An error occurred during streaming
-  const factory LlmStreamChunk.error(String message) = _LlmStreamChunkError;
+  const factory LlmStreamChunk.error(
+    String message, {
+    @Default(LlmErrorKind.unknown) LlmErrorKind kind,
+  }) = _LlmStreamChunkError;
 
   /// A fragment of a thinking model's chain of thought
   /// (`delta.reasoning_content`, DeepSeek-style). Carries no speakable

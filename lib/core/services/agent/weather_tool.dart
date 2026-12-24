@@ -4,6 +4,7 @@ import '../../models/weather_report.dart';
 import '../../utils/logger.dart';
 import 'weather_service.dart';
 import 'agent_tool.dart';
+import 'tool_error.dart';
 
 /// Fetches the weather for [location]: the JSON for the LLM and the report.
 typedef WeatherFetch =
@@ -75,7 +76,7 @@ class WeatherTool extends AgentTool {
       }
       return result.json;
     } catch (e) {
-      return 'Error getting weather: $e';
+      return 'Error getting weather: ${describeToolError(e)}';
     }
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/models/chat_entry.dart';
@@ -183,10 +184,7 @@ void main() {
       return request.stream;
     });
     when(
-      () => chatRepository.updateChat(
-        id: any(named: 'id'),
-        updatedChat: any(named: 'updatedChat'),
-      ),
+      () => chatRepository.saveEntries(any(), any()),
     ).thenAnswer((_) async => Result<void>.ok(null));
   });
 
@@ -229,7 +227,7 @@ void main() {
       finals[name] = chat;
       log.add('$name:complete');
     },
-    onError: (String e) => log.add('$name:error'),
+    onError: (Failure _) => log.add('$name:error'),
   );
 
   Future<void> waitFor(bool Function() condition) async {
@@ -407,25 +405,29 @@ void main() {
 
     // A's answer round (a third request) never starts.
     expect(requests, hasLength(2));
-    requests[1].add(const LlmStreamChunk.complete());
+    requests[1]
+      ..add(const LlmStreamChunk.text(content: 'Fresh.', isComplete: false))
+      ..add(const LlmStreamChunk.complete());
     unawaited(requests[1].close());
     await second.timeout(const Duration(seconds: 1));
-    expect(log, <String>['execute', 'A:complete', 'B:complete']);
+    expect(log, <String>[
+      'execute',
+      'A:complete',
+      'B:update:Fresh.',
+      'B:complete',
+    ]);
   });
 
   group('no empty reply is stored', () {
-    /// The chat last persisted through the repository.
-    Chat persisted() =>
+    /// The messages last persisted through the repository.
+    List<ChatEntry> persisted() =>
         verify(
-              () => chatRepository.updateChat(
-                id: any(named: 'id'),
-                updatedChat: captureAny(named: 'updatedChat'),
-              ),
+              () => chatRepository.saveEntries(any(), captureAny()),
             ).captured.last
-            as Chat;
+            as List<ChatEntry>;
 
-    List<EntryType> types(Chat chat) =>
-        chat.entries.map((ChatEntry e) => e.entryType).toList();
+    List<EntryType> types(List<ChatEntry> entries) =>
+        entries.map((ChatEntry e) => e.entryType).toList();
 
     test('Stop before the first sentence keeps only the prompt', () async {
       final ChatStreamingService service = buildService();
@@ -434,16 +436,16 @@ void main() {
       await interruption.interrupt();
       await reply.timeout(const Duration(seconds: 1));
 
-      final Chat saved = persisted();
-      expect(types(finals['Hello']!), <EntryType>[EntryType.user]);
+      final List<ChatEntry> saved = persisted();
+      expect(types(finals['Hello']!.entries), <EntryType>[EntryType.user]);
       expect(types(saved), <EntryType>[EntryType.user]);
-      expect(saved.entries.single.body, 'Hello');
+      expect(saved.single.body, 'Hello');
       // Still a first exchange: the title gets generated as before.
       expect(
         ChatTitleService(
           chatRepository: chatRepository,
           llmService: llmService,
-        ).shouldGenerateTitle(saved),
+        ).shouldGenerateTitle(finals['Hello']!),
         isTrue,
       );
     });
@@ -502,12 +504,13 @@ void main() {
       await interruption.interrupt();
       await reply.timeout(const Duration(seconds: 1));
 
-      final Chat saved = persisted();
+      final List<ChatEntry> saved = persisted();
       expect(types(saved), <EntryType>[EntryType.user, EntryType.yofardev]);
-      expect(saved.entries.last.body, 'Hi there.');
+      expect(saved.last.body, 'Hi there.');
     });
 
-    test('a reply that ends without a word stores only the prompt', () async {
+    test('a reply that ends without a word is an error and stores only the '
+        'prompt', () async {
       final ChatStreamingService service = buildService();
       final Future<void> reply = run(service, 'Hello');
       await waitFor(() => requests.isNotEmpty && requests[0].hasListener);
@@ -516,6 +519,34 @@ void main() {
       await reply.timeout(const Duration(seconds: 1));
 
       expect(types(persisted()), <EntryType>[EntryType.user]);
+      expect(log, <String>['Hello:error']);
+    });
+
+    test('the prompt is saved before the model answers', () async {
+      final ChatStreamingService service = buildService();
+      final Future<void> reply = run(service, 'Hello');
+      await waitFor(() => requests.isNotEmpty && requests[0].hasListener);
+      expect(persisted().single.body, 'Hello');
+      await interruption.interrupt();
+      await reply.timeout(const Duration(seconds: 1));
+    });
+
+    test('a connection lost midway keeps what was received', () async {
+      final ChatStreamingService service = buildService();
+      final Future<void> reply = run(service, 'Hello');
+      await waitFor(() => requests.isNotEmpty && requests[0].hasListener);
+      requests[0].add(
+        const LlmStreamChunk.text(content: 'Hi there.', isComplete: false),
+      );
+      await waitFor(() => log.isNotEmpty);
+      requests[0].add(const LlmStreamChunk.error('connection lost'));
+      unawaited(requests[0].close());
+      await reply.timeout(const Duration(seconds: 1));
+
+      expect(persisted().map((ChatEntry e) => e.body), <String>[
+        'Hello',
+        'Hi there.',
+      ]);
     });
 
     test('Stop before the answer round keeps the prompt and the tool '

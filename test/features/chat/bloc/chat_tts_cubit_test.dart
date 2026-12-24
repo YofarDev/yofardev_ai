@@ -860,6 +860,29 @@ void main() {
       },
     );
 
+    test('an interruption while the player loads a sentence ends it: no '
+        'animation, and the next reply plays', () async {
+      final Completer<Duration> loading = Completer<Duration>();
+      when(
+        () => mockPlayerService.play('/tmp/old.wav'),
+      ).thenAnswer((_) => loading.future);
+      mockTtsManager.emitAudioPath('/tmp/old.wav');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      verify(() => mockPlayerService.play('/tmp/old.wav')).called(1);
+
+      await interruptionService.interrupt();
+      await Future<void>.delayed(Duration.zero);
+      loading.complete(Duration.zero);
+      mockTtsManager.emitAudioPath('/tmp/new.wav');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      verify(() => mockTtsManager.deleteAudio('/tmp/old.wav')).called(1);
+      verify(() => mockPlayerService.play('/tmp/new.wav')).called(1);
+      // Only the new sentence reached the mouth.
+      expect(mockTtsPlaybackService.captions, hasLength(1));
+      expect(cubit.state.hasError, isFalse);
+    });
+
     test('clears waiting sentences on interruption', () async {
       final MockTtsQueueService queue = MockTtsQueueService();
       final MockAudioAmplitudeService amplitudeService =

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/di/service_locator.dart';
 import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
@@ -50,7 +51,7 @@ void main() {
       language: 'fr',
       onChatUpdated: (Chat updated) {},
       onStreamComplete: done.complete,
-      onError: (String error) =>
+      onError: (Failure error) =>
           done.completeError(StateError('stream error: $error')),
     );
 

@@ -72,6 +72,9 @@ class BatteryPowerSaverSource implements PowerSaverSource {
   void _startPolling() {
     _timer?.cancel();
     _timer = Timer.periodic(pollInterval, (Timer _) => unawaited(_poll()));
+    // The state at the start: a saver already on, then off before the first
+    // tick, would otherwise never be reported.
+    unawaited(_poll());
   }
 
   void _stopPolling() {

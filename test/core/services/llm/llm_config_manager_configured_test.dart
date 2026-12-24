@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
@@ -48,5 +50,31 @@ void main() {
     final LlmConfigManager second = manager();
     await second.init();
     expect(second.configured.value, isTrue);
+  });
+
+  test('one unreadable config neither hides nor erases the others', () async {
+    final LlmConfig good = LlmConfig.create(
+      label: 'Mine',
+      baseUrl: 'https://example.test/v1',
+      apiKey: 'test-key',
+      model: 'model',
+    );
+    const Map<String, Object> foreign = <String, Object>{'id': 7};
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'llm_configs': jsonEncode(<Object>[foreign, good.toJson()]),
+    });
+
+    final LlmConfigManager configs = manager();
+    await configs.init();
+    expect(configs.getAllConfigs().map((LlmConfig c) => c.id), <String>[
+      good.id,
+    ]);
+
+    await configs.saveConfig(good.copyWith(label: 'Renamed'));
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final List<dynamic> stored =
+        jsonDecode(prefs.getString('llm_configs')!) as List<dynamic>;
+    expect(stored, hasLength(2));
+    expect(stored, contains(equals(foreign)));
   });
 }

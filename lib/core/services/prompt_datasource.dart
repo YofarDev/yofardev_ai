@@ -83,7 +83,7 @@ class PromptDatasource {
     final String? username = await _settingsDatasource.getUsername();
     systemPrompt = systemPrompt.replaceAll(
       r'$USERNAME',
-      username != null ? "Username : $username\n" : '',
+      username != null && username.isNotEmpty ? "Username : $username\n" : '',
     );
 
     // Replace Persona

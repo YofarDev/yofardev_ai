@@ -1193,7 +1193,7 @@ void main() {
               costume: AvatarCostume.none,
             )
           : AvatarConfig(background: script.scene);
-      await chat.updateAvatarOpenedChat(start);
+      await chat.updateAvatar(start);
       avatar.onNewAvatarConfig(chat.state.currentChat.id, start);
       final ({int hour, int minute})? pinned = script.clock;
       final DateTime? pinnedAt = script.pinnedAt;
@@ -1554,8 +1554,7 @@ void main() {
           // the current chat's persona (as a chat started with it): the
           // avatar's body language follows it through the lifecycle service
           final Chat c = chat.state.currentChat.copyWith(persona: persona);
-          chat.setOpenedChat(c);
-          chat.setCurrentChat(c);
+          chat.openChat(c);
         }
         if (turn.reduceMotion != reducedMotion) {
           reducedMotion = turn.reduceMotion;

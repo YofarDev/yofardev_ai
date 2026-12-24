@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
@@ -108,7 +109,7 @@ void main() {
 
   /// One controller per promptModelStream call, in call order.
   late List<StreamController<LlmStreamChunk>> requests;
-  late List<String> errors;
+  late List<Failure> errors;
 
   setUp(() {
     chatRepository = _MockChatRepository();
@@ -116,7 +117,7 @@ void main() {
     interruption = InterruptionService();
     queue = _RecordingTtsQueue();
     requests = <StreamController<LlmStreamChunk>>[];
-    errors = <String>[];
+    errors = <Failure>[];
 
     when(() => llmService.init()).thenAnswer((_) async {});
     when(() => llmService.getCurrentConfig()).thenReturn(
@@ -145,10 +146,7 @@ void main() {
       return request.stream;
     });
     when(
-      () => chatRepository.updateChat(
-        id: any(named: 'id'),
-        updatedChat: any(named: 'updatedChat'),
-      ),
+      () => chatRepository.saveEntries(any(), any()),
     ).thenAnswer((_) async => Result<void>.ok(null));
   });
 

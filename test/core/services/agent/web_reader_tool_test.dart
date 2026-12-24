@@ -19,22 +19,41 @@ void main() {
     expect(seen.single.toString(), 'https://example.com/a?b=1');
   });
 
-  test('a missing url defaults to the empty uri, not a crash', () async {
+  test('reads web pages only', () async {
     final List<Uri> seen = <Uri>[];
     final WebReaderTool tool = WebReaderTool(
       fetchText: (Uri uri) async {
         seen.add(uri);
-        return 'empty';
+        return 'read';
       },
     );
 
-    final String out = await tool.execute(
-      <String, dynamic>{},
-      <String, dynamic>{},
+    for (final String? url in <String?>[
+      null,
+      'example.com',
+      'https://',
+      'file:///data/data/app/shared_prefs/keys.xml',
+      'javascript:alert(1)',
+    ]) {
+      final String out = await tool.execute(<String, dynamic>{
+        'url': ?url,
+      }, <String, dynamic>{});
+      expect(out, startsWith('Error'), reason: '$url');
+    }
+    expect(seen, isEmpty);
+  });
+
+  test('a long page is cut', () async {
+    final WebReaderTool tool = WebReaderTool(
+      fetchText: (Uri uri) async => 'x' * (WebReaderTool.maxPageLength + 1),
     );
 
-    expect(out, 'empty');
-    expect(seen.single, Uri.parse(''));
+    final String out = await tool.execute(<String, dynamic>{
+      'url': 'https://x.dev',
+    }, <String, dynamic>{});
+
+    expect(out, endsWith('x\n[page cut here]'));
+    expect(out.length, lessThan(WebReaderTool.maxPageLength + 50));
   });
 
   test('a fetcher error propagates (the webview path completes the future '

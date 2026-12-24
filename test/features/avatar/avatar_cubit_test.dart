@@ -569,6 +569,92 @@ void main() {
         });
       });
 
+      test('a chat switch during a clothes change leaves the new chat its '
+          'own clothes', () {
+        fakeAsync((FakeAsync async) {
+          when(() => mockAvatarRepository.getChat('chat2')).thenAnswer(
+            (_) async => Result<Chat>.ok(
+              const Chat(
+                id: 'chat2',
+                avatar: Avatar(top: AvatarTop.longCoat),
+              ),
+            ),
+          );
+          avatarCubit.onNewAvatarConfig(
+            'chat1',
+            const AvatarConfig(
+              hat: AvatarHat.beanie,
+              specials: AvatarSpecials.outOfScreen,
+            ),
+          );
+          expect(avatarCubit.state.presence, AvatarSpecials.outOfScreen);
+
+          avatarCubit.loadAvatar('chat2');
+          async.flushMicrotasks();
+          expect(avatarCubit.state.presence, AvatarSpecials.onScreen);
+          async.elapse(const Duration(seconds: 20));
+          expect(
+            avatarCubit.state.avatar,
+            const Avatar(top: AvatarTop.longCoat),
+          );
+          expect(avatarCubit.state.presence, AvatarSpecials.onScreen);
+        });
+      });
+
+      test(
+        'a journey still waiting its turn at a chat switch never starts',
+        () {
+          fakeAsync((FakeAsync async) {
+            avatarCubit.onNewAvatarConfig(
+              'chat1',
+              const AvatarConfig(
+                hat: AvatarHat.beanie,
+                specials: AvatarSpecials.outOfScreen,
+              ),
+            );
+            avatarCubit.onNewAvatarConfig(
+              'chat1',
+              const AvatarConfig(
+                background: AvatarScene.beach,
+                specials: AvatarSpecials.leaveAndComeBack,
+              ),
+            );
+            avatarCubit.loadAvatar('chat2');
+            async.elapse(const Duration(seconds: 30));
+            expect(avatarCubit.state.scene, isNot(AvatarScene.beach));
+            expect(avatarCubit.state.journey, isNull);
+          });
+        },
+      );
+
+      test('a change asked for the chat left behind is not played', () {
+        fakeAsync((FakeAsync async) {
+          avatarCubit.loadAvatar('chat2');
+          async.flushMicrotasks();
+          avatarCubit.onNewAvatarConfig(
+            'chat1',
+            const AvatarConfig(hat: AvatarHat.beanie),
+          );
+          expect(avatarCubit.state.avatar.hat, isNot(AvatarHat.beanie));
+        });
+      });
+
+      test('a tap on the avatar is ignored during a journey', () {
+        fakeAsync((FakeAsync async) {
+          avatarCubit.onNewAvatarConfig(
+            'chat1',
+            const AvatarConfig(
+              background: AvatarScene.beach,
+              specials: AvatarSpecials.leaveAndComeBack,
+            ),
+          );
+          final int gestures = avatarCubit.state.gestureEvent.seq;
+          avatarCubit.onAvatarTapped('head');
+          expect(avatarCubit.state.gestureEvent.seq, gestures);
+          async.elapse(const Duration(seconds: 30));
+        });
+      });
+
       test('a chat switch during the grab never leaves a jacket behind', () {
         fakeAsync((FakeAsync async) {
           avatarCubit.setValuesBasedOnScreenWidth(screenWidth: 400);
@@ -978,8 +1064,12 @@ void main() {
         await director.dispose();
       });
 
-      void wear(AvatarConfig config, FakeAsync async) {
-        cubit.onNewAvatarConfig('chat1', config);
+      void wear(
+        AvatarConfig config,
+        FakeAsync async, {
+        String chatId = 'chat1',
+      }) {
+        cubit.onNewAvatarConfig(chatId, config);
         async.flushMicrotasks();
       }
 
@@ -1082,7 +1172,11 @@ void main() {
             async.flushMicrotasks();
             expect(cubit.state.avatar.costume, AvatarCostume.batman);
             // the new-chat sequence lands its config without specials
-            wear(const AvatarConfig(costume: AvatarCostume.robocop), async);
+            wear(
+              const AvatarConfig(costume: AvatarCostume.robocop),
+              async,
+              chatId: 'chat2',
+            );
             async.elapse(const Duration(seconds: 10));
             expect(cubit.state.avatar.costume, AvatarCostume.robocop);
             expect(director.requested, isEmpty);

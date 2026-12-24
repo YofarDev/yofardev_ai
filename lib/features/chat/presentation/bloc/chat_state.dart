@@ -25,7 +25,6 @@ sealed class ChatState with _$ChatState {
     @Default(ChatStatus.initial) ChatStatus status,
     @Default(<Chat>[]) List<Chat> chatsList,
     required Chat currentChat,
-    required Chat openedChat,
     Failure? error,
     @Default(true) bool initializing,
     @Default(true) bool functionCallingEnabled,
@@ -49,7 +48,6 @@ sealed class ChatState with _$ChatState {
 
   factory ChatState.initial() => const ChatState(
     currentChat: Chat(),
-    openedChat: Chat(),
     status: ChatStatus.loading,
     generatingTitleChatIds: <String>{},
     lastGeneratedTitle: null,

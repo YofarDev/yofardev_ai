@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'tool_error.dart';
+
 class NewsService {
   static const String _baseUrl =
       'https://api.nytimes.com/svc/mostpopular/v2/shared/1.json';
@@ -12,7 +14,7 @@ class NewsService {
         return "Error: API Key not provided";
       }
       final Uri url = Uri.parse("$_baseUrl?api-key=$apiKey");
-      final http.Response response = await http.get(url);
+      final http.Response response = await http.get(url).timeout(toolTimeout);
       if (response.statusCode == 200) {
         final dynamic data = jsonDecode(response.body);
         final List<dynamic> results =
@@ -29,7 +31,7 @@ class NewsService {
         return "Error fetching news data: ${response.statusCode}";
       }
     } catch (e) {
-      return "Error: $e";
+      return "Error: ${describeToolError(e)}";
     }
   }
 }

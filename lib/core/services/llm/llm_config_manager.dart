@@ -20,6 +20,10 @@ class LlmConfigManager {
     : _settingsDatasource = settingsDatasource;
 
   List<LlmConfig> _configs = <LlmConfig>[];
+
+  /// Stored entries this version cannot read, kept as they are: they hold
+  /// keys the user typed, and the next save would otherwise erase them.
+  List<Object?> _unreadable = <Object?>[];
   String? _currentConfigId;
 
   final ValueNotifier<bool?> _configured = ValueNotifier<bool?>(null);
@@ -36,9 +40,22 @@ class LlmConfigManager {
     if (configsJson != null) {
       try {
         final List<dynamic> list = json.decode(configsJson) as List<dynamic>;
-        _configs = list
-            .map((dynamic e) => LlmConfig.fromJson(e as Map<String, dynamic>))
-            .toList();
+        final List<LlmConfig> configs = <LlmConfig>[];
+        final List<Object?> unreadable = <Object?>[];
+        for (final Object? entry in list) {
+          try {
+            configs.add(LlmConfig.fromJson(entry! as Map<String, dynamic>));
+          } catch (e) {
+            unreadable.add(entry);
+            // Never log the entry: it holds an API key.
+            AppLogger.error(
+              'Skipping an unreadable LLM config (${e.runtimeType})',
+              tag: 'LlmConfigManager',
+            );
+          }
+        }
+        _configs = configs;
+        _unreadable = unreadable;
       } catch (e) {
         AppLogger.error(
           'Error loading LLM configs',
@@ -111,9 +128,10 @@ class LlmConfigManager {
 
   Future<void> _saveToPrefs() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String jsonString = json.encode(
-      _configs.map((LlmConfig c) => c.toJson()).toList(),
-    );
+    final String jsonString = json.encode(<Object?>[
+      ..._configs.map((LlmConfig c) => c.toJson()),
+      ..._unreadable,
+    ]);
     await prefs.setString(_configsKey, jsonString);
   }
 

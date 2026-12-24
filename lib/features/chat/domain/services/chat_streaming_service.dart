@@ -3,14 +3,18 @@ import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
 
+import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/models/avatar_config.dart';
 import '../../../../core/models/avatar_cue.dart';
 import '../../../../core/models/chat.dart';
 import '../../../../core/models/chat_entry.dart';
+import '../../../../core/models/failure.dart';
 import '../../../../core/models/function_info.dart';
 import '../../../../core/models/llm_config.dart';
 import '../../../../core/models/llm_message.dart';
+import '../../../../core/models/result.dart';
 import '../../../../core/repositories/settings_repository.dart';
+import '../../../../core/services/agent/tool_error.dart';
 import '../../../../core/services/agent/tool_registry.dart';
 import '../../../../core/services/audio/interruption_service.dart';
 import '../../../sound/sound.dart';
@@ -91,6 +95,27 @@ class ChatStreamingService {
   /// hear their names in it, M8). Stays on the device.
   Stream<String> get userMessages => _userMessagesController.stream;
 
+  /// Stops the reply being written and its speech, as the Stop button does.
+  /// What was already received stays in its chat.
+  void stopReply() => unawaited(_interruptionService.interrupt());
+
+  /// Saves the messages of [chat]. A failure is logged: the conversation goes
+  /// on in memory.
+  Future<void> _saveEntries(Chat chat) async {
+    final Result<void> saved = await _chatRepository.saveEntries(
+      chat.id,
+      chat.entries,
+    );
+    saved.when(
+      err: (Failure failure) => AppLogger.error(
+        'Failed to save the messages of chat ${chat.id}',
+        tag: 'ChatStreamingService',
+        error: failure,
+      ),
+      ok: (_) {},
+    );
+  }
+
   /// Streams a response from the LLM for the given prompt.
   ///
   /// This method:
@@ -119,7 +144,7 @@ class ChatStreamingService {
     bool functionCallingEnabled = true,
     required void Function(Chat updatedChat) onChatUpdated,
     required void Function(Chat finalChat) onStreamComplete,
-    required void Function(String error) onError,
+    required void Function(Failure failure) onError,
     void Function(String? toolName)? onToolActivity,
     Avatar Function()? currentAvatar,
   }) async {
@@ -189,7 +214,7 @@ class ChatStreamingService {
     required bool functionCallingEnabled,
     required void Function(Chat updatedChat) onChatUpdated,
     required void Function(Chat finalChat) onStreamComplete,
-    required void Function(String error) onError,
+    required void Function(Failure failure) onError,
     required Avatar Function()? currentAvatar,
     required Future<void> stopped,
     required bool Function() interrupted,
@@ -223,6 +248,9 @@ class ChatStreamingService {
     mutableEntries[index] = userEntry;
     chat = chat.copyWith(entries: mutableEntries);
     onChatUpdated(chat);
+    // Saved before the request: the prompt survives a failed reply or the app
+    // being closed while the answer streams.
+    await _saveEntries(chat);
 
     final ChatEntry streamingEntry = ChatEntry(
       id: const Uuid().v4(),
@@ -243,7 +271,7 @@ class ChatStreamingService {
       await _llmService.init();
       final LlmConfig? config = _llmService.getCurrentConfig();
       if (config == null) {
-        onError('No LLM configuration selected');
+        onError(const ConfigFailure('No LLM configuration selected'));
         return;
       }
 
@@ -398,7 +426,7 @@ class ChatStreamingService {
             ).map((LlmStreamChunk chunk) {
               chunk.when(
                 text: (String content, bool isComplete) {},
-                error: (String message) {},
+                error: (String message, LlmErrorKind kind) {},
                 complete: () {},
                 reasoning: (String content) {
                   reasoningBuffer.write(content);
@@ -461,12 +489,16 @@ class ChatStreamingService {
             complete: () {
               AppLogger.debug('Stream complete', tag: 'ChatStreamingService');
             },
-            error: (String msg) {
+            error: (String msg, LlmErrorKind kind) {
               AppLogger.error(
                 'Stream error: $msg',
                 tag: 'ChatStreamingService',
               );
-              onError(msg);
+              onError(switch (kind) {
+                LlmErrorKind.config => ConfigFailure(msg),
+                LlmErrorKind.network => NetworkFailure(msg),
+                LlmErrorKind.unknown => UnknownFailure(msg),
+              });
               streamError = true;
             },
           );
@@ -480,12 +512,7 @@ class ChatStreamingService {
           deliverSentence(leftover);
         }
 
-        // If an error occurred during streaming, don't proceed with finalization
-        if (streamError) {
-          return;
-        }
-
-        if (interrupted()) {
+        if (streamError || interrupted()) {
           break;
         }
 
@@ -559,7 +586,7 @@ class ChatStreamingService {
                 stopped,
               );
             } catch (e) {
-              result = 'Error executing tool: $e';
+              result = 'Error executing tool: ${describeToolError(e)}';
             }
           }
           if (interrupted()) break;
@@ -618,8 +645,10 @@ class ChatStreamingService {
         );
       }
 
-      // If an error occurred during streaming, don't proceed with finalization
+      // The error was reported as it came in; what was received before it is
+      // kept, as after a stop.
       if (streamError) {
+        await _saveEntries(_withoutEmptyReply(chat, streamingEntry.id));
         return;
       }
 
@@ -631,7 +660,7 @@ class ChatStreamingService {
           currentAvatar,
         );
         onStreamComplete(chat);
-        await _chatRepository.updateChat(id: chat.id, updatedChat: chat);
+        await _saveEntries(chat);
         return;
       }
 
@@ -649,20 +678,19 @@ class ChatStreamingService {
       );
       onChatUpdated(chat);
 
-      chat = _withCurrentAvatar(chat, currentAvatar);
-      onStreamComplete(chat);
-      await _chatRepository.updateChat(id: chat.id, updatedChat: chat);
-
-      return;
-    } catch (e) {
-      AppLogger.error(
-        'Error in streaming message',
-        tag: 'ChatStreamingService',
-        error: e,
-      );
+      if (chat.entries.last.id == streamingEntry.id) {
+        onStreamComplete(_withCurrentAvatar(chat, currentAvatar));
+      } else {
+        // The provider closed the stream without a word: say so instead of
+        // leaving the prompt unanswered.
+        onError(const UnknownFailure('The model returned an empty reply'));
+      }
+      await _saveEntries(chat);
+    } catch (e, st) {
       reportTool(null);
-      onError(e.toString());
-      return;
+      onError(
+        mapExceptionToFailure(e, stackTrace: st, tag: 'ChatStreamingService'),
+      );
     }
   }
 

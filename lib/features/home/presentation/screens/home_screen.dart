@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nested/nested.dart';
 
 import '../../../../core/design/design.dart';
+import '../../../../core/models/avatar_scene.dart';
 import '../../../../core/models/demo_script.dart';
 import '../../../../core/services/motion/parallax_source.dart';
 import '../../../../core/services/llm/llm_service_interface.dart';
@@ -20,6 +21,7 @@ import '../../../settings/settings.dart';
 import '../../../talking/talking.dart';
 import '../widgets/demo_activated_listener.dart';
 import '../widgets/home_content_stack.dart';
+import '../widgets/stage/scene_picker_sheet.dart';
 import '../../../../core/services/audio/ambient_bed_service.dart';
 import '../../../../core/services/audio/foley_service.dart';
 import '../../../sound/sound.dart';
@@ -136,16 +138,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _startDemoMode() async {
+    const DemoScript script = DemoScripts.beachDemo;
     final String chatId = context.read<ChatCubit>().state.currentChat.id;
-    await context.read<DemoCubit>().startDemoMode(
-      chatId: chatId,
-      script: DemoScripts.beachDemo,
+    final DemoCubit demo = context.read<DemoCubit>();
+    if (demo.state.isCountingDown) {
+      return;
+    }
+    // The avatar on screen goes to the opening scene too (the demo service
+    // only stores it).
+    final AvatarScene opening = sceneFromStoredBackground(
+      script.initialBackground,
     );
+    if (context.read<AvatarCubit>().state.scene != opening) {
+      widget.lifecycle?.emitAvatarChangeRequested(sceneChangeRequest(opening));
+    }
+    await demo.startDemoMode(chatId: chatId, script: script);
   }
 
-  /// A new chat loads its avatar and resets the talking state.
+  /// A new chat resets the talking state (its avatar loads like any chat's,
+  /// on [AppLifecycleService.chatChangedEvents]).
   void _onChatCreated(BuildContext context, ChatState state) {
-    context.read<AvatarCubit>().loadAvatar(state.currentChat.id);
     context.read<TalkingCubit>().init();
   }
 

@@ -35,19 +35,16 @@ extension DateTimeExtension on DateTime {
 }
 
 extension StringExtensions on String {
+  /// What the user typed, out of a stored user body: the prompt sits between
+  /// the first `User : '''` and the last `'''`, after the date and avatar
+  /// context, and may itself contain quotes. Any other text is returned as is.
   String getVisiblePrompt() {
-    if (contains('"message"')) {
-      final RegExp regex = RegExp(r'"message"\s*:\s*"(.+?)"');
-      final Match? match = regex.firstMatch(this);
-      if (match != null) {
-        return match.group(1) ?? this;
-      }
-    }
-    final List<String> parts = split("'''");
-    if (parts.length > 1) {
-      return parts[1].trim();
-    }
-    return this;
+    const String opening = "User : \n'''";
+    final int start = indexOf(opening);
+    if (start == -1) return this;
+    final int from = start + opening.length;
+    final int end = lastIndexOf("'''");
+    return end < from ? this : substring(from, end).trim();
   }
 
   String limitWords(int wordLimit) {

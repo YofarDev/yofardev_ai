@@ -174,7 +174,7 @@ class _AttachedImage extends StatelessWidget {
           borderRadius: BorderRadius.circular(16.0),
           child: GestureDetector(
             onTap: () {
-              context.push('${RouteConstants.imageFullScreen}?path=$imagePath');
+              context.push(RouteConstants.imageFullScreenLocation(imagePath));
             },
             child: Hero(
               tag: imagePath,

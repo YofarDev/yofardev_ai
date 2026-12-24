@@ -13,6 +13,10 @@ class AudioPlayerService {
   AudioPlayer? _nextPlayer;
   String? _preloadedPath;
 
+  /// The path the last [preload] is loading or loaded: an older one that
+  /// resolves later must not be recorded.
+  String? _preloadingPath;
+
   /// Plays [playAsset]'s one-shot sounds, apart from the sentence players: a
   /// sound effect over speech must not replace the sentence, swallow the
   /// completion the TTS queue waits for, or leave its volume behind.
@@ -65,9 +69,14 @@ class AudioPlayerService {
     final int generation = _playbackGeneration;
     try {
       final AudioPlayer player = (_nextPlayer ??= AudioPlayer());
+      // From here the idle player no longer holds the previous preload: a
+      // [play] of that path meanwhile must load it itself.
+      _preloadedPath = null;
+      _preloadingPath = audioPath;
       await player.setReleaseMode(ReleaseMode.stop);
       await player.setSource(DeviceFileSource(audioPath));
-      if (generation != _playbackGeneration) {
+      // Stopped, or another preload took the idle player over.
+      if (generation != _playbackGeneration || _preloadingPath != audioPath) {
         return;
       }
       _preloadedPath = audioPath;
@@ -81,9 +90,13 @@ class AudioPlayerService {
     }
   }
 
-  /// Play an audio file from path
+  /// Plays the audio file at [audioPath] and returns its duration.
+  ///
+  /// A [stop] (or another [play]) while the source still loads wins: this
+  /// one never starts and returns [Duration.zero].
   Future<Duration> play(String audioPath) async {
     final int playbackGeneration = ++_playbackGeneration;
+    bool superseded() => playbackGeneration != _playbackGeneration;
     try {
       AppLogger.debug('Playing audio: $audioPath', tag: 'AudioPlayerService');
 
@@ -92,7 +105,9 @@ class AudioPlayerService {
       if (_preloadedPath == audioPath && _nextPlayer != null) {
         final AudioPlayer ready = _nextPlayer!;
         final AudioPlayer? demoted = _player;
-        await demoted?.stop();
+        // Swap before the first await: a [stop] meanwhile must reach the
+        // player that is about to start, and a [preload] must not load the
+        // sentence after it into this one.
         _player = ready;
         _nextPlayer = null;
         _preloadedPath = null;
@@ -105,7 +120,11 @@ class AudioPlayerService {
         // _listenForCompletion before this point) and no field referencing
         // it; dispose it or its native resources leak per sentence swap.
         if (demoted != null) {
+          await demoted.stop();
           unawaited(demoted.dispose());
+        }
+        if (superseded()) {
+          return Duration.zero;
         }
         await ready.resume();
         final Duration duration = await ready.getDuration() ?? Duration.zero;
@@ -120,6 +139,9 @@ class AudioPlayerService {
       _sourceGeneration = playbackGeneration;
 
       await player.setSource(DeviceFileSource(audioPath));
+      if (superseded()) {
+        return Duration.zero;
+      }
       await player.resume();
 
       // Return the audio duration for syncing animation

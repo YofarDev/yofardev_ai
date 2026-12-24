@@ -5,11 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../bloc/chat_cubit.dart';
 import '../../../../core/design/design.dart';
 import '../../../../core/router/route_constants.dart';
-import '../../../../core/utils/extensions.dart';
 import '../../../../core/l10n/generated/app_localizations.dart';
 import '../../../../core/models/chat.dart';
+import '../../../../core/models/chat_entry.dart';
 import './chat_list_item.dart';
-import '../../../../../core/utils/logger.dart';
 
 /// Widget that displays a list of chats.
 class ChatListContainer extends StatelessWidget {
@@ -54,8 +53,7 @@ class ChatListContainer extends StatelessWidget {
   }
 
   void _openChat(BuildContext context, Chat chat) {
-    context.read<ChatCubit>().setCurrentChat(chat);
-    context.read<ChatCubit>().setOpenedChat(chat);
+    context.read<ChatCubit>().openChat(chat);
     context.push('${RouteConstants.chats}/${chat.id}');
   }
 
@@ -88,30 +86,22 @@ class ChatListContainer extends StatelessWidget {
       return AppLocalizations.of(context).empty;
     }
 
-    // NEW: Use title if available and generated
     if (chat.titleGenerated && chat.title.isNotEmpty) {
       return chat.title;
     }
 
-    // Fall back to existing preview logic
+    // No title yet: the last thing said
     for (int i = chat.entries.length - 1; i >= 0; i--) {
-      final String body = chat.entries[i].body;
-      if (body.trim().isEmpty) continue;
-      try {
-        final String visible = body.getVisiblePrompt();
-        if (visible.trim().isNotEmpty) {
-          // NEW: Truncate first message for temporary title
-          return visible.length > 50
-              ? '${visible.substring(0, 47)}...'
-              : visible;
-        }
-      } catch (e) {
-        AppLogger.debug(
-          'Failed to parse entry body as JSON: $e',
-          tag: 'ChatListContainer',
-        );
-        final String raw = body.trim();
-        if (raw.isNotEmpty) return raw;
+      final ChatEntry entry = chat.entries[i];
+      if (entry.body.trim().isEmpty ||
+          entry.entryType == EntryType.functionCalling) {
+        continue;
+      }
+      final String visible = entry.getMessage(
+        isFromUser: entry.entryType == EntryType.user,
+      );
+      if (visible.trim().isNotEmpty) {
+        return visible.length > 50 ? '${visible.substring(0, 47)}...' : visible;
       }
     }
     return AppLocalizations.of(context).empty;

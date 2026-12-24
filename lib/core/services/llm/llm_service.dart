@@ -10,6 +10,7 @@ import '../../models/llm_message.dart';
 import '../../models/llm_task_type.dart';
 import '../settings_local_datasource.dart';
 import 'llm_config_manager.dart';
+import 'llm_request.dart';
 import 'llm_service_interface.dart';
 import 'llm_stream_chunk.dart';
 import 'llm_streaming_service.dart';
@@ -127,8 +128,9 @@ class LlmService implements LlmServiceInterface {
       'temperature': activeConfig.temperature,
     };
 
-    if (returnJson) {
-      body['response_format'] = <String, String>{'type': 'json_object'};
+    final Map<String, String>? responseFormat = activeConfig.jsonResponseFormat;
+    if (returnJson && responseFormat != null) {
+      body['response_format'] = responseFormat;
     }
 
     if (debugLogs) {
@@ -144,14 +146,13 @@ class LlmService implements LlmServiceInterface {
     );
 
     try {
-      final http.Response response = await _httpClient.post(
-        Uri.parse('${activeConfig.baseUrl}/chat/completions'),
-        headers: <String, String>{
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${activeConfig.apiKey}',
-        },
-        body: json.encode(body),
-      );
+      final http.Response response = await _httpClient
+          .post(
+            activeConfig.chatCompletionsUri,
+            headers: activeConfig.requestHeaders,
+            body: json.encode(body),
+          )
+          .timeout(llmSilenceLimit);
 
       if (debugLogs) {
         AppLogger.debug(
@@ -228,7 +229,7 @@ class LlmService implements LlmServiceInterface {
           ? "Générez un titre concis (max 5 mots) pour cette conversation: "
           : 'Generate a concise title (max 5 words) for this chat: ';
       final String systemPromptText = language == 'fr'
-          ? "Vous êtes un assistant utile qui génère des titres de conversation courts et descriptifs. Returnz uniquement le titre, sans guillemets ni texte supplémentaire."
+          ? "Vous êtes un assistant utile qui génère des titres de conversation courts et descriptifs. Retournez uniquement le titre, sans guillemets ni texte supplémentaire."
           : 'You are a helpful assistant that generates short, descriptive chat titles. Return only the title, no quotes or extra text.';
 
       final List<LlmMessage> messages = <LlmMessage>[

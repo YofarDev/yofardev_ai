@@ -4,6 +4,7 @@ import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/models/result.dart';
 import '../../../../core/models/avatar_config.dart';
 import '../../../../core/models/chat.dart';
+import '../../../../core/models/chat_entry.dart';
 import '../../../../core/repositories/chat_repository.dart';
 import '../datasources/chat_local_datasource.dart';
 
@@ -50,12 +51,24 @@ class YofardevRepositoryImpl implements ChatRepository {
   }
 
   @override
-  Future<Result<void>> updateChat({
-    required String id,
-    required Chat updatedChat,
-  }) async {
+  Future<Result<void>> saveEntries(
+    String chatId,
+    List<ChatEntry> entries,
+  ) async {
     try {
-      await _chatDatasource.updateChat(chatId: id, updatedChat: updatedChat);
+      await _chatDatasource.saveEntries(chatId, entries);
+      return Result<void>.ok(null);
+    } catch (e, st) {
+      return Result<void>.err(
+        mapExceptionToFailure(e, stackTrace: st, tag: 'YofardevRepository'),
+      );
+    }
+  }
+
+  @override
+  Future<Result<void>> saveTitle(String chatId, String title) async {
+    try {
+      await _chatDatasource.saveTitle(chatId, title);
       return Result<void>.ok(null);
     } catch (e, st) {
       return Result<void>.err(

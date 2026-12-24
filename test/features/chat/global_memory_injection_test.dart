@@ -110,7 +110,7 @@ void main() {
   late MockChatRepository chatRepository;
   late MockLlmService llmService;
   late List<LlmMessage> capturedMessages;
-  late List<Chat> updatedChats;
+  late List<List<ChatEntry>> savedEntries;
 
   ChatStreamingService buildService(GlobalMemoryService memoryService) {
     return ChatStreamingService(
@@ -128,7 +128,7 @@ void main() {
     chatRepository = MockChatRepository();
     llmService = MockLlmService();
     capturedMessages = <LlmMessage>[];
-    updatedChats = <Chat>[];
+    savedEntries = <List<ChatEntry>>[];
 
     when(() => llmService.init()).thenAnswer((_) async {});
     when(() => llmService.getCurrentConfig()).thenReturn(
@@ -156,13 +156,10 @@ void main() {
         LlmStreamChunk.complete(),
       ]);
     });
-    when(
-      () => chatRepository.updateChat(
-        id: any(named: 'id'),
-        updatedChat: any(named: 'updatedChat'),
-      ),
-    ).thenAnswer((Invocation invocation) async {
-      updatedChats.add(invocation.namedArguments[#updatedChat] as Chat);
+    when(() => chatRepository.saveEntries(any(), any())).thenAnswer((
+      Invocation invocation,
+    ) async {
+      savedEntries.add(invocation.positionalArguments[1] as List<ChatEntry>);
       return Result<void>.ok(null);
     });
   });
@@ -374,10 +371,10 @@ void main() {
 
     await runStream(service);
 
-    expect(updatedChats, isNotEmpty);
-    for (final Chat chat in updatedChats) {
+    expect(savedEntries, isNotEmpty);
+    for (final List<ChatEntry> entries in savedEntries) {
       expect(
-        chat.entries.where(
+        entries.where(
           (ChatEntry e) => e.body.contains('Global memory about the user'),
         ),
         isEmpty,

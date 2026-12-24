@@ -70,6 +70,9 @@ class TalkingCubit extends Cubit<TalkingState> {
   /// "generating" ends as soon as no speech is pending: a reply with no
   /// audio (synthesis failed, cue-only or empty) must not think forever.
   bool _replyDone = false;
+
+  /// A sentence's audio is playing (between its started and stopped events).
+  bool _sentencePlaying = false;
   StreamSubscription<PlaybackEvent>? _eventSubscription;
   StreamSubscription<ChatStatus>? _streamingStateSubscription;
   StreamSubscription<String>? _chatChangedSubscription;
@@ -115,17 +118,21 @@ class TalkingCubit extends Cubit<TalkingState> {
     }
   }
 
-  /// Ends "generating" once the reply finished and no speech is pending,
-  /// through the same cooldown as the end of a sentence (audio that is
-  /// about to start cancels it, so normal replies never flicker).
+  /// Ends "generating" once the reply finished and no speech is pending, or
+  /// "speaking" once the sentence it was held for will not come, through the
+  /// same cooldown as the end of a sentence (audio that is about to start
+  /// cancels it, so normal replies never flicker).
   void _idleIfSilent() {
-    if (isClosed ||
-        !_replyDone ||
-        state.phase != TalkingPhase.generating ||
-        _ttsQueue.hasPendingSpeech) {
+    if (isClosed || _ttsQueue.hasPendingSpeech) {
       return;
     }
-    _startIdleCooldown();
+    final bool doneThinking =
+        _replyDone && state.phase == TalkingPhase.generating;
+    final bool heldForNothing =
+        !_sentencePlaying && state.phase == TalkingPhase.speaking;
+    if (doneThinking || heldForNothing) {
+      _startIdleCooldown();
+    }
   }
 
   /// Handle chat changed events from app lifecycle service.
@@ -146,11 +153,13 @@ class TalkingCubit extends Cubit<TalkingState> {
     if (isClosed) return;
     switch (event) {
       case SpeakingStartedEvent():
+        _sentencePlaying = true;
         // Cancel any pending idle transition when new audio starts
         _idleCooldownTimer?.cancel();
         _idleCooldownTimer = null;
         emit(const TalkingState.speaking());
       case SpeakingStoppedEvent():
+        _sentencePlaying = false;
         // Don't immediately go to idle - start cooldown instead
         // This prevents UI flickering between sentences during streaming
         _startIdleCooldown();
@@ -171,10 +180,13 @@ class TalkingCubit extends Cubit<TalkingState> {
     }
   }
 
+  /// Goes idle after [idleCooldown], unless the next sentence is already on
+  /// its way: the breath before it is longer than the cooldown, and the Stop
+  /// button must not turn back into the microphone between two sentences.
   void _startIdleCooldown() {
     _idleCooldownTimer?.cancel();
     _idleCooldownTimer = Timer(idleCooldown, () {
-      if (!isClosed) {
+      if (!isClosed && !_ttsQueue.hasPendingSpeech) {
         emit(const TalkingState.idle());
       }
     });
@@ -228,6 +240,7 @@ class TalkingCubit extends Cubit<TalkingState> {
   }
 
   Future<void> stop() async {
+    _sentencePlaying = false;
     _idleCooldownTimer?.cancel();
     _idleCooldownTimer = null;
     _playbackService.cancelAnimation();

@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:yofardev_ai/core/services/llm/llm_request.dart';
 import 'package:yofardev_ai/core/services/llm/llm_service.dart';
 import 'package:yofardev_ai/core/services/llm/llm_stream_chunk.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
@@ -54,7 +56,7 @@ void main() {
       expect(chunks.length, 1);
       expect(
         chunks[0].maybeWhen(
-          error: (String msg) => msg.contains('No LLM Configuration'),
+          error: (String msg, _) => msg.contains('No LLM Configuration'),
           orElse: () => false,
         ),
         isTrue,
@@ -281,7 +283,7 @@ void main() {
       expect(chunks.length, 1);
       expect(
         chunks[0].maybeWhen(
-          error: (String msg) => msg.contains('500'),
+          error: (String msg, _) => msg.contains('500'),
           orElse: () => false,
         ),
         isTrue,
@@ -471,5 +473,136 @@ void main() {
         await tmp.delete(recursive: true);
       },
     );
+  });
+
+  group('LlmService.promptModelStream, provider quirks', () {
+    const LlmConfig config = LlmConfig(
+      id: 'id',
+      label: 'Test',
+      baseUrl: 'https://api.test.com/v1',
+      apiKey: 'key',
+      model: 'model',
+      temperature: 0.7,
+      responseFormatType: ResponseFormatType.jsonObject,
+    );
+
+    Future<List<LlmStreamChunk>> run({
+      LlmConfig using = config,
+      bool returnJson = false,
+    }) => llmService
+        .promptModelStream(
+          messages: const <LlmMessage>[
+            LlmMessage(role: LlmMessageRole.user, body: 'Hello'),
+          ],
+          systemPrompt: 'You are helpful.',
+          config: using,
+          returnJson: returnJson,
+        )
+        .toList();
+
+    void answer(List<String> lines, {int status = 200}) {
+      when(() => mockClient.send(any())).thenAnswer(
+        (_) async => StreamedResponse(
+          Stream<List<int>>.fromIterable(<List<int>>[
+            for (final String line in lines) utf8.encode('$line\n'),
+          ]),
+          status,
+        ),
+      );
+    }
+
+    Request sent() =>
+        verify(() => mockClient.send(captureAny())).captured.single as Request;
+
+    LlmErrorKind? errorKind(LlmStreamChunk chunk) => chunk.maybeWhen(
+      error: (String _, LlmErrorKind kind) => kind,
+      orElse: () => null,
+    );
+
+    test('a tool call does not hide the text sent with it', () async {
+      answer(<String>[
+        'data: {"choices":[{"delta":{"content":"Let me look.","tool_calls":[{"index":0,"id":"c","function":{"name":"f","arguments":"{}"}}]}}]}',
+        'data: [DONE]',
+      ]);
+
+      final List<LlmStreamChunk> chunks = await run();
+
+      expect(chunks, hasLength(3));
+      expect(
+        chunks[1],
+        const LlmStreamChunk.text(content: 'Let me look.', isComplete: false),
+      );
+    });
+
+    test('an error inside the stream ends it as an error', () async {
+      answer(<String>[
+        'data: {"error":{"message":"overloaded"}}',
+        'data: [DONE]',
+      ]);
+
+      final List<LlmStreamChunk> chunks = await run();
+
+      expect(chunks, hasLength(1));
+      expect(errorKind(chunks.single), isNotNull);
+    });
+
+    test('a stream closed without [DONE] still completes, once', () async {
+      answer(<String>['data:{"choices":[{"delta":{"content":"Hi"}}]}']);
+
+      expect(await run(), const <LlmStreamChunk>[
+        LlmStreamChunk.text(content: 'Hi', isComplete: false),
+        LlmStreamChunk.complete(),
+      ]);
+    });
+
+    test('a refused key, a busy server and a dead network differ', () async {
+      answer(<String>['no'], status: 401);
+      expect(errorKind((await run()).single), LlmErrorKind.config);
+
+      answer(<String>['later'], status: 429);
+      expect(errorKind((await run()).single), LlmErrorKind.network);
+
+      when(
+        () => mockClient.send(any()),
+      ).thenAnswer((_) async => throw const SocketException('offline'));
+      expect(errorKind((await run()).single), LlmErrorKind.network);
+    });
+
+    test('a silent provider ends in a network error', () {
+      fakeAsync((FakeAsync async) {
+        when(
+          () => mockClient.send(any()),
+        ).thenAnswer((_) => Completer<StreamedResponse>().future);
+
+        List<LlmStreamChunk>? chunks;
+        unawaited(run().then((List<LlmStreamChunk> c) => chunks = c));
+        async.elapse(llmSilenceLimit + const Duration(seconds: 1));
+
+        expect(errorKind(chunks!.single), LlmErrorKind.network);
+      });
+    });
+
+    test('a base URL typed with a slash or a space works', () async {
+      answer(<String>['data: [DONE]']);
+      await run(using: config.copyWith(baseUrl: ' https://api.test.com/v1/ '));
+      expect(sent().url.toString(), 'https://api.test.com/v1/chat/completions');
+    });
+
+    test('response_format follows the setting of the provider', () async {
+      answer(<String>['data: [DONE]']);
+      await run(returnJson: true);
+      expect(
+        jsonDecode(sent().body),
+        containsPair('response_format', <String, String>{
+          'type': 'json_object',
+        }),
+      );
+
+      await run(
+        returnJson: true,
+        using: config.copyWith(responseFormatType: ResponseFormatType.none),
+      );
+      expect(jsonDecode(sent().body), isNot(contains('response_format')));
+    });
   });
 }

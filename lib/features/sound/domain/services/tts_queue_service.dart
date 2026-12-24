@@ -44,8 +44,9 @@ class TtsQueueService {
   bool _isPaused = false;
 
   /// Incremented by [clear]; in-flight [_processNext] runs capture it and
-  /// abort after each await if it changed, so a stale sentence synthesized
-  /// during an interruption is never emitted.
+  /// give up after each await if it changed, so a stale sentence synthesized
+  /// during an interruption is never emitted and never touches the queue of
+  /// the reply that came after.
   int _epoch = 0;
   StreamSubscription<dynamic>? _interruptionSubscription;
 
@@ -186,15 +187,13 @@ class TtsQueueService {
       tag: 'TtsQueueService',
     );
     clear();
-    _isProcessing = false;
   }
 
-  /// Pause processing (doesn't clear queue)
+  /// Pause processing (doesn't clear queue). A sentence already being
+  /// synthesized still finishes.
   void setPaused(bool paused) {
     _isPaused = paused;
-    if (paused) {
-      _isProcessing = false;
-    } else if (_queue.isNotEmpty) {
+    if (!paused) {
       _processNext();
     }
   }
@@ -223,27 +222,19 @@ class TtsQueueService {
 
     _isProcessing = true;
     final int epoch = _epoch;
-    void abortIfCleared() {
-      if (epoch != _epoch) {
-        throw _ClearedException();
-      }
-    }
+    // Once [clear] ran, the queue and [_isProcessing] belong to a newer run:
+    // this one must leave both alone.
+    bool cleared() => epoch != _epoch;
 
     final TtsQueueItem item = _queue.first;
 
     // Cue-only item (no speakable text): nothing to synthesize or play;
     // hand its cues to the playback side immediately and carry on.
     if (item.text.isEmpty) {
-      _queue.removeAt(0);
-      _isProcessing = false;
       if (item.cues.isNotEmpty) {
         _cueOnlyController.add(item.cues);
       }
-      if (_queue.isNotEmpty && !_isPaused) {
-        await _processNext();
-      } else {
-        _notifyIfDrained();
-      }
+      await _finishItem(item);
       return;
     }
 
@@ -262,13 +253,19 @@ class TtsQueueService {
         language: item.language,
         voiceEffect: item.voiceEffect,
       );
-      abortIfCleared();
+      if (cleared()) {
+        _discardAudio(rawAudioPath);
+        return;
+      }
 
       // The costume's voice effect, written to a processed copy (the raw
       // path itself when there is none or it failed).
       final String processedAudioPath = await _voiceEffectsService
           .applyVoiceEffects(rawAudioPath, item.voiceEffect);
-      abortIfCleared();
+      if (cleared()) {
+        _discardAudio(processedAudioPath);
+        return;
+      }
 
       // The cues fire when this audio starts playing; park them for the
       // playback side to consume.
@@ -281,13 +278,6 @@ class TtsQueueService {
         _dryPathByPath[processedAudioPath] = rawAudioPath;
       }
 
-      // Update item as completed
-      _queue[0] = item.copyWith(
-        audioPath: processedAudioPath,
-        isCompleted: true,
-        isProcessing: false,
-      );
-
       // Emit to stream for playback
       _audioController.add(processedAudioPath);
 
@@ -295,52 +285,56 @@ class TtsQueueService {
         'TTS generated successfully: $processedAudioPath',
         tag: 'TtsQueueService',
       );
-
-      // Remove from queue
-      _queue.removeAt(0);
-
-      // Mark processing complete before starting next item.
-      _isProcessing = false;
-
-      // Process next item
-      if (_queue.isNotEmpty && !_isPaused) {
-        await _processNext();
-      }
-    } on _ClearedException {
-      // Queue was cleared mid-synthesis (interruption/new message): drop the
-      // stale item without emitting.
-      _queue.remove(item);
-      _isProcessing = false;
     } catch (e) {
+      if (cleared()) {
+        AppLogger.debug(
+          'Synthesis of a cleared sentence failed: $e',
+          tag: 'TtsQueueService',
+        );
+        return;
+      }
       AppLogger.error(
         'Failed to generate TTS for: ${item.text}',
         tag: 'TtsQueueService',
         error: e,
       );
-
-      // Remove failed item
-      _queue.removeAt(0);
-
-      // Mark processing complete before starting next item.
-      _isProcessing = false;
-
-      // Continue with next
-      if (_queue.isNotEmpty && !_isPaused) {
-        await _processNext();
-      } else {
-        // The failed item produced no audio: nothing may be left to say.
-        _notifyIfDrained();
-      }
     }
+    await _finishItem(item);
+  }
+
+  /// Takes [item] off the queue (played, failed or cue-only) and goes on
+  /// with the next one. By id: an item of higher priority may have been
+  /// inserted before it meanwhile.
+  Future<void> _finishItem(TtsQueueItem item) async {
+    _queue.removeWhere((TtsQueueItem queued) => queued.id == item.id);
+    _isProcessing = false;
+    if (_queue.isNotEmpty && !_isPaused) {
+      await _processNext();
+    } else {
+      // An item without audio may have been the last thing left to say.
+      _notifyIfDrained();
+    }
+  }
+
+  /// Deletes the audio of a sentence cleared while it was synthesized:
+  /// nobody will play it, and nobody else knows its path.
+  void _discardAudio(String path) {
+    unawaited(
+      _ttsSynthesizer.delete(path).catchError((Object e) {
+        AppLogger.debug(
+          'Could not delete the audio of a cleared sentence: $e',
+          tag: 'TtsQueueService',
+        );
+      }),
+    );
   }
 
   /// Dispose resources
   void dispose() {
     _interruptionSubscription?.cancel();
+    _epoch++;
     _audioController.close();
+    _cueOnlyController.close();
     _drainedController.close();
   }
 }
-
-/// Internal signal that the queue was cleared while synthesis was in flight.
-class _ClearedException implements Exception {}

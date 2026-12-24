@@ -167,11 +167,11 @@ return complete(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String content,  bool isComplete)?  text,TResult Function( String message)?  error,TResult Function( String content)?  reasoning,TResult Function( int index,  String? id,  String? name,  String? argumentsDelta)?  toolCallDelta,TResult Function()?  complete,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String content,  bool isComplete)?  text,TResult Function( String message,  LlmErrorKind kind)?  error,TResult Function( String content)?  reasoning,TResult Function( int index,  String? id,  String? name,  String? argumentsDelta)?  toolCallDelta,TResult Function()?  complete,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LlmStreamChunkText() when text != null:
 return text(_that.content,_that.isComplete);case _LlmStreamChunkError() when error != null:
-return error(_that.message);case _LlmStreamChunkReasoning() when reasoning != null:
+return error(_that.message,_that.kind);case _LlmStreamChunkReasoning() when reasoning != null:
 return reasoning(_that.content);case _LlmStreamChunkToolCallDelta() when toolCallDelta != null:
 return toolCallDelta(_that.index,_that.id,_that.name,_that.argumentsDelta);case _LlmStreamChunkComplete() when complete != null:
 return complete();case _:
@@ -192,11 +192,11 @@ return complete();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String content,  bool isComplete)  text,required TResult Function( String message)  error,required TResult Function( String content)  reasoning,required TResult Function( int index,  String? id,  String? name,  String? argumentsDelta)  toolCallDelta,required TResult Function()  complete,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String content,  bool isComplete)  text,required TResult Function( String message,  LlmErrorKind kind)  error,required TResult Function( String content)  reasoning,required TResult Function( int index,  String? id,  String? name,  String? argumentsDelta)  toolCallDelta,required TResult Function()  complete,}) {final _that = this;
 switch (_that) {
 case _LlmStreamChunkText():
 return text(_that.content,_that.isComplete);case _LlmStreamChunkError():
-return error(_that.message);case _LlmStreamChunkReasoning():
+return error(_that.message,_that.kind);case _LlmStreamChunkReasoning():
 return reasoning(_that.content);case _LlmStreamChunkToolCallDelta():
 return toolCallDelta(_that.index,_that.id,_that.name,_that.argumentsDelta);case _LlmStreamChunkComplete():
 return complete();}
@@ -213,11 +213,11 @@ return complete();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String content,  bool isComplete)?  text,TResult? Function( String message)?  error,TResult? Function( String content)?  reasoning,TResult? Function( int index,  String? id,  String? name,  String? argumentsDelta)?  toolCallDelta,TResult? Function()?  complete,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String content,  bool isComplete)?  text,TResult? Function( String message,  LlmErrorKind kind)?  error,TResult? Function( String content)?  reasoning,TResult? Function( int index,  String? id,  String? name,  String? argumentsDelta)?  toolCallDelta,TResult? Function()?  complete,}) {final _that = this;
 switch (_that) {
 case _LlmStreamChunkText() when text != null:
 return text(_that.content,_that.isComplete);case _LlmStreamChunkError() when error != null:
-return error(_that.message);case _LlmStreamChunkReasoning() when reasoning != null:
+return error(_that.message,_that.kind);case _LlmStreamChunkReasoning() when reasoning != null:
 return reasoning(_that.content);case _LlmStreamChunkToolCallDelta() when toolCallDelta != null:
 return toolCallDelta(_that.index,_that.id,_that.name,_that.argumentsDelta);case _LlmStreamChunkComplete() when complete != null:
 return complete();case _:
@@ -309,10 +309,11 @@ as bool,
 @JsonSerializable()
 
 class _LlmStreamChunkError implements LlmStreamChunk {
-  const _LlmStreamChunkError(this.message, { String? $type}): $type = $type ?? 'error';
+  const _LlmStreamChunkError(this.message, {this.kind = LlmErrorKind.unknown,  String? $type}): $type = $type ?? 'error';
   factory _LlmStreamChunkError.fromJson(Map<String, dynamic> json) => _$LlmStreamChunkErrorFromJson(json);
 
  final  String message;
+@JsonKey() final  LlmErrorKind kind;
 
 @JsonKey(name: 'runtimeType')
 final String $type;
@@ -331,18 +332,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LlmStreamChunkError&&(identical(other.message, message) || other.message == message));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LlmStreamChunkError&&(identical(other.message, message) || other.message == message)&&(identical(other.kind, kind) || other.kind == kind));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,message);
+    return Object.hash(runtimeType,message,kind);
 }
 
 @override
 String toString() {
-    return 'LlmStreamChunk.error(message: $message)';
+    return 'LlmStreamChunk.error(message: $message, kind: $kind)';
 }
 
 
@@ -353,7 +354,7 @@ abstract mixin class _$LlmStreamChunkErrorCopyWith<$Res> implements $LlmStreamCh
   factory _$LlmStreamChunkErrorCopyWith(_LlmStreamChunkError value, $Res Function(_LlmStreamChunkError) _then) = __$LlmStreamChunkErrorCopyWithImpl;
 @useResult
 $Res call({
- String message
+ String message, LlmErrorKind kind
 });
 
 
@@ -370,10 +371,11 @@ class __$LlmStreamChunkErrorCopyWithImpl<$Res>
 
 /// Create a copy of LlmStreamChunk
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? message = null,Object? kind = null,}) {
   return _then(_LlmStreamChunkError(
 null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
-as String,
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as LlmErrorKind,
   ));
 }
 

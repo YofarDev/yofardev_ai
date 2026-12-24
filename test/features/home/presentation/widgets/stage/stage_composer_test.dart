@@ -137,11 +137,7 @@ void main() {
     speech = FakeSpeechInputService();
 
     chat = _Driven<ChatState>(
-      const ChatState(
-        currentChat: _chat,
-        openedChat: _chat,
-        status: ChatStatus.success,
-      ),
+      const ChatState(currentChat: _chat, status: ChatStatus.success),
     );
     when(() => chatCubit.state).thenAnswer((_) => chat.state);
     when(() => chatCubit.stream).thenAnswer((_) => chat.controller.stream);

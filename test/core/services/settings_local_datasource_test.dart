@@ -29,9 +29,20 @@ void main() {
       expect(prompt, contains(r'$PERSONA'));
     });
 
+    test('the bundled prompt older settings pages saved is ignored', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'baseSystemPrompt': 'An older bundled prompt.',
+      });
+
+      final String prompt = await datasource.getBaseSystemPrompt('en');
+
+      expect(prompt, isNot(contains('An older bundled prompt.')));
+      expect(prompt, contains(r'$PERSONA'));
+    });
+
     test('an empty stored value falls back to the bundled asset', () async {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.setString('baseSystemPrompt', '');
+      await prefs.setString('customSystemPrompt', '');
 
       final String prompt = await datasource.getBaseSystemPrompt('en');
 

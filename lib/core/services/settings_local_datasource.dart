@@ -10,6 +10,7 @@ import '../models/task_llm_config.dart';
 import '../utils/app_utils.dart';
 
 class SettingsLocalDatasource {
+  static const String _customSystemPromptKey = 'customSystemPrompt';
   static const String _keyTaskLlmConfig = 'task_llm_config';
 
   // Function Calling Configuration Keys
@@ -147,10 +148,7 @@ class SettingsLocalDatasource {
 
   Future<ChatPersona> getPersona() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? persona = prefs.getString('persona');
-    return persona != null
-        ? ChatPersona.values.byName(persona)
-        : ChatPersona.normal;
+    return ChatPersona.fromName(prefs.getString('persona'));
   }
 
   Future<void> setUsername(String username) async {
@@ -175,15 +173,19 @@ class SettingsLocalDatasource {
 
   Future<void> setBaseSystemPrompt(String baseSystemPrompt) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString('baseSystemPrompt', baseSystemPrompt);
+    await prefs.setString(_customSystemPromptKey, baseSystemPrompt);
   }
 
   /// The user's custom base prompt when one is saved, else the bundled
   /// default for [languageCode]. Placeholders (`$PERSONA`, …) stay in —
   /// the prompt datasource replaces them.
+  ///
+  /// The older `baseSystemPrompt` key is ignored: every save of the settings
+  /// page used to write the bundled prompt of the day there, which froze the
+  /// language and hid every later prompt (moods, gestures, tints).
   Future<String> getBaseSystemPrompt(String languageCode) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? custom = prefs.getString('baseSystemPrompt');
+    final String? custom = prefs.getString(_customSystemPromptKey);
     if (custom != null && custom.isNotEmpty) {
       return custom;
     }

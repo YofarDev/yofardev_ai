@@ -62,12 +62,7 @@ class ChatTitleService {
       if (title != null && title.isNotEmpty && title.length <= 100) {
         final String sanitizedTitle = _sanitizeTitle(title);
 
-        final Chat updatedChat = chat.copyWith(
-          title: sanitizedTitle,
-          titleGenerated: true,
-        );
-
-        await _chatRepository.updateChat(id: chatId, updatedChat: updatedChat);
+        await _chatRepository.saveTitle(chatId, sanitizedTitle);
 
         AppLogger.info(
           'Title generated for chat $chatId: $sanitizedTitle',

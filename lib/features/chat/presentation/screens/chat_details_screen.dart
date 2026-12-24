@@ -43,7 +43,7 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
       return;
     }
     final ChatCubit cubit = context.read<ChatCubit>();
-    if (cubit.state.openedChat.id != widget.chatId) {
+    if (cubit.state.currentChat.id != widget.chatId) {
       _requestedChat = true;
       unawaited(cubit.openChatById(widget.chatId!));
     }
@@ -68,9 +68,9 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
         body: BlocBuilder<ChatCubit, ChatState>(
           buildWhen: (ChatState previous, ChatState current) =>
               previous.status != current.status ||
-              previous.openedChat != current.openedChat,
+              previous.currentChat != current.currentChat,
           builder: (BuildContext context, ChatState state) {
-            final Chat chat = state.openedChat;
+            final Chat chat = state.currentChat;
             return Stack(
               children: <Widget>[
                 const ChatDetailsBackground(),
@@ -161,7 +161,7 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
 
   Future<void> _downloadConversation(BuildContext context) async {
     try {
-      final Chat chat = context.read<ChatCubit>().state.openedChat;
+      final Chat chat = context.read<ChatCubit>().state.currentChat;
 
       final Map<String, dynamic> conversationData = <String, dynamic>{
         'metadata': <String, dynamic>{

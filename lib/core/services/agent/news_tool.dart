@@ -2,6 +2,7 @@ import '../../models/function_info.dart';
 
 import 'news_service.dart';
 import 'agent_tool.dart';
+import 'tool_error.dart';
 
 /// Fetches the day's most shared articles as the string for the LLM.
 typedef NewsFetch = Future<String> Function(String apiKey);
@@ -42,7 +43,7 @@ class NewsTool extends AgentTool {
     try {
       return await _fetch(apiKey);
     } catch (e) {
-      return 'Error getting news: $e';
+      return 'Error getting news: ${describeToolError(e)}';
     }
   }
 }

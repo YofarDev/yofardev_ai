@@ -2,6 +2,7 @@ import '../../models/function_info.dart';
 
 import 'google_search_service.dart';
 import 'agent_tool.dart';
+import 'tool_error.dart';
 
 /// Runs the query and returns the raw result rows.
 typedef GoogleSearchFetch =
@@ -66,7 +67,7 @@ class GoogleSearchTool extends AgentTool {
       );
       return results.toString();
     } catch (e) {
-      return 'Error executing Google Search: $e';
+      return 'Error executing Google Search: ${describeToolError(e)}';
     }
   }
 }

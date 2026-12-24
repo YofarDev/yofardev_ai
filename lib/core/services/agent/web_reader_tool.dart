@@ -18,30 +18,45 @@ class WebReaderTool extends AgentTool {
   static Future<String> _readPageWithHeadlessWebView(Uri uri) async {
     final Completer<String> completer = Completer<String>();
 
-    // Note: HeadlessInAppWebView might need to be run on the main thread or have platform specific constraints.
-    // Assuming the previous implementation worked, we replicate it here.
     final HeadlessInAppWebView headlessWebView = HeadlessInAppWebView(
       initialUrlRequest: URLRequest(url: WebUri.uri(uri)),
+      // A page may finish loading several times (redirects, frames): the
+      // first answer counts.
       onLoadStop: (InAppWebViewController controller, WebUri? url) async {
         try {
-          final String results =
-              await controller.evaluateJavascript(
-                    source: "document.body.innerText;",
-                  )
-                  as String? ??
-              'null';
-          completer.complete(results);
+          final Object? text = await controller.evaluateJavascript(
+            source: "document.body.innerText;",
+          );
+          if (!completer.isCompleted) completer.complete('${text ?? ''}');
         } catch (e) {
-          completer.completeError(e);
+          if (!completer.isCompleted) completer.completeError(e);
         }
       },
+      onReceivedError:
+          (
+            InAppWebViewController controller,
+            WebResourceRequest request,
+            WebResourceError error,
+          ) {
+            if ((request.isForMainFrame ?? false) && !completer.isCompleted) {
+              completer.completeError(Exception(error.description));
+            }
+          },
     );
 
-    await headlessWebView.run();
-    return completer.future.whenComplete(() {
-      headlessWebView.dispose();
-    });
+    try {
+      await headlessWebView.run();
+      return await completer.future.timeout(_pageTimeout);
+    } finally {
+      await headlessWebView.dispose();
+    }
   }
+
+  static const Duration _pageTimeout = Duration(seconds: 30);
+
+  /// The most characters of a page sent to the model: beyond, the request
+  /// costs more than it tells, or no longer fits.
+  static const int maxPageLength = 20000;
 
   @override
   String get name => 'getTextContentFromWebsite';
@@ -66,8 +81,17 @@ class WebReaderTool extends AgentTool {
     Map<String, dynamic> args,
     Map<String, dynamic> configValues,
   ) async {
-    final String url = args['url'] as String? ?? '';
-    final Uri uri = Uri.parse(url);
-    return _fetchText(uri);
+    final Uri? uri = Uri.tryParse((args['url'] as String? ?? '').trim());
+    // Web pages only: a page can suggest its next URL to the model, and
+    // `file:` would read the app's own storage.
+    if (uri == null ||
+        !(uri.isScheme('http') || uri.isScheme('https')) ||
+        uri.host.isEmpty) {
+      return 'Error: url must be a full http or https address';
+    }
+    final String text = await _fetchText(uri);
+    return text.length <= maxPageLength
+        ? text
+        : '${text.substring(0, maxPageLength)}\n[page cut here]';
   }
 }

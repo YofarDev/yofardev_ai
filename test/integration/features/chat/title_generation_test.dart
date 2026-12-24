@@ -37,7 +37,7 @@ class NoopGlobalMemoryService implements GlobalMemoryService {
 
 class TrackingMockChatRepository implements ChatRepository {
   Chat? currentChat;
-  Chat? updatedChat;
+  String? savedTitle;
   String? updatedChatId;
   int updateCallCount = 0;
 
@@ -60,16 +60,18 @@ class TrackingMockChatRepository implements ChatRepository {
   }
 
   @override
-  Future<Result<void>> updateChat({
-    required String id,
-    required Chat updatedChat,
-  }) async {
-    updatedChatId = id;
-    this.updatedChat = updatedChat;
+  Future<Result<void>> saveEntries(
+    String chatId,
+    List<ChatEntry> entries,
+  ) async {
+    return Result<void>.ok(null);
+  }
+
+  @override
+  Future<Result<void>> saveTitle(String chatId, String title) async {
+    updatedChatId = chatId;
+    savedTitle = title;
     updateCallCount++;
-    if (currentChat != null && currentChat!.id == id) {
-      currentChat = updatedChat;
-    }
     return Result<void>.ok(null);
   }
 
@@ -288,8 +290,7 @@ void main() {
 
       expect(mockChatRepository.updateCallCount, 1);
       expect(mockChatRepository.updatedChatId, testChat.id);
-      expect(mockChatRepository.updatedChat?.title, 'Learn Flutter');
-      expect(mockChatRepository.updatedChat?.titleGenerated, true);
+      expect(mockChatRepository.savedTitle, 'Learn Flutter');
       expect(cubit.state.lastGeneratedTitle?.chatId, testChat.id);
       expect(cubit.state.lastGeneratedTitle?.title, 'Learn Flutter');
       expect(cubit.state.generatingTitleChatIds, isEmpty);

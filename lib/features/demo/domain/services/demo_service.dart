@@ -36,12 +36,19 @@ class DemoService {
   /// Activate demo mode with a script
   ///
   /// Sets the initial avatar background, starts countdown,
-  /// and activates the fake LLM service with scripted responses
+  /// and activates the fake LLM service with scripted responses.
+  /// Ignored while a countdown runs (a second tap on the menu row).
   Future<void> activateDemo({
     required String chatId,
     required DemoScript script,
   }) async {
+    if (_demoController.isCountingDown) {
+      return;
+    }
     AppLogger.info('Activating demo: ${script.name}', tag: 'DemoService');
+
+    // The countdown starts now, so a second activation finds it running.
+    final Future<void> countdown = _demoController.startCountdown();
 
     // Set initial background using repository
     final AvatarScene initialBg = sceneFromStoredBackground(
@@ -59,8 +66,7 @@ class DemoService {
       );
     }
 
-    // Start countdown
-    await _demoController.startCountdown();
+    await countdown;
 
     // Activate fake LLM with the responses
     _fakeLlmService.activate(script.responses);

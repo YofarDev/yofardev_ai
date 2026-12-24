@@ -110,10 +110,7 @@ ChatTitleService createMockChatTitleService() {
     () => mockChatRepository.getChat(any()),
   ).thenAnswer((_) async => Result<Chat?>.ok(Chat(id: 'test-id')));
   when(
-    () => mockChatRepository.updateChat(
-      id: any(named: 'id'),
-      updatedChat: any(named: 'updatedChat'),
-    ),
+    () => mockChatRepository.saveEntries(any(), any()),
   ).thenAnswer((_) async => Result<void>.ok(null));
   when(
     () => mockChatRepository.getChatsList(),
@@ -184,10 +181,7 @@ void main() {
         () => mockChatRepository.getChat(any()),
       ).thenAnswer((_) async => Result<Chat?>.ok(Chat(id: 'test-id')));
       when(
-        () => mockChatRepository.updateChat(
-          id: any(named: 'id'),
-          updatedChat: any(named: 'updatedChat'),
-        ),
+        () => mockChatRepository.saveEntries(any(), any()),
       ).thenAnswer((_) async => Result<void>.ok(null));
       when(
         () => mockChatRepository.getChatsList(),
@@ -271,7 +265,7 @@ void main() {
       expect(chatsCubit.state.status, ChatStatus.loading);
       expect(chatsCubit.state.chatsList, isEmpty);
       expect(chatsCubit.state.currentChat, const Chat());
-      expect(chatsCubit.state.openedChat, const Chat());
+      expect(chatsCubit.state.currentChat, const Chat());
       expect(chatsCubit.state.error, isNull);
       expect(chatsCubit.state.initializing, isTrue);
       expect(chatsCubit.state.functionCallingEnabled, isTrue);
@@ -302,11 +296,11 @@ void main() {
       });
     });
 
-    group('setCurrentChat', () {
+    group('openChat', () {
       test('should update current chat', () {
         const Chat testChat = Chat(id: 'test-chat-id');
 
-        chatsCubit.setCurrentChat(testChat);
+        chatsCubit.openChat(testChat);
 
         expect(chatsCubit.state.currentChat.id, testChat.id);
         expect(chatsCubit.state.currentChat.language, testChat.language);
@@ -325,14 +319,12 @@ void main() {
       });
 
       test('switching chats announces each new persona', () {
-        chatsCubit.setCurrentChat(
-          const Chat(id: 'a', persona: ChatPersona.coach),
-        );
+        chatsCubit.openChat(const Chat(id: 'a', persona: ChatPersona.coach));
         // the same chat updated (a streamed reply) announces nothing new
         chatsCubit.updateChatStreaming(
           const Chat(id: 'a', persona: ChatPersona.coach, title: 'x'),
         );
-        chatsCubit.setCurrentChat(const Chat(id: 'b'));
+        chatsCubit.openChat(const Chat(id: 'b'));
         expect(lifecycle.personas, <ChatPersona>[
           ChatPersona.coach,
           ChatPersona.normal,
@@ -340,21 +332,10 @@ void main() {
       });
     });
 
-    group('setOpenedChat', () {
-      test('should update opened chat', () {
-        const Chat testChat = Chat(id: 'opened-chat-id', language: 'fr');
-
-        chatsCubit.setOpenedChat(testChat);
-
-        expect(chatsCubit.state.openedChat.id, testChat.id);
-        expect(chatsCubit.state.openedChat.language, testChat.language);
-      });
-    });
-
     group('openChatById', () {
       test('no-op when the chat is already opened', () async {
         const Chat testChat = Chat(id: 'already-open');
-        chatsCubit.setOpenedChat(testChat);
+        chatsCubit.openChat(testChat);
         final ChatState before = chatsCubit.state;
 
         await chatsCubit.openChatById('already-open');
@@ -373,7 +354,7 @@ void main() {
 
           await chatsCubit.openChatById('cached-id');
 
-          expect(chatsCubit.state.openedChat, cachedChat);
+          expect(chatsCubit.state.currentChat, cachedChat);
           verifyNever(() => mockChatRepository.getChat(any()));
         },
       );
@@ -424,24 +405,25 @@ void main() {
       });
     });
 
-    group('updateBackgroundOpenedChat', () {
-      test('should update background of opened chat', () async {
+    group('updateAvatar, background only', () {
+      test('should update background of the current chat', () async {
         const Chat testChat = Chat(id: 'test-chat');
 
-        chatsCubit.setOpenedChat(testChat);
-        // The state update lands only after the repository save completes.
-        await chatsCubit.updateBackgroundOpenedChat(AvatarScene.beach);
+        chatsCubit.openChat(testChat);
+        await chatsCubit.updateAvatar(
+          const AvatarConfig(background: AvatarScene.beach),
+        );
 
         // Verify state was updated
         expect(
-          chatsCubit.state.openedChat.avatar.background,
+          chatsCubit.state.currentChat.avatar.background,
           AvatarScene.beach,
         );
       });
     });
 
-    group('updateAvatarOpenedChat', () {
-      test('should update avatar config of opened chat', () async {
+    group('updateAvatar', () {
+      test('should update avatar config of the current chat', () async {
         const Chat testChat = Chat(id: 'test-chat');
 
         const AvatarConfig newConfig = AvatarConfig(
@@ -450,16 +432,15 @@ void main() {
           top: AvatarTop.longCoat,
         );
 
-        chatsCubit.setOpenedChat(testChat);
-        // The state update lands only after the repository save completes.
-        await chatsCubit.updateAvatarOpenedChat(newConfig);
+        chatsCubit.openChat(testChat);
+        await chatsCubit.updateAvatar(newConfig);
 
         expect(
-          chatsCubit.state.openedChat.avatar.background,
+          chatsCubit.state.currentChat.avatar.background,
           AvatarScene.beach,
         );
-        expect(chatsCubit.state.openedChat.avatar.hat, AvatarHat.frenchBeret);
-        expect(chatsCubit.state.openedChat.avatar.top, AvatarTop.longCoat);
+        expect(chatsCubit.state.currentChat.avatar.hat, AvatarHat.frenchBeret);
+        expect(chatsCubit.state.currentChat.avatar.top, AvatarTop.longCoat);
       });
 
       test('should update only specified avatar fields', () async {
@@ -470,18 +451,18 @@ void main() {
           // Other fields null - should remain unchanged
         );
 
-        chatsCubit.setOpenedChat(testChat);
-        await chatsCubit.updateAvatarOpenedChat(partialConfig);
+        chatsCubit.openChat(testChat);
+        await chatsCubit.updateAvatar(partialConfig);
 
-        expect(chatsCubit.state.openedChat.avatar.hat, AvatarHat.beanie);
+        expect(chatsCubit.state.currentChat.avatar.hat, AvatarHat.beanie);
         // Unchanged fields
         expect(
-          chatsCubit.state.openedChat.avatar.background,
+          chatsCubit.state.currentChat.avatar.background,
           AvatarScene.livingRoom,
         );
-        expect(chatsCubit.state.openedChat.avatar.top, AvatarTop.pinkHoodie);
+        expect(chatsCubit.state.currentChat.avatar.top, AvatarTop.pinkHoodie);
         expect(
-          chatsCubit.state.openedChat.avatar.glasses,
+          chatsCubit.state.currentChat.avatar.glasses,
           AvatarGlasses.glasses,
         );
       });
@@ -489,25 +470,19 @@ void main() {
 
     group('ChatState', () {
       test('should create state with default values', () {
-        const ChatState state = ChatState(
-          currentChat: Chat(),
-          openedChat: Chat(),
-        );
+        const ChatState state = ChatState(currentChat: Chat());
 
         expect(state.status, ChatStatus.initial);
         expect(state.chatsList, isEmpty);
         expect(state.currentChat, const Chat());
-        expect(state.openedChat, const Chat());
+        expect(state.currentChat, const Chat());
         expect(state.error, isNull);
         expect(state.initializing, isTrue);
         expect(state.functionCallingEnabled, isTrue);
       });
 
       test('should copy with new values correctly', () {
-        const ChatState state = ChatState(
-          currentChat: Chat(),
-          openedChat: Chat(),
-        );
+        const ChatState state = ChatState(currentChat: Chat());
 
         final ChatState newState = state.copyWith(
           status: ChatStatus.success,
@@ -522,15 +497,11 @@ void main() {
         // Unchanged fields
         expect(newState.chatsList, state.chatsList);
         expect(newState.currentChat, state.currentChat);
-        expect(newState.openedChat, state.openedChat);
         expect(newState.initializing, state.initializing);
       });
 
       test('should copy with list values', () {
-        const ChatState state = ChatState(
-          currentChat: Chat(),
-          openedChat: Chat(),
-        );
+        const ChatState state = ChatState(currentChat: Chat());
 
         final List<Chat> newChatsList = <Chat>[
           const Chat(id: 'chat1'),
@@ -544,25 +515,16 @@ void main() {
         // Unchanged fields
         expect(newState.status, state.status);
         expect(newState.currentChat, state.currentChat);
-        expect(newState.openedChat, state.openedChat);
       });
 
       test('should copy with chat values', () {
-        const ChatState state = ChatState(
-          currentChat: Chat(),
-          openedChat: Chat(),
-        );
+        const ChatState state = ChatState(currentChat: Chat());
 
         const Chat newCurrentChat = Chat(id: 'current-chat');
-        const Chat newOpenedChat = Chat(id: 'opened-chat', language: 'fr');
 
-        final ChatState newState = state.copyWith(
-          currentChat: newCurrentChat,
-          openedChat: newOpenedChat,
-        );
+        final ChatState newState = state.copyWith(currentChat: newCurrentChat);
 
         expect(newState.currentChat, newCurrentChat);
-        expect(newState.openedChat, newOpenedChat);
 
         // Unchanged fields
         expect(newState.status, state.status);
@@ -570,10 +532,7 @@ void main() {
       });
 
       test('should include all fields', () {
-        const ChatState state = ChatState(
-          currentChat: Chat(),
-          openedChat: Chat(),
-        );
+        const ChatState state = ChatState(currentChat: Chat());
 
         // Verify all fields are present via toString
         final String str = state.toString();
@@ -581,18 +540,13 @@ void main() {
         expect(str, contains('status'));
         expect(str, contains('chatsList'));
         expect(str, contains('currentChat'));
-        expect(str, contains('openedChat'));
       });
 
       test('props should be unique for different states', () {
-        const ChatState state1 = ChatState(
-          currentChat: Chat(),
-          openedChat: Chat(),
-        );
+        const ChatState state1 = ChatState(currentChat: Chat());
         const ChatState state2 = ChatState(
           status: ChatStatus.success,
           currentChat: Chat(),
-          openedChat: Chat(),
         );
 
         expect(state1, isNot(state2));
@@ -602,12 +556,10 @@ void main() {
         const ChatState state1 = ChatState(
           status: ChatStatus.success,
           currentChat: Chat(),
-          openedChat: Chat(),
         );
         const ChatState state2 = ChatState(
           status: ChatStatus.success,
           currentChat: Chat(),
-          openedChat: Chat(),
         );
 
         expect(state1, state2);
@@ -893,10 +845,7 @@ void main() {
         () => mockChatRepository.getChat(any()),
       ).thenAnswer((_) async => Result<Chat?>.ok(Chat(id: 'test-id')));
       when(
-        () => mockChatRepository.updateChat(
-          id: any(named: 'id'),
-          updatedChat: any(named: 'updatedChat'),
-        ),
+        () => mockChatRepository.saveEntries(any(), any()),
       ).thenAnswer((_) async => Result<void>.ok(null));
       when(
         () => mockChatRepository.deleteChat(any()),
@@ -1031,10 +980,7 @@ void main() {
           () => mockChatRepository.updateAvatar(any(), any()),
         ).thenAnswer((_) async => Result<void>.ok(null));
         when(
-          () => mockChatRepository.updateChat(
-            id: any(named: 'id'),
-            updatedChat: any(named: 'updatedChat'),
-          ),
+          () => mockChatRepository.saveEntries(any(), any()),
         ).thenAnswer((_) async => Result<void>.ok(null));
 
         // Create a real ChatStreamingService with mocked dependencies
@@ -1069,14 +1015,6 @@ void main() {
                 top: AvatarTop.pinkHoodie,
               ),
             ),
-            openedChat: const Chat(
-              id: 'test-chat',
-              avatar: Avatar(
-                background: AvatarScene.campfire,
-                hat: AvatarHat.noHat,
-                top: AvatarTop.pinkHoodie,
-              ),
-            ),
           ),
         );
       });
@@ -1085,46 +1023,33 @@ void main() {
         chatCubit.close();
       });
 
-      // Test: updateAvatarOpenedChat updates BOTH currentChat and openedChat
+      test('updateAvatar updates the current chat', () async {
+        // Arrange
+        when(
+          () => mockChatRepository.updateAvatar(any(), any()),
+        ).thenAnswer((_) async => Result<void>.ok(null));
+
+        final AvatarConfig newConfig = const AvatarConfig(
+          background: AvatarScene.beach,
+          top: AvatarTop.longCoat,
+        );
+
+        // Act
+        await chatCubit.updateAvatar(newConfig);
+
+        // Assert
+        expect(
+          chatCubit.state.currentChat.avatar.background,
+          equals(AvatarScene.beach),
+        );
+        expect(
+          chatCubit.state.currentChat.avatar.top,
+          equals(AvatarTop.longCoat),
+        );
+      });
+
       test(
-        'updateAvatarOpenedChat updates both currentChat and openedChat',
-        () async {
-          // Arrange
-          when(
-            () => mockChatRepository.updateAvatar(any(), any()),
-          ).thenAnswer((_) async => Result<void>.ok(null));
-
-          final AvatarConfig newConfig = const AvatarConfig(
-            background: AvatarScene.beach,
-            top: AvatarTop.longCoat,
-          );
-
-          // Act
-          await chatCubit.updateAvatarOpenedChat(newConfig);
-
-          // Assert - Both currentChat and openedChat should be updated
-          expect(
-            chatCubit.state.currentChat.avatar.background,
-            equals(AvatarScene.beach),
-          );
-          expect(
-            chatCubit.state.openedChat.avatar.background,
-            equals(AvatarScene.beach),
-          );
-          expect(
-            chatCubit.state.currentChat.avatar.top,
-            equals(AvatarTop.longCoat),
-          );
-          expect(
-            chatCubit.state.openedChat.avatar.top,
-            equals(AvatarTop.longCoat),
-          );
-        },
-      );
-
-      // Test: updateBackgroundOpenedChat updates both currentChat and openedChat
-      test(
-        'updateBackgroundOpenedChat updates both currentChat and openedChat',
+        'updateAvatar with a background only updates the current chat',
         () async {
           // Arrange
           when(
@@ -1132,22 +1057,20 @@ void main() {
           ).thenAnswer((_) async => Result<void>.ok(null));
 
           // Act
-          await chatCubit.updateBackgroundOpenedChat(AvatarScene.beach);
+          await chatCubit.updateAvatar(
+            const AvatarConfig(background: AvatarScene.beach),
+          );
 
           // Assert
           expect(
             chatCubit.state.currentChat.avatar.background,
             equals(AvatarScene.beach),
           );
-          expect(
-            chatCubit.state.openedChat.avatar.background,
-            equals(AvatarScene.beach),
-          );
         },
       );
 
       // Test: chatsList is also updated when avatar changes
-      test('updateAvatarOpenedChat updates chatsList', () async {
+      test('updateAvatar updates chatsList', () async {
         // Arrange
         when(
           () => mockChatRepository.updateAvatar(any(), any()),
@@ -1165,7 +1088,7 @@ void main() {
         );
 
         // Act
-        await chatCubit.updateAvatarOpenedChat(newConfig);
+        await chatCubit.updateAvatar(newConfig);
 
         // Assert - chatsList should contain the updated chat
         final Chat updatedChat = chatCubit.state.chatsList.firstWhere(

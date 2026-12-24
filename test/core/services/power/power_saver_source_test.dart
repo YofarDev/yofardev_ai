@@ -61,6 +61,28 @@ void main() {
       });
     });
 
+    test('a saver on at the start is reported, then its end', () {
+      fakeAsync((FakeAsync async) {
+        bool value = true;
+        final BatteryPowerSaverSource source = BatteryPowerSaverSource(
+          read: () async => value,
+          pollInterval: const Duration(seconds: 60),
+        );
+        final List<bool> seen = <bool>[];
+        final StreamSubscription<bool> subscription = source.changes.listen(
+          seen.add,
+        );
+        async.flushMicrotasks();
+        expect(seen, <bool>[true]);
+
+        value = false;
+        async.elapse(const Duration(seconds: 60));
+        expect(seen, <bool>[true, false]);
+        subscription.cancel();
+        source.dispose();
+      });
+    });
+
     test('an isOn read between polls never swallows a transition', () {
       fakeAsync((FakeAsync async) {
         bool value = false;

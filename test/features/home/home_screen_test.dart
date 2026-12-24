@@ -173,7 +173,7 @@ void main() {
     expect(glow.height, lessThanOrEqualTo(240));
   });
 
-  testWidgets('a new chat loads its avatar and resets the talking state', (
+  testWidgets('a new chat resets the talking state', (
     WidgetTester tester,
   ) async {
     await pumpHome(tester);
@@ -185,7 +185,6 @@ void main() {
     await tester.idle();
     await tester.pump();
 
-    verify(() => h.avatarCubit.loadAvatar('chat-2')).called(1);
     verify(() => h.talkingCubit.init()).called(1);
   });
 

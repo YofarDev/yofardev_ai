@@ -19,7 +19,14 @@ class RouteConstants {
   static const String memory = '/settings/memory';
 
   // Image routes
-  static const String imageFullScreen = '/image/:path';
+  /// The picture's file path goes in the `path` query parameter
+  /// ([imageFullScreenLocation]).
+  static const String imageFullScreen = '/image';
+
+  static String imageFullScreenLocation(String path) => Uri(
+    path: imageFullScreen,
+    queryParameters: <String, String>{'path': path},
+  ).toString();
 
   // Debug routes (registered only in debug builds)
   static const String riveLab = '/rive-lab';

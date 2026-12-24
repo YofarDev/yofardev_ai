@@ -358,8 +358,9 @@ class _RiveAvatarViewState extends State<RiveAvatarView>
   }
 
   Future<void> _load() async {
+    File? file;
     try {
-      final File? file = await File.asset(
+      file = await File.asset(
         AvatarRiveContract.avatarAssetPath,
         riveFactory: Factory.rive,
       );
@@ -418,7 +419,11 @@ class _RiveAvatarViewState extends State<RiveAvatarView>
       _writeFace(widget.faceOverride ?? _liveFace(), force: true);
       _writeHeadPose(_solver.pose);
       _ensureTicking();
-    } on Exception catch (e) {
+    } on Object catch (e) {
+      // A renamed artboard is an Error, not an Exception.
+      if (_file == null) {
+        file?.dispose();
+      }
       AppLogger.error(
         'RiveAvatarView failed to load avatar.riv',
         tag: 'RiveAvatarView',

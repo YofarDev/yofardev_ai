@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../services/stream_processor/json_stream_extractor.dart';
 import '../utils/extensions.dart';
 import '../utils/logger.dart';
 import 'avatar_config.dart';
@@ -113,8 +114,15 @@ extension ChatEntryExtension on ChatEntry {
       );
     }
 
+    // A JSON reply cut before its closing brace (token limit, lost
+    // connection): show the text it got to, not the JSON.
+    if (body.trimLeft().startsWith(RegExp(r'\{|```'))) {
+      final String? partial = JsonStreamExtractor().extractText(body);
+      if (partial != null) return partial;
+    }
+
     // Fallback: treat the body as plain text
-    return body.getVisiblePrompt();
+    return body;
   }
 
   AvatarConfig getAvatarConfig() {

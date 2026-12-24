@@ -59,86 +59,29 @@ class ToolRegistry {
     return _tools.map((AgentTool t) => t.toFunctionInfo()).toList();
   }
 
-  /// Returns a filtered list of FunctionInfo based on settings configuration.
-  /// Only includes tools that:
-  /// - Have API keys configured (if required)
-  /// - Are enabled in settings
+  /// The tools the model may call now: those whose keys are all filled in and
+  /// that are not switched off in the settings.
   Future<List<FunctionInfo>> getFunctionInfos(
     SettingsRepository settingsRepository,
-  ) async {
-    final List<FunctionInfo> filteredFunctions = <FunctionInfo>[];
+  ) async => <FunctionInfo>[
+    for (final AgentTool tool in _tools)
+      if (await _isAvailable(tool, settingsRepository)) tool.toFunctionInfo(),
+  ];
 
-    // Always include tools that don't require API keys
-    filteredFunctions.add(AlarmTool().toFunctionInfo());
-    filteredFunctions.add(AvatarTool(_appLifecycleService).toFunctionInfo());
-    filteredFunctions.add(CharacterCounterTool().toFunctionInfo());
-    filteredFunctions.add(CalculatorTool().toFunctionInfo());
-    filteredFunctions.add(WebReaderTool().toFunctionInfo());
+  Future<bool> _isAvailable(AgentTool tool, SettingsRepository settings) async {
+    for (final String settingKey in tool.requiredConfigKeys.keys) {
+      final Object? value = await _getSettingValue(settings, settingKey);
+      if (value is! String || value.isEmpty) return false;
 
-    // Google Search - requires API key, engine ID, and enabled flag
-    final Result<String?> googleKeyResult = await settingsRepository
-        .getGoogleSearchKey();
-    final Result<String?> googleEngineResult = await settingsRepository
-        .getGoogleSearchEngineId();
-    final Result<bool> googleEnabledResult = await settingsRepository
-        .getGoogleSearchEnabled();
-
-    final bool googleConfigured = googleKeyResult.when(
-      err: (Failure failure) => false,
-      ok: (String? key) => key != null && key.isNotEmpty,
-    );
-    final bool googleEngineConfigured = googleEngineResult.when(
-      err: (Failure failure) => false,
-      ok: (String? id) => id != null && id.isNotEmpty,
-    );
-    final bool googleEnabled = googleEnabledResult.when(
-      err: (Failure failure) => false,
-      ok: (bool enabled) => enabled,
-    );
-
-    if (googleConfigured && googleEngineConfigured && googleEnabled) {
-      filteredFunctions.add(GoogleSearchTool().toFunctionInfo());
+      final Result<bool>? enabled = switch (settingKey) {
+        'googleSearchKey' => await settings.getGoogleSearchEnabled(),
+        'openWeatherKey' => await settings.getOpenWeatherEnabled(),
+        'newYorkTimesKey' => await settings.getNewYorkTimesEnabled(),
+        _ => null,
+      };
+      if (enabled != null && enabled.getOrNull != true) return false;
     }
-
-    // Weather - requires API key and enabled flag
-    final Result<String?> weatherKeyResult = await settingsRepository
-        .getOpenWeatherKey();
-    final Result<bool> weatherEnabledResult = await settingsRepository
-        .getOpenWeatherEnabled();
-
-    final bool weatherConfigured = weatherKeyResult.when(
-      err: (Failure failure) => false,
-      ok: (String? key) => key != null && key.isNotEmpty,
-    );
-    final bool weatherEnabled = weatherEnabledResult.when(
-      err: (Failure failure) => false,
-      ok: (bool enabled) => enabled,
-    );
-
-    if (weatherConfigured && weatherEnabled) {
-      filteredFunctions.add(WeatherTool().toFunctionInfo());
-    }
-
-    // News - requires API key and enabled flag
-    final Result<String?> newsKeyResult = await settingsRepository
-        .getNewYorkTimesKey();
-    final Result<bool> newsEnabledResult = await settingsRepository
-        .getNewYorkTimesEnabled();
-
-    final bool newsConfigured = newsKeyResult.when(
-      err: (Failure failure) => false,
-      ok: (String? key) => key != null && key.isNotEmpty,
-    );
-    final bool newsEnabled = newsEnabledResult.when(
-      err: (Failure failure) => false,
-      ok: (bool enabled) => enabled,
-    );
-
-    if (newsConfigured && newsEnabled) {
-      filteredFunctions.add(NewsTool().toFunctionInfo());
-    }
-
-    return filteredFunctions;
+    return true;
   }
 
   /// Executes a tool with the provided arguments and settings repository.

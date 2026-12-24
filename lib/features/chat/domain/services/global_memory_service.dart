@@ -104,6 +104,21 @@ class GlobalMemoryService {
         return;
       }
 
+      // The extraction takes seconds: meanwhile the user may have turned the
+      // memory off, or cleared or edited it. Their choice wins.
+      final bool stillEnabled =
+          (await _settingsRepository.getMemoryEnabled()).getOrNull ?? false;
+      final GlobalMemory latest =
+          (await _memoryRepository.getMemory()).getOrNull ??
+          GlobalMemory.empty();
+      if (!stillEnabled || !_sameTexts(latest, current)) {
+        AppLogger.info(
+          'Memory changed during the extraction, dropping the update',
+          tag: 'GlobalMemoryService',
+        );
+        return;
+      }
+
       final GlobalMemory updated = _mergeTexts(texts, current);
       if (_sameTexts(updated, current)) {
         AppLogger.debug(
@@ -155,7 +170,9 @@ class GlobalMemoryService {
       i--
     ) {
       final ChatEntry entry = entries[i];
-      final String visible = entry.body.getVisiblePrompt().trim();
+      final String visible = entry
+          .getMessage(isFromUser: entry.entryType == EntryType.user)
+          .trim();
       if (visible.isEmpty) continue;
       if (entry.entryType == EntryType.user && userText == null) {
         userText = visible;

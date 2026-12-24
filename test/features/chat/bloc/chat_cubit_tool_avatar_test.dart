@@ -148,7 +148,10 @@ void main() {
       settingsDatasource: settings,
       promptDatasource: _FakePromptDatasource(),
     );
-    await datasource.updateChat(chatId: seeded.id, updatedChat: seeded);
+    await (await SharedPreferences.getInstance()).setString(
+      'chat_${seeded.id}',
+      json.encode(seeded.toMap()),
+    );
     final YofardevRepositoryImpl repository = YofardevRepositoryImpl(
       chatDatasource: datasource,
     );
@@ -170,9 +173,7 @@ void main() {
     when(() => titles.shouldGenerateTitle(any())).thenReturn(false);
 
     cubit = buildCubit(repository);
-    cubit
-      ..setOpenedChat(seeded)
-      ..setCurrentChat(seeded);
+    cubit.openChat(seeded);
   });
 
   setUpAll(() => registerFallbackValue(const Chat()));
@@ -215,7 +216,6 @@ void main() {
     expect(stored.avatar.topTint, AvatarTint.red);
     expect(stored.avatar.hatTint, AvatarTint.teal);
     expect(stored.avatar.background, AvatarScene.livingRoom);
-    expect(cubit.state.openedChat.avatar, stored.avatar);
     expect(cubit.state.currentChat.avatar, stored.avatar);
   });
 
@@ -224,7 +224,7 @@ void main() {
 
     final Chat stored = (await datasource.getChat(seeded.id))!;
     expect(stored.avatar.costume, AvatarCostume.batman);
-    expect(cubit.state.openedChat.avatar.costume, AvatarCostume.batman);
+    expect(cubit.state.currentChat.avatar.costume, AvatarCostume.batman);
   });
 
   test('the stored avatar keeps the legacy map keys', () async {
@@ -240,7 +240,7 @@ void main() {
     expect(avatar['bottom'], 'longCoat');
   });
 
-  group('updateAvatarOpenedChat persistence', () {
+  group('updateAvatar persistence', () {
     Future<ChatCubit> stubbedCubit(Result<void> saveResult) async {
       final ChatCubit c = buildCubit(
         _StubbedUpdateAvatarRepository(
@@ -248,10 +248,8 @@ void main() {
           saveResult: saveResult,
         ),
       );
-      c
-        ..setOpenedChat(seeded)
-        ..setCurrentChat(seeded);
-      await c.updateAvatarOpenedChat(const AvatarConfig(hat: AvatarHat.beanie));
+      c.openChat(seeded);
+      await c.updateAvatar(const AvatarConfig(hat: AvatarHat.beanie));
       return c;
     }
 
@@ -265,15 +263,14 @@ void main() {
         expect(c.state.status, ChatStatus.error);
         expect(c.state.error, isA<StorageFailure>());
         // The optimistic state update is rolled back to the stored avatar.
-        expect(c.state.openedChat.avatar, seeded.avatar);
+        expect(c.state.currentChat.avatar, seeded.avatar);
       },
     );
 
-    test('a successful save still reaches ChatStatus.success', () async {
+    test('a successful save keeps the new avatar', () async {
       final ChatCubit c = await stubbedCubit(const Result<void>.ok(null));
       addTearDown(c.close);
-      expect(c.state.status, ChatStatus.success);
-      expect(c.state.openedChat.avatar.hat, AvatarHat.beanie);
+      expect(c.state.error, isNull);
       expect(c.state.currentChat.avatar.hat, AvatarHat.beanie);
     });
   });

@@ -43,10 +43,15 @@ class MockAvatarRepository extends Mock implements AvatarRepository {}
 
 class MockChatRepository implements ChatRepository {
   @override
-  Future<Result<void>> updateChat({
-    required String id,
-    required Chat updatedChat,
-  }) async {
+  Future<Result<void>> saveEntries(
+    String chatId,
+    List<ChatEntry> entries,
+  ) async {
+    return Result<void>.ok(null);
+  }
+
+  @override
+  Future<Result<void>> saveTitle(String chatId, String title) async {
     return Result<void>.ok(null);
   }
 

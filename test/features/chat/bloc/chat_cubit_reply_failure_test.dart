@@ -51,7 +51,10 @@ void main() {
       expect(result.pending, TalkingPhase.generating);
       expect(result.events, <ChatStatus>[ChatStatus.typing, ChatStatus.error]);
       expect(rig.chat.state.status, ChatStatus.error);
-      expect(rig.chat.state.error, isA<UnknownFailure>());
+      expect(
+        rig.chat.state.error,
+        end == ReplyEnd.error ? isA<ConfigFailure>() : isA<UnknownFailure>(),
+      );
       expect(rig.chat.state.activeTool, isNull);
       expect(rig.talking.state.phase, TalkingPhase.idle);
     });

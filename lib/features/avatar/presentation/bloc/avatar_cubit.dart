@@ -264,15 +264,21 @@ class AvatarCubit extends Cubit<AvatarState>
     _emitIfOpen(state.copyWith(scaleFactor: scaleFactor));
   }
 
+  /// The chat on stage: the last one loaded. A change asked for another chat
+  /// is that chat's own business and is not played here.
+  String? _chatId;
+
   void loadAvatar(String chatId) {
+    _chatId = chatId;
     // Latest request wins: a rapid chat switch must not let the older
     // getChat result overwrite the newer chat's avatar/scene (the mixin
     // drops stale and post-close results).
     runLatest<Result<Chat>>(
       () => _avatarRepository.getChat(chatId),
       onStart: () {
-        // Another chat: a journey under way belongs to the chat it started in.
-        _abortJourney();
+        // Another chat: a walk or a journey under way (or waiting its turn)
+        // belongs to the chat it started in.
+        _stopTransitions();
         _emitIfOpen(state.copyWith(status: AvatarStatus.loading));
       },
       onResult: (Result<Chat> result) {
@@ -369,11 +375,23 @@ class AvatarCubit extends Cubit<AvatarState>
   Future<void> _presenceChain = Future<void>.value();
   int _pendingTransitions = 0;
 
-  void _enqueueTransition(Future<void> Function() transition) {
+  /// Bumped by a chat load: the transitions asked for before it stop at their
+  /// next beat, or never start.
+  int _transitionEpoch = 0;
+
+  void _enqueueTransition(
+    Future<void> Function(bool Function() gone) transition,
+  ) {
+    final int epoch = _transitionEpoch;
+    bool gone() => isClosed || epoch != _transitionEpoch;
+    Future<void> run() async {
+      if (!gone()) await transition(gone);
+    }
+
     // Idle: start now, so the walk-off state is emitted synchronously.
     final Future<void> next = _pendingTransitions == 0
-        ? transition()
-        : _presenceChain.then((_) => transition());
+        ? run()
+        : _presenceChain.then((_) => run());
     _pendingTransitions++;
     _presenceChain = next.whenComplete(() => _pendingTransitions--);
   }
@@ -384,12 +402,23 @@ class AvatarCubit extends Cubit<AvatarState>
       tag: 'AvatarCubit',
     );
 
+    final String? shown = _chatId;
+    if (shown != null && chatId != shown) {
+      AppLogger.debug(
+        'AvatarCubit: config of chat $chatId ignored, $shown is on stage',
+        tag: 'AvatarCubit',
+      );
+      return;
+    }
+
     final AvatarSpecials? specials = avatarConfig.specials;
     if (specials == AvatarSpecials.leaveAndComeBack &&
         avatarConfig.background != null) {
       // M7: a scene change is a journey (the destination is read when it
       // starts, after any journey already under way).
-      _enqueueTransition(() => _journey(chatId, avatarConfig));
+      _enqueueTransition(
+        (bool Function() gone) => _journey(avatarConfig, gone),
+      );
       return;
     }
     if (specials == AvatarSpecials.leaveAndComeBack ||
@@ -398,9 +427,9 @@ class AvatarCubit extends Cubit<AvatarState>
       // way the avatar walks off, the change lands while it is hidden, and
       // it walks back.
       _enqueueTransition(
-        () => _walkOffAndBack(
-          chatId,
+        (bool Function() gone) => _walkOffAndBack(
           avatarConfig,
+          gone,
           clothesChange: specials == AvatarSpecials.outOfScreen,
         ),
       );
@@ -408,22 +437,22 @@ class AvatarCubit extends Cubit<AvatarState>
     }
     if (_pendingTransitions == 0) {
       // Nothing walking: apply right away.
-      _applyExternalConfig(chatId, avatarConfig);
+      _applyExternalConfig(avatarConfig);
       return;
     }
     // Land after the walk in progress so it is not undone by it.
-    _enqueueTransition(() async => _applyExternalConfig(chatId, avatarConfig));
+    _enqueueTransition((_) async => _applyExternalConfig(avatarConfig));
   }
 
   /// Drives the Rive `presence` property: walks out (`outOfScreen`), waits
   /// for `presence_done`, applies [avatarConfig], then walks back in
-  /// (`onScreen`) and waits again so the next transition starts clean.
+  /// (`onScreen`) and waits again so the next transition starts clean. Stops
+  /// where it is once [gone].
   Future<void> _walkOffAndBack(
-    String chatId,
-    AvatarConfig avatarConfig, {
+    AvatarConfig avatarConfig,
+    bool Function() gone, {
     required bool clothesChange,
   }) async {
-    if (isClosed) return;
     if (clothesChange) {
       unawaited(
         _audioPlayerService.playAsset('sound_effects/whoosh.wav', volume: 0.3),
@@ -439,7 +468,7 @@ class AvatarCubit extends Cubit<AvatarState>
       ),
     );
     await _waitForPresence(AvatarSpecials.outOfScreen);
-    if (isClosed) return;
+    if (gone()) return;
 
     _emitIfOpen(
       state.copyWith(
@@ -451,12 +480,11 @@ class AvatarCubit extends Cubit<AvatarState>
     final AvatarCostume before = state.avatar.costume;
     // Transition values are never persisted: the avatar ends on screen.
     _applyExternalConfig(
-      chatId,
       avatarConfig.copyWith(specials: AvatarSpecials.onScreen),
     );
     final AvatarCostume worn = state.avatar.costume;
     await _waitForPresence(AvatarSpecials.onScreen);
-    if (isClosed) return;
+    if (gone()) return;
     _playSignatureIfPutOn(before, worn);
   }
 
@@ -505,13 +533,12 @@ class AvatarCubit extends Cubit<AvatarState>
   /// hand: [AvatarState.jacket] true and [AvatarState.journeyJacket] 0 in one
   /// state) and `hang` after `enter` (the reverse). The jacket leaves with
   /// the book at the end.
-  Future<void> _journey(String chatId, AvatarConfig avatarConfig) async {
+  Future<void> _journey(AvatarConfig avatarConfig, bool Function() gone) async {
     final AvatarScene from = state.scene;
     final AvatarScene to = avatarConfig.background ?? from;
     final AvatarConfig landing = avatarConfig.copyWith(
       specials: AvatarSpecials.onScreen,
     );
-    if (isClosed) return;
     if (to == from) {
       final bool clothes =
           avatarConfig.hat != null ||
@@ -522,18 +549,15 @@ class AvatarCubit extends Cubit<AvatarState>
           avatarConfig.hatTint != null;
       if (clothes) {
         // No journey, but the clothes still change out of sight.
-        await _walkOffAndBack(chatId, avatarConfig, clothesChange: true);
+        await _walkOffAndBack(avatarConfig, gone, clothesChange: true);
       } else {
-        _applyExternalConfig(chatId, landing);
+        _applyExternalConfig(landing);
       }
       return;
     }
     final JourneyFamily family = JourneyPlanner.familyFor(from, to);
-    final int epoch = _journeyEpoch;
-    // A chat switch (loadAvatar) mid-journey stops it before the next beat.
-    bool gone() => isClosed || epoch != _journeyEpoch;
     if (_reduceMotion()) {
-      await _reducedJourney(chatId, landing, from, to, family, gone);
+      await _reducedJourney(landing, from, to, family, gone);
       return;
     }
     JourneyState journey = JourneyState(
@@ -605,7 +629,7 @@ class AvatarCubit extends Cubit<AvatarState>
     final Future<void> shown = _waitForScene(to);
     _emitIfOpen(state.copyWith(journey: journey));
     // The scene switches with the avatar still off screen.
-    _applyExternalConfig(chatId, landing, presence: AvatarSpecials.outOfScreen);
+    _applyExternalConfig(landing, presence: AvatarSpecials.outOfScreen);
     await shown;
     if (gone()) return;
 
@@ -670,7 +694,6 @@ class AvatarCubit extends Cubit<AvatarState>
   /// for the new file on screen like a full journey), then it fades back in
   /// ([JourneyPhase.vanish]). No threshold, no walk, no jacket beats.
   Future<void> _reducedJourney(
-    String chatId,
     AvatarConfig landing,
     AvatarScene from,
     AvatarScene to,
@@ -692,7 +715,7 @@ class AvatarCubit extends Cubit<AvatarState>
     journey = _beat(journey, JourneyPhase.cut);
     final Future<void> shown = _waitForScene(to);
     _emitIfOpen(state.copyWith(journey: journey));
-    _applyExternalConfig(chatId, landing);
+    _applyExternalConfig(landing);
     await shown;
     if (gone()) return;
 
@@ -764,19 +787,22 @@ class AvatarCubit extends Cubit<AvatarState>
     _directorGesturePlaying = false;
   }
 
-  /// Bumped by a chat switch: a running journey stops at its next beat.
-  int _journeyEpoch = 0;
-
-  /// Stops a journey under way (a chat switch): the threshold, the clip and
-  /// the preload go, the head returns to the director, the avatar is on
-  /// screen; the destination is never applied to the chat it left.
-  void _abortJourney() {
-    if (state.journey == null && !_journeyLead && !state.jacket) {
+  /// Stops the walks and journeys asked for so far (a chat switch): the
+  /// threshold, the clip and the preload go, the head returns to the director,
+  /// the avatar is on screen; the change is never applied to the chat shown
+  /// next.
+  void _stopTransitions() {
+    _transitionEpoch++;
+    if (_pendingTransitions == 0 &&
+        state.presence == AvatarSpecials.onScreen &&
+        state.journey == null &&
+        !_journeyLead &&
+        !state.jacket) {
       return;
     }
-    _journeyEpoch++;
-    _sceneShown = null;
-    _awaitedScene = null;
+    // What they wait for will not come: free the next transition now.
+    _release(_presenceDone);
+    _release(_sceneShown);
     _releaseLead();
     _emitIfOpen(
       state.copyWith(
@@ -788,6 +814,10 @@ class AvatarCubit extends Cubit<AvatarState>
         journeyJacket: 0,
       ),
     );
+  }
+
+  void _release(Completer<void>? waiting) {
+    if (waiting != null && !waiting.isCompleted) waiting.complete();
   }
 
   JourneyState _beat(JourneyState journey, JourneyPhase phase) {
@@ -848,10 +878,7 @@ class AvatarCubit extends Cubit<AvatarState>
   /// waits for it before the avatar arrives).
   void onSceneShown(AvatarScene scene) {
     if (_awaitedScene != scene) return;
-    final Completer<void>? completer = _sceneShown;
-    if (completer != null && !completer.isCompleted) {
-      completer.complete();
-    }
+    _release(_sceneShown);
   }
 
   Future<void> _waitForPresence(AvatarSpecials presence) {
@@ -887,20 +914,14 @@ class AvatarCubit extends Cubit<AvatarState>
       return;
     }
     _directorGesturePlaying = false;
-    final Completer<void>? waiting = _directorGestureDone;
-    if (waiting != null && !waiting.isCompleted) {
-      waiting.complete();
-    }
+    _release(_directorGestureDone);
     _director?.onGestureDone();
   }
 
   /// Called by the Rive view when the avatar file emits `presence_done`.
   void onPresenceDone(String presence) {
     if (_awaitedPresence?.name != presence) return;
-    final Completer<void>? completer = _presenceDone;
-    if (completer != null && !completer.isCompleted) {
-      completer.complete();
-    }
+    _release(_presenceDone);
   }
 
   /// External avatar config is persisted by ChatCubit (the requester); only
@@ -908,7 +929,6 @@ class AvatarCubit extends Cubit<AvatarState>
   /// `avatarChangeRequested` / `newChatEntry` chains, updates state and
   /// animates only, so one change never lands in storage twice.
   void _applyExternalConfig(
-    String chatId,
     AvatarConfig avatarConfig, {
     AvatarSpecials presence = AvatarSpecials.onScreen,
   }) {
@@ -975,8 +995,17 @@ class AvatarCubit extends Cubit<AvatarState>
     _animationService.trigger(AvatarAnimation.sceneEvent(event));
   }
 
-  /// A tap on the avatar itself (zone: head or body per contract).
+  /// A tap on the avatar itself (zone: head or body per contract). Ignored
+  /// while a journey runs, like the props: its gesture would be taken for the
+  /// jacket's.
   void onAvatarTapped(String zone) {
+    if (state.journey != null) {
+      AppLogger.debug(
+        'AvatarCubit: tap on $zone ignored during a journey',
+        tag: 'AvatarCubit',
+      );
+      return;
+    }
     _director?.onUserActivity();
     final PropReaction? reaction = _propReactions.reactionForZone(zone);
     if (reaction == null) {

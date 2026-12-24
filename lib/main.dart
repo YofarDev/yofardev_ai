@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
 import 'core/di/service_locator.dart';
+import 'core/utils/logger.dart';
 import 'core/utils/platform_utils.dart';
 
 Future<void> main() async {
@@ -38,7 +39,18 @@ Future<void> main() async {
     }
   }
   if (PlatformUtils.isMobile()) {
-    await Alarm.init();
+    // Only the alarm tool needs it: a plugin failure must not leave the user
+    // on a blank screen.
+    try {
+      await Alarm.init();
+    } catch (e, st) {
+      AppLogger.error(
+        'Alarms unavailable',
+        tag: 'main',
+        error: e,
+        stackTrace: st,
+      );
+    }
     SystemChrome.setPreferredOrientations(<DeviceOrientation>[
       DeviceOrientation.portraitUp,
     ]);

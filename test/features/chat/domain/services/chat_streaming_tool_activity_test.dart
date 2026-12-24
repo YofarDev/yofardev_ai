@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/models/chat_entry.dart';
@@ -52,15 +53,23 @@ class _FakePromptDatasource implements PromptDatasource {
   Future<String> getSystemPrompt() async => 'system';
 }
 
-/// Drains the LLM stream (so tool-call deltas are captured) and emits no
-/// sentences.
-class _DrainingStreamProcessor implements StreamProcessorService {
+/// Each text chunk is one sentence; tool-call deltas are drained.
+class _SentencePerChunkProcessor implements StreamProcessorService {
   @override
   Stream<SentenceChunk> processStream(
     Stream<LlmStreamChunk> llmChunks, {
     bool expectJson = true,
   }) async* {
-    await for (final LlmStreamChunk _ in llmChunks) {}
+    int index = 0;
+    await for (final LlmStreamChunk chunk in llmChunks) {
+      final String? text = chunk.maybeWhen(
+        text: (String content, bool _) => content,
+        orElse: () => null,
+      );
+      if (text != null) {
+        yield SentenceChunk.sentence(text: text, index: index++);
+      }
+    }
   }
 }
 
@@ -187,14 +196,14 @@ void main() {
               ),
               LlmStreamChunk.complete(),
             ]
-          : const <LlmStreamChunk>[LlmStreamChunk.complete()];
+          : const <LlmStreamChunk>[
+              LlmStreamChunk.text(content: 'Sunny.', isComplete: false),
+              LlmStreamChunk.complete(),
+            ];
       return Stream<LlmStreamChunk>.fromIterable(chunks);
     });
     when(
-      () => chatRepository.updateChat(
-        id: any(named: 'id'),
-        updatedChat: any(named: 'updatedChat'),
-      ),
+      () => chatRepository.saveEntries(any(), any()),
     ).thenAnswer((_) async => Result<void>.ok(null));
   });
 
@@ -204,7 +213,7 @@ void main() {
   }) => ChatStreamingService(
     chatRepository: chatRepository,
     llmService: llmService,
-    streamProcessor: _DrainingStreamProcessor(),
+    streamProcessor: _SentencePerChunkProcessor(),
     promptDatasource: _FakePromptDatasource(),
     interruptionService: interruptionService ?? _FakeInterruptionService(),
     chatEntryService: _FakeChatEntryService(),
@@ -214,7 +223,7 @@ void main() {
 
   Future<void> run(
     ChatStreamingService service, {
-    void Function(String error)? onError,
+    void Function(Failure failure)? onError,
   }) => service.streamResponse(
     prompt: 'Weather?',
     onlyText: true,
@@ -223,7 +232,7 @@ void main() {
     language: 'en',
     onChatUpdated: (_) {},
     onStreamComplete: (_) => log.add('complete'),
-    onError: onError ?? (String e) => log.add('error'),
+    onError: onError ?? (Failure _) => log.add('error'),
     onToolActivity: (String? name) => log.add('tool:$name'),
   );
 
@@ -253,6 +262,7 @@ void main() {
       ),
     ).thenAnswer(
       (_) => Stream<LlmStreamChunk>.fromIterable(const <LlmStreamChunk>[
+        LlmStreamChunk.text(content: 'Hello.', isComplete: false),
         LlmStreamChunk.complete(),
       ]),
     );

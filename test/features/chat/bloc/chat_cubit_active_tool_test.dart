@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
@@ -46,7 +47,7 @@ class _ToolStreamingService extends Mock implements ChatStreamingService {
     bool functionCallingEnabled = true,
     required void Function(Chat updatedChat) onChatUpdated,
     required void Function(Chat finalChat) onStreamComplete,
-    required void Function(String error) onError,
+    required void Function(Failure failure) onError,
     void Function(String? toolName)? onToolActivity,
     Avatar Function()? currentAvatar,
   }) async {
@@ -54,7 +55,7 @@ class _ToolStreamingService extends Mock implements ChatStreamingService {
     toolStarted.complete();
     await release.future;
     if (fail) {
-      onError('boom');
+      onError(const UnknownFailure('boom'));
     } else {
       onStreamComplete(currentChat);
     }

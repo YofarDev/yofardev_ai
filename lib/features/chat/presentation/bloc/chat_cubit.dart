@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/models/app_lifecycle_event.dart';
 import '../../../../core/models/avatar_config.dart';
-import '../../../../core/models/avatar_scene.dart';
 import '../../../../core/models/chat_entry.dart';
 import '../../../../core/models/failure.dart';
 import '../../../../core/models/result.dart';
@@ -84,6 +83,10 @@ class ChatCubit extends Cubit<ChatState> {
   final Map<String, bool> _pendingDeletedChatIds = <String, bool>{};
   int _inFlightFetches = 0;
 
+  /// How many replies were started, and the chat of the last one.
+  int _replies = 0;
+  String? _replyChatId;
+
   void _drainPendingDeletedIds() {
     if (_inFlightFetches == 0) {
       _pendingDeletedChatIds.removeWhere(
@@ -94,7 +97,8 @@ class ChatCubit extends Cubit<ChatState> {
 
   /// Handle avatar change requests emitted by AvatarTool.
   ///
-  /// Persists the new avatar and triggers the animation.
+  /// Persists the new avatar and triggers the animation, both on the chat that
+  /// was current when the request came in.
   Future<void> _handleAvatarChangeRequested(
     AvatarChangeRequested request,
   ) async {
@@ -102,60 +106,35 @@ class ChatCubit extends Cubit<ChatState> {
       'ChatCubit: avatar change requested (backgroundOnly=${request.backgroundOnly})',
       tag: 'ChatCubit',
     );
-    if (request.backgroundOnly) {
-      await updateBackgroundOpenedChat(request.newConfig.background!);
-    } else {
-      await updateAvatarOpenedChat(request.newConfig);
-    }
+    final String chatId = state.currentChat.id;
+    final bool saved = await _changeAvatar(
+      chatId,
+      request.backgroundOnly
+          ? AvatarConfig(background: request.newConfig.background)
+          : request.newConfig,
+    );
+    if (!saved) return;
     _avatarAnimationService.emitUpdateConfig(
-      state.openedChat.id,
+      chatId,
       request.configWithAnimation,
     );
   }
 
-  /// Handle new chat entry events from app lifecycle service.
-  ///
-  /// Persists the avatar configuration from new AI entries.
+  /// Persists the avatar configuration a new reply carries.
   void _handleNewChatEntryEvent(NewChatEntryPayload payload) {
-    AppLogger.debug(
-      'ChatCubit: received newChatEntry event for chat ${payload.chatId}',
-      tag: 'ChatCubit',
-    );
-
-    // Extract the actual avatar config from the entry (without animation specials)
-    // The payload.newAvatarConfig includes animation triggers like leaveAndComeBack
-    // but we want to save only the actual avatar appearance
-    final AvatarConfig actualAvatarConfig = payload.entry.getAvatarConfig();
-
-    AppLogger.debug(
-      'ChatCubit: actualAvatarConfig from entry: bg=${actualAvatarConfig.background}, top=${actualAvatarConfig.top}, hat=${actualAvatarConfig.hat}, glasses=${actualAvatarConfig.glasses}, costume=${actualAvatarConfig.costume}, specials=${actualAvatarConfig.specials}',
-      tag: 'ChatCubit',
-    );
-
-    AppLogger.debug(
-      'ChatCubit: current openedChat avatar: bg=${state.openedChat.avatar.background}',
-      tag: 'ChatCubit',
-    );
-
-    // Update the chat with the actual avatar config
-    // Use updateAvatarOpenedChat if we have changes, otherwise skip
-    if (actualAvatarConfig.background != null ||
-        actualAvatarConfig.hat != null ||
-        actualAvatarConfig.top != null ||
-        actualAvatarConfig.glasses != null ||
-        actualAvatarConfig.costume != null ||
-        actualAvatarConfig.topTint != null ||
-        actualAvatarConfig.hatTint != null) {
-      AppLogger.debug(
-        'ChatCubit: calling updateAvatarOpenedChat with new avatar config',
-        tag: 'ChatCubit',
-      );
-      updateAvatarOpenedChat(actualAvatarConfig);
-    } else {
-      AppLogger.debug(
-        'ChatCubit: no avatar changes detected, skipping update',
-        tag: 'ChatCubit',
-      );
+    // The entry holds the avatar's appearance; payload.newAvatarConfig also
+    // has animation triggers (leaveAndComeBack), which are not saved.
+    final AvatarConfig config = payload.entry.getAvatarConfig();
+    final bool changesAvatar =
+        config.background != null ||
+        config.hat != null ||
+        config.top != null ||
+        config.glasses != null ||
+        config.costume != null ||
+        config.topTint != null ||
+        config.hatTint != null;
+    if (changesAvatar) {
+      unawaited(_changeAvatar(payload.chatId, config));
     }
   }
 
@@ -192,6 +171,7 @@ class ChatCubit extends Cubit<ChatState> {
     emit(state.copyWith(status: ChatStatus.loading));
     final Result<Chat> currentChatResult = await _chatRepository
         .getCurrentChat();
+    if (isClosed) return;
 
     currentChatResult.when(
       err: (Failure failure) {
@@ -209,7 +189,6 @@ class ChatCubit extends Cubit<ChatState> {
             state.copyWith(
               status: ChatStatus.success,
               currentChat: currentChat,
-              openedChat: currentChat,
             ),
           );
           // Notify AvatarCubit to load the avatar for this chat
@@ -225,6 +204,7 @@ class ChatCubit extends Cubit<ChatState> {
     _inFlightFetches += 1;
     try {
       final Result<List<Chat>> result = await _chatRepository.getChatsList();
+      if (isClosed) return;
       result.when(
         err: (Failure failure) {
           emit(state.copyWith(status: ChatStatus.error, error: failure));
@@ -244,7 +224,8 @@ class ChatCubit extends Cubit<ChatState> {
     }
   }
 
-  /// Create a new chat
+  /// Create a new chat. The reply of the chat left behind stops: it would go
+  /// on speaking over the new one.
   Future<void> createNewChat() async {
     emit(state.copyWith(status: ChatStatus.updating));
     final String language = await _settingsRepository.getLanguage().then(
@@ -253,198 +234,184 @@ class ChatCubit extends Cubit<ChatState> {
     final Result<Chat> result = await _chatRepository.createNewChat(
       language: language,
     );
+    if (isClosed) return;
     result.when(
       err: (Failure failure) {
         emit(state.copyWith(status: ChatStatus.error, error: failure));
       },
-      ok: (Chat newChat) async {
+      ok: (Chat newChat) {
         // If creating chat during initialization, set the flag
         // This prevents getCurrentChat from overwriting this new chat
         final bool wasInitializing = state.initializing;
 
+        _chatStreamingService.stopReply();
         emit(
           state.copyWith(
             status: ChatStatus.success,
-            chatsList: <Chat>[newChat, ...state.chatsList],
+            chatsList: <Chat>[
+              newChat,
+              // Creating a chat drops the empty ones from storage.
+              ...state.chatsList.where((Chat c) => c.entries.isNotEmpty),
+            ],
             currentChat: newChat,
-            openedChat: newChat,
             chatCreated: true,
-            functionCallingEnabled: false,
             userCreatedChatDuringInit: wasInitializing,
           ),
         );
         emit(state.copyWith(chatCreated: false));
+        _appLifecycleService.emitChatChanged(newChat.id);
 
-        // Trigger animation sequence
-        await _avatarAnimationService.playNewChatSequence(
-          newChat.id,
-          AvatarConfig(
-            background: newChat.avatar.background,
-            hat: newChat.avatar.hat,
-            top: newChat.avatar.top,
-            glasses: newChat.avatar.glasses,
-            costume: newChat.avatar.costume,
-            topTint: newChat.avatar.topTint,
-            hatTint: newChat.avatar.hatTint,
+        // The chat is ready: the animation plays on by itself.
+        unawaited(
+          _avatarAnimationService.playNewChatSequence(
+            newChat.id,
+            AvatarConfig(
+              background: newChat.avatar.background,
+              hat: newChat.avatar.hat,
+              top: newChat.avatar.top,
+              glasses: newChat.avatar.glasses,
+              costume: newChat.avatar.costume,
+              topTint: newChat.avatar.topTint,
+              hatTint: newChat.avatar.hatTint,
+            ),
           ),
         );
       },
     );
   }
 
-  /// Delete a chat by ID
+  /// Delete a chat by ID. It leaves the list at once (the swiped row must not
+  /// be built again) and comes back if the deletion fails. Deleting the
+  /// current chat moves on to the most recent one left, or to a new one.
   Future<void> deleteChat(String id) async {
-    emit(state.copyWith(status: ChatStatus.updating));
+    final int index = state.chatsList.indexWhere((Chat c) => c.id == id);
+    final Chat? removed = index < 0 ? null : state.chatsList[index];
     _pendingDeletedChatIds[id] = false;
+    emit(
+      state.copyWith(
+        chatsList: state.chatsList.where((Chat c) => c.id != id).toList(),
+        status: ChatStatus.updating,
+      ),
+    );
+    if (state.currentChat.id == id) _chatStreamingService.stopReply();
     try {
       final Result<void> result = await _chatRepository.deleteChat(id);
-      result.when(
-        err: (Failure failure) {
-          emit(state.copyWith(status: ChatStatus.error, error: failure));
-        },
-        ok: (_) {
-          final List<Chat> chatsList = List<Chat>.from(state.chatsList);
-          chatsList.removeWhere((Chat element) => element.id == id);
+      _pendingDeletedChatIds[id] = true;
+      if (isClosed) return;
+      await result.when(
+        err: (Failure failure) async {
+          final List<Chat> restored = List<Chat>.of(state.chatsList);
+          if (removed != null && !restored.any((Chat c) => c.id == id)) {
+            restored.insert(index.clamp(0, restored.length), removed);
+          }
           emit(
-            state.copyWith(chatsList: chatsList, status: ChatStatus.success),
+            state.copyWith(
+              chatsList: restored,
+              status: ChatStatus.error,
+              error: failure,
+            ),
           );
         },
+        ok: (_) async {
+          emit(state.copyWith(status: ChatStatus.success));
+          if (state.currentChat.id != id) return;
+          if (state.chatsList.isEmpty) {
+            await createNewChat();
+          } else {
+            openChat(state.chatsList.first);
+          }
+        },
       );
-      _pendingDeletedChatIds[id] = true;
     } finally {
       _drainPendingDeletedIds();
     }
   }
 
-  /// Opens the chat with [chatId]: no-op when it is already the opened chat,
-  /// otherwise loads it (list cache first, then the repository) and emits the
-  /// same state `setOpenedChat` produces. Makes /chats/:id self-sufficient.
+  /// Makes [chat] the conversation on screen: messages go to it, and the
+  /// avatar wears its outfit in its scene. The reply of the chat left behind
+  /// stops.
+  void openChat(Chat chat) {
+    if (state.currentChat.id == chat.id) return;
+    _chatStreamingService.stopReply();
+    emit(state.copyWith(currentChat: chat));
+    unawaited(_chatRepository.setCurrentChatId(chat.id));
+    _appLifecycleService.emitChatChanged(chat.id);
+  }
+
+  /// Opens the chat with [chatId]: no-op when it is already the current chat,
+  /// otherwise loads it (list cache first, then the repository). Makes
+  /// /chats/:id self-sufficient.
   Future<void> openChatById(String chatId) async {
-    if (state.openedChat.id == chatId) {
-      return;
-    }
-    Chat? cached;
-    for (final Chat c in state.chatsList) {
-      if (c.id == chatId) {
-        cached = c;
-        break;
-      }
-    }
+    if (state.currentChat.id == chatId) return;
+    final Chat? cached = getChatById(chatId);
     if (cached != null) {
-      setOpenedChat(cached);
+      openChat(cached);
       return;
     }
     final Result<Chat?> result = await _chatRepository.getChat(chatId);
-    if (isClosed) {
-      return;
-    }
+    if (isClosed) return;
     result.when(
       err: (Failure failure) => _failReply(failure),
       ok: (Chat? chat) {
         if (chat == null) {
           _failReply(StorageFailure('Chat not found', chatId));
         } else {
-          setOpenedChat(chat);
+          openChat(chat);
         }
       },
     );
   }
 
-  /// Update avatar for the opened chat
-  Future<void> updateAvatarOpenedChat(AvatarConfig avatarConfig) async {
-    AppLogger.debug(
-      'ChatCubit.updateAvatarOpenedChat: called with bg=${avatarConfig.background}, top=${avatarConfig.top}, hat=${avatarConfig.hat}',
-      tag: 'ChatCubit',
-    );
-    emit(state.copyWith(status: ChatStatus.updating));
-    final Chat chat = state.openedChat;
-    final Avatar avatar = avatarConfig.applyTo(chat.avatar);
-    final Chat updatedChat = chat.copyWith(avatar: avatar);
+  /// [state] with [update] applied to chat [id] wherever it is held (the
+  /// current chat, the list). Replies, titles and avatar changes overlap, so
+  /// each one changes only its own field of the chat it belongs to.
+  ChatState _withChat(String id, Chat Function(Chat held) update) =>
+      state.copyWith(
+        currentChat: state.currentChat.id == id
+            ? update(state.currentChat)
+            : state.currentChat,
+        chatsList: state.chatsList
+            .map((Chat c) => c.id == id ? update(c) : c)
+            .toList(),
+      );
 
-    // Update both openedChat and currentChat since both are used throughout the app
-    // Also update chatsList to keep it in sync
-    final List<Chat> updatedChatsList = state.chatsList
-        .map((Chat c) => c.id == updatedChat.id ? updatedChat : c)
-        .toList();
+  /// Changes the current chat's avatar. Returns whether it was saved.
+  Future<bool> updateAvatar(AvatarConfig config) =>
+      _changeAvatar(state.currentChat.id, config);
 
-    AppLogger.debug(
-      'ChatCubit.updateAvatarOpenedChat: saving to repository, chat.id=${chat.id}, new avatar bg=${avatar.background}',
-      tag: 'ChatCubit',
-    );
-    final Result<void> saveResult = await _chatRepository.updateAvatar(
-      chat.id,
+  /// Dresses chat [chatId] in [config], then saves it. The state changes
+  /// first: a reply streams at the same time, and nothing it writes meanwhile
+  /// may be undone by the end of the save. A failed save puts the stored avatar
+  /// back.
+  Future<bool> _changeAvatar(String chatId, AvatarConfig config) async {
+    final Chat? chat = state.currentChat.id == chatId
+        ? state.currentChat
+        : getChatById(chatId);
+    if (chat == null) return false;
+    final Avatar avatar = config.applyTo(chat.avatar);
+    emit(_withChat(chatId, (Chat held) => held.copyWith(avatar: avatar)));
+
+    final Result<void> saved = await _chatRepository.updateAvatar(
+      chatId,
       avatar,
     );
-    if (isClosed) {
-      return;
-    }
-    saveResult.when(
+    if (isClosed) return false;
+    return saved.when(
       err: (Failure failure) {
         AppLogger.error(
-          'Failed to save avatar change for chat ${chat.id}',
+          'Failed to save avatar change for chat $chatId',
           error: failure,
           tag: 'ChatCubit',
         );
-        emit(state.copyWith(status: ChatStatus.error, error: failure));
-      },
-      ok: (_) {
         emit(
-          state.copyWith(
-            openedChat: updatedChat,
-            currentChat: updatedChat,
-            chatsList: updatedChatsList,
-            status: ChatStatus.success,
-          ),
+          _withChat(
+            chatId,
+            (Chat held) => held.copyWith(avatar: chat.avatar),
+          ).copyWith(status: ChatStatus.error, error: failure),
         );
+        return false;
       },
-    );
-
-    AppLogger.debug(
-      'ChatCubit.updateAvatarOpenedChat: completed, state.currentChat.avatar.bg=${state.currentChat.avatar.background}',
-      tag: 'ChatCubit',
-    );
-  }
-
-  /// Update background for the opened chat
-  Future<void> updateBackgroundOpenedChat(AvatarScene bg) async {
-    emit(state.copyWith(status: ChatStatus.updating));
-    final Chat chat = state.openedChat;
-    final Chat updatedChat = chat.copyWith(
-      avatar: chat.avatar.copyWith(background: bg),
-    );
-
-    // Update both openedChat and currentChat since both are used throughout the app
-    // Also update chatsList to keep it in sync
-    final List<Chat> updatedChatsList = state.chatsList
-        .map((Chat c) => c.id == updatedChat.id ? updatedChat : c)
-        .toList();
-
-    final Result<void> saveResult = await _chatRepository.updateAvatar(
-      chat.id,
-      updatedChat.avatar,
-    );
-    if (isClosed) {
-      return;
-    }
-    saveResult.when(
-      err: (Failure failure) {
-        AppLogger.error(
-          'Failed to save background change for chat ${chat.id}',
-          error: failure,
-          tag: 'ChatCubit',
-        );
-        emit(state.copyWith(status: ChatStatus.error, error: failure));
-      },
-      ok: (_) {
-        emit(
-          state.copyWith(
-            openedChat: updatedChat,
-            currentChat: updatedChat,
-            chatsList: updatedChatsList,
-            status: ChatStatus.success,
-          ),
-        );
-      },
+      ok: (_) => true,
     );
   }
 
@@ -453,45 +420,21 @@ class ChatCubit extends Cubit<ChatState> {
     emit(state.copyWith(functionCallingEnabled: !state.functionCallingEnabled));
   }
 
-  /// Update the current chat reference
-  void setCurrentChat(Chat chat) {
-    emit(state.copyWith(currentChat: chat));
-    _chatRepository.setCurrentChatId(chat.id);
-  }
-
-  /// Update the opened chat reference
-  void setOpenedChat(Chat chat) {
-    emit(state.copyWith(openedChat: chat));
-  }
-
   /// Reset status to success
   void resetStatus() {
     emit(state.copyWith(status: ChatStatus.success));
   }
 
-  /// Update the chat state (both current and opened) without saving to the repo
-  /// Ideal for rapid real-time streaming updates
-  ///
-  /// The streamed chat was captured when the message was sent: it keeps the
-  /// opened chat's avatar, which a tool (`change_avatar`) may have changed
-  /// since.
+  /// Shows the messages streamed so far in [chat], without saving them. Only
+  /// the messages are taken: the avatar (`change_avatar`) and the title may
+  /// have changed since the reply started.
   void updateChatStreaming(Chat chat) {
     if (isClosed) return;
-    final Chat streamed = chat.id == state.openedChat.id
-        ? chat.copyWith(avatar: state.openedChat.avatar)
-        : chat;
-    // Also update the corresponding chat in chatsList to keep it in sync
-    final List<Chat> updatedChatsList = state.chatsList
-        .map((Chat c) => c.id == streamed.id ? streamed : c)
-        .toList();
-
     emit(
-      state.copyWith(
-        currentChat: streamed,
-        openedChat: streamed,
-        chatsList: updatedChatsList,
-        status: ChatStatus.streaming,
-      ),
+      _withChat(
+        chat.id,
+        (Chat held) => held.copyWith(entries: chat.entries),
+      ).copyWith(status: ChatStatus.streaming),
     );
   }
 
@@ -522,50 +465,14 @@ class ChatCubit extends Cubit<ChatState> {
     try {
       final String? title = await _chatTitleService.generateTitle(chatId, chat);
 
-      if (title != null) {
-        // Reload the chat from storage to get the updated title
-        final Result<Chat?> chatResult = await _chatRepository.getChat(chatId);
-
-        chatResult.when(
-          err: (Failure failure) {
-            AppLogger.error(
-              'Failed to reload chat after title generation',
-              tag: 'ChatCubit',
-              error: failure,
-            );
-          },
-          ok: (Chat? updatedChat) {
-            if (isClosed) return;
-            if (updatedChat != null) {
-              // Update currentChat and openedChat if this is the current chat
-              final Chat? currentChat = state.currentChat.id == chatId
-                  ? updatedChat
-                  : null;
-              final Chat? openedChat = state.openedChat.id == chatId
-                  ? updatedChat
-                  : null;
-
-              // Update the chat in chatsList
-              final List<Chat> updatedChatsList = state.chatsList
-                  .map((Chat c) => c.id == chatId ? updatedChat : c)
-                  .toList();
-
-              emit(
-                state.copyWith(
-                  lastGeneratedTitle: TitleResult(chatId: chatId, title: title),
-                  currentChat: currentChat ?? state.currentChat,
-                  openedChat: openedChat ?? state.openedChat,
-                  chatsList: updatedChatsList,
-                ),
-              );
-            } else {
-              emit(
-                state.copyWith(
-                  lastGeneratedTitle: TitleResult(chatId: chatId, title: title),
-                ),
-              );
-            }
-          },
+      if (title != null && !isClosed) {
+        emit(
+          _withChat(
+            chatId,
+            (Chat held) => held.copyWith(title: title, titleGenerated: true),
+          ).copyWith(
+            lastGeneratedTitle: TitleResult(chatId: chatId, title: title),
+          ),
         );
       }
     } finally {
@@ -658,6 +565,14 @@ class ChatCubit extends Cubit<ChatState> {
     required String language,
     required bool functionCallingEnabled,
   }) async {
+    final int reply = ++_replies;
+    _replyChatId = currentChat.id;
+    // A stopped reply may still end after the next one started. It then says
+    // nothing about the chat's status any more, nor about the messages of a
+    // chat the newer reply writes to.
+    bool isLatest() => reply == _replies;
+    bool superseded(Chat chat) => !isLatest() && _replyChatId == chat.id;
+
     await _chatStreamingService.streamResponse(
       prompt: prompt,
       onlyText: onlyText,
@@ -667,30 +582,27 @@ class ChatCubit extends Cubit<ChatState> {
       language: language,
       functionCallingEnabled: functionCallingEnabled,
       onChatUpdated: (Chat updatedChat) {
-        // Update chat state during streaming
+        if (superseded(updatedChat)) return;
         updateChatStreaming(updatedChat);
       },
       onStreamComplete: (Chat finalChat) {
-        if (isClosed) return;
-        // Stream completed successfully
-        // Also update the corresponding chat in chatsList to keep it in sync
-        final List<Chat> updatedChatsList = state.chatsList
-            .map((Chat c) => c.id == finalChat.id ? finalChat : c)
-            .toList();
-
-        emit(
-          state.copyWith(
-            currentChat: finalChat,
-            openedChat: finalChat,
-            chatsList: updatedChatsList,
-            status: ChatStatus.success,
-            activeTool: null,
-          ),
+        if (isClosed || superseded(finalChat)) return;
+        ChatState next = _withChat(
+          finalChat.id,
+          (Chat held) => held.copyWith(entries: finalChat.entries),
         );
-        _appLifecycleService.emitStreamingStateChanged(ChatStatus.success);
+        if (isLatest()) {
+          next = next.copyWith(status: ChatStatus.success, activeTool: null);
+        }
+        emit(next);
+        if (isLatest()) {
+          _appLifecycleService.emitStreamingStateChanged(ChatStatus.success);
+        }
 
-        // Trigger avatar animation if the last entry contains avatar changes
-        if (finalChat.entries.isNotEmpty) {
+        // Trigger avatar animation if the last entry contains avatar changes.
+        // Not for a chat the user has left: the avatar plays another one now.
+        if (finalChat.id == state.currentChat.id &&
+            finalChat.entries.isNotEmpty) {
           final ChatEntry lastEntry = finalChat.entries.last;
           if (lastEntry.entryType == EntryType.yofardev) {
             // Get the current avatar config before the change
@@ -716,43 +628,33 @@ class ChatCubit extends Cubit<ChatState> {
 
         // Generate title if needed
         if (shouldGenerateTitle(finalChat)) {
-          // Fire and forget - don't await
-          generateTitle(finalChat.id, finalChat);
+          unawaited(generateTitle(finalChat.id, finalChat));
         }
 
         // Update the global memory from this exchange
-        // Fire and forget - don't await
         unawaited(_globalMemoryService.updateMemory(finalChat));
       },
-      onError: (String error) => _failReply(UnknownFailure(error, error)),
+      onError: (Failure failure) {
+        if (isLatest()) _failReply(failure);
+      },
       onToolActivity: (String? toolName) {
-        if (isClosed) return;
+        if (isClosed || !isLatest()) return;
         emit(state.copyWith(activeTool: toolName));
       },
-      // The avatar a tool set mid-reply (updateAvatarOpenedChat) is kept in
-      // the completed and stored chat.
-      currentAvatar: () => state.openedChat.id == currentChat.id
-          ? state.openedChat.avatar
-          : currentChat.avatar,
+      // The avatar a tool set mid-reply is the one the rest of the reply is
+      // spoken by.
+      currentAvatar: () => state.currentChat.id == currentChat.id
+          ? state.currentChat.avatar
+          : (getChatById(currentChat.id) ?? currentChat).avatar,
     );
   }
 
   // Getters for convenience
   Chat get currentChat => state.currentChat;
-  Chat get openedChat => state.openedChat;
   ChatStatus get status => state.status;
   bool get functionCallingEnabled => state.functionCallingEnabled;
 
   /// Get a chat by its ID from the chats list
-  Chat? getChatById(String id) {
-    try {
-      return state.chatsList.firstWhere((Chat c) => c.id == id);
-    } catch (e) {
-      AppLogger.debug(
-        'Chat with id $id not found in chats list: $e',
-        tag: 'ChatCubit',
-      );
-      return null;
-    }
-  }
+  Chat? getChatById(String id) =>
+      state.chatsList.where((Chat c) => c.id == id).firstOrNull;
 }

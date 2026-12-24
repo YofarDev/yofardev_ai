@@ -30,35 +30,36 @@ void main() {
     const String validEngineId = 'test-engine-id';
     const String query = 'test query';
 
-    test('should return empty list when API key is empty', () async {
-      final List<Map<String, dynamic>> result =
-          await GoogleSearchService.searchGoogle(query, '', validEngineId);
-
-      expect(result, isEmpty);
-    });
-
-    test('should return empty list when engine ID is empty', () async {
-      final List<Map<String, dynamic>> result =
-          await GoogleSearchService.searchGoogle(query, validApiKey, '');
-
-      expect(result, isEmpty);
-    });
-
-    test(
-      'should return empty list when both API key and engine ID are empty',
-      () async {
-        final List<Map<String, dynamic>> result =
-            await GoogleSearchService.searchGoogle(query, '', '');
-
-        expect(result, isEmpty);
-      },
-    );
-
-    test('should handle empty query string', () async {
-      expect(
-        () => GoogleSearchService.searchGoogle('', validApiKey, validEngineId),
-        returnsNormally,
+    test('throws without an API key or an engine ID', () async {
+      await expectLater(
+        GoogleSearchService.searchGoogle(query, '', validEngineId),
+        throwsException,
       );
+      await expectLater(
+        GoogleSearchService.searchGoogle(query, validApiKey, ''),
+        throwsException,
+      );
+      verifyNever(() => mockClient.get(any()));
+    });
+
+    test('sends the query whole, whatever it contains', () async {
+      when(
+        () => mockClient.get(any()),
+      ).thenAnswer((_) async => Response('{}', 200));
+
+      await GoogleSearchService.searchGoogle(
+        'C# & Dart: a+b?',
+        validApiKey,
+        validEngineId,
+      );
+
+      final Uri uri =
+          verify(() => mockClient.get(captureAny())).captured.single as Uri;
+      expect(uri.queryParameters, <String, String>{
+        'q': 'C# & Dart: a+b?',
+        'key': validApiKey,
+        'cx': validEngineId,
+      });
     });
 
     test('should return parsed results on success', () async {
@@ -95,19 +96,15 @@ void main() {
       expect(result[1]['title'], 'Another title');
     });
 
-    test('should return empty list on HTTP error', () async {
+    test('throws on HTTP error', () async {
       when(
         () => mockClient.get(any()),
       ).thenAnswer((_) async => Response('Server Error', 500));
 
-      final List<Map<String, dynamic>> result =
-          await GoogleSearchService.searchGoogle(
-            query,
-            validApiKey,
-            validEngineId,
-          );
-
-      expect(result, isEmpty);
+      await expectLater(
+        GoogleSearchService.searchGoogle(query, validApiKey, validEngineId),
+        throwsException,
+      );
     });
 
     test('should return empty list when items field is missing', () async {

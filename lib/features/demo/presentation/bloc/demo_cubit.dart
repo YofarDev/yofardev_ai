@@ -44,6 +44,7 @@ class DemoCubit extends Cubit<DemoState> {
     required DemoScript script,
   }) async {
     await _demoService.activateDemo(chatId: chatId, script: script);
+    if (isClosed) return;
     startDemo(script);
   }
 

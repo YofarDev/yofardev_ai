@@ -2,10 +2,10 @@ import '../../models/function_info.dart';
 
 import 'alarm_service.dart';
 import 'agent_tool.dart';
+import 'tool_error.dart';
 
-/// Sets the alarm; returns the service's own result string.
-typedef AlarmSetter =
-    Future<String> Function(int minutesFromNow, String message);
+/// Schedules the alarm, or throws.
+typedef AlarmSetter = Future<void> Function(int minutesFromNow, String message);
 
 class AlarmTool extends AgentTool {
   /// [setAlarm] is a test seam (default: [AlarmService]).
@@ -42,11 +42,19 @@ class AlarmTool extends AgentTool {
     Map<String, dynamic> args,
     Map<String, dynamic> configValues,
   ) async {
-    final int minutesFromNow = args['minutesFromNow'] as int? ?? 0;
+    // Models write numbers as 10, 10.0 or "10".
+    final num? minutes = num.tryParse('${args['minutesFromNow']}');
+    if (minutes == null || !minutes.isFinite || minutes <= 0) {
+      return 'Error: minutesFromNow must be a number of minutes above 0';
+    }
+    final int minutesFromNow = minutes.ceil();
     final String message = args['message'] as String? ?? 'Hello world!';
 
-    // Call the service through the seam
-    await _setAlarm(minutesFromNow, message);
+    try {
+      await _setAlarm(minutesFromNow, message);
+    } catch (e) {
+      return 'Error: the alarm was not set (${describeToolError(e)})';
+    }
     return 'Alarm set for $minutesFromNow minutes from now with message: "$message"';
   }
 }

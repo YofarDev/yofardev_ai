@@ -298,8 +298,17 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
       });
       emit(state.copyWith(audioPathsWaitingSentences: currentList));
 
-      // 3. Play the audio and get its duration
+      // 3. Play the audio and get its duration. The stop signal exists before
+      // the player starts: an interruption while it loads must end this
+      // sentence, not leave the loop waiting for a completion.
+      final Completer<void> stopSignal = Completer<void>();
+      _currentPlaybackStopSignal = stopSignal;
       final Duration audioDuration = await _audioPlayerService.play(audioPath);
+      if (interrupted()) {
+        _dropUnplayed(audioPath);
+        removeWaitingSentence(audioPath);
+        return;
+      }
       AppLogger.debug(
         'Audio duration: ${audioDuration.inMilliseconds}ms, amplitudes: ${amplitudes.length}',
         tag: 'ChatTtsCubit',
@@ -318,9 +327,6 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
       );
 
       // 5. Wait for playback completion OR interruption before processing next.
-      final Completer<void> stopSignal = Completer<void>();
-      _currentPlaybackStopSignal = stopSignal;
-
       // A late analysis joins the sentence the moment it lands, if this
       // sentence still plays. (The playback service checks the same, for the
       // sentence that gave way to the next one.)
@@ -407,7 +413,7 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
       _ttsQueueManager.consumeText(audioPath);
       removeWaitingSentence(audioPath);
       unawaited(_ttsQueueManager.deleteAudio(audioPath));
-      if (isClosed) return;
+      if (interrupted()) return;
       emit(
         state.copyWith(
           hasError: true,
@@ -440,11 +446,13 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
 
   /// Clear the audio paths list (e.g., when starting a new message)
   void clearAudioPaths() {
+    if (isClosed) return;
     emit(state.copyWith(audioPathsWaitingSentences: <Map<String, dynamic>>[]));
   }
 
   /// Remove a sentence from the queue after it has been played
   void removeWaitingSentence(String audioPath) {
+    if (isClosed) return;
     final List<Map<String, dynamic>> currentList =
         List<Map<String, dynamic>>.from(state.audioPathsWaitingSentences);
     currentList.removeWhere(

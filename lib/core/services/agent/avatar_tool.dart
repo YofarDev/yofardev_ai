@@ -285,10 +285,13 @@ class AvatarTool extends AgentTool {
   }
 }
 
-/// Case/underscore-tolerant enum lookup by name (e.g. "pink hoodie" finds
-/// `pinkHoodie`).
+/// Enum lookup by name that ignores case and word separators ("pink hoodie",
+/// "pink_hoodie" and "Pink-Hoodie" all find `pinkHoodie`).
 T? parseEnumName<T extends Enum>(List<T> values, String value) {
-  final String normalized = value.toLowerCase().replaceAll(' ', '_');
+  final String normalized = value.toLowerCase().replaceAll(
+    RegExp(r'[\s_-]'),
+    '',
+  );
   for (final T candidate in values) {
     if (candidate.name.toLowerCase() == normalized) {
       return candidate;

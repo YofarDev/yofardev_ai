@@ -23,6 +23,9 @@ Map<String, dynamic> _$LlmStreamChunkTextToJson(_LlmStreamChunkText instance) =>
 _LlmStreamChunkError _$LlmStreamChunkErrorFromJson(Map<String, dynamic> json) =>
     _LlmStreamChunkError(
       json['message'] as String,
+      kind:
+          $enumDecodeNullable(_$LlmErrorKindEnumMap, json['kind']) ??
+          LlmErrorKind.unknown,
       $type: json['runtimeType'] as String?,
     );
 
@@ -30,7 +33,14 @@ Map<String, dynamic> _$LlmStreamChunkErrorToJson(
   _LlmStreamChunkError instance,
 ) => <String, dynamic>{
   'message': instance.message,
+  'kind': _$LlmErrorKindEnumMap[instance.kind]!,
   'runtimeType': instance.$type,
+};
+
+const _$LlmErrorKindEnumMap = {
+  LlmErrorKind.config: 'config',
+  LlmErrorKind.network: 'network',
+  LlmErrorKind.unknown: 'unknown',
 };
 
 _LlmStreamChunkReasoning _$LlmStreamChunkReasoningFromJson(

@@ -209,8 +209,9 @@ class _JourneyLayerState extends State<JourneyLayer>
 
   Future<void> _load() async {
     _loading = true;
+    File? file;
     try {
-      final File? file = await File.asset(
+      file = await File.asset(
         AvatarRiveContract.journeyAssetPath,
         riveFactory: Factory.rive,
       );
@@ -245,7 +246,11 @@ class _JourneyLayerState extends State<JourneyLayer>
         _writtenVignetteLight = null;
       });
       _write(force: true);
-    } on Exception catch (e) {
+    } on Object catch (e) {
+      // A renamed artboard is an Error, not an Exception.
+      if (_file == null) {
+        file?.dispose();
+      }
       AppLogger.error(
         'JourneyLayer failed to load journey.riv',
         tag: 'JourneyLayer',

@@ -165,7 +165,6 @@ class StageHarness {
   final Driven<ChatState> chat = Driven<ChatState>(
     const ChatState(
       currentChat: stageChat,
-      openedChat: stageChat,
       status: ChatStatus.success,
       initializing: false,
     ),

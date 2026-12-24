@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/services/audio/audio_player_service.dart';
 
@@ -60,5 +62,65 @@ void main() {
 
       expect(platform.volumeOf(sentence), 1);
     });
+  });
+
+  group('AudioPlayerService while a sentence loads', () {
+    const String first = '/tmp/tts/1.wav';
+    const String second = '/tmp/tts/2.wav';
+    const String third = '/tmp/tts/3.wav';
+
+    late FakeAudioPlayersPlatform platform;
+    late AudioPlayerService service;
+
+    setUp(() {
+      platform = FakeAudioPlayersPlatform.install();
+      service = AudioPlayerService();
+    });
+
+    tearDown(() => service.dispose());
+
+    test('a stop wins: the sentence never starts', () async {
+      final Completer<void> loading = platform.holdSource(first);
+      final Future<Duration> play = service.play(first);
+      await Future<void>.delayed(Duration.zero);
+
+      await service.stop();
+      loading.complete();
+
+      expect(await play, Duration.zero);
+      expect(platform.isPlaying(first), isFalse);
+    });
+
+    test('a stop wins over a preloaded sentence too', () async {
+      await service.play(first);
+      await service.preload(second);
+
+      final Future<Duration> play = service.play(second);
+      final Future<void> stop = service.stop();
+      await Future.wait(<Future<void>>[play, stop]);
+
+      expect(platform.isPlaying(first), isFalse);
+      expect(platform.isPlaying(second), isFalse);
+    });
+
+    test(
+      'a preload replaced by another one no longer counts as ready',
+      () async {
+        await service.play(first);
+        await service.preload(second);
+        final Completer<void> loading = platform.holdSource(third);
+        final Future<void> preload = service.preload(third);
+        await Future<void>.delayed(Duration.zero);
+
+        // The idle player is loading [third]: [second] must be loaded again,
+        // not swapped in.
+        await service.play(second);
+        loading.complete();
+        await preload;
+
+        expect(platform.isPlaying(second), isTrue);
+        expect(platform.isPlaying(third), isFalse);
+      },
+    );
   });
 }

@@ -240,4 +240,49 @@ void main() {
       expect(await storedPersona(), 'coach');
     });
   });
+
+  group('SettingsPage save', () {
+    testWidgets('keeps the sound effects off when they were', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        prefs: <String, Object>{'soundEffects': false, 'username': 'Yoann'},
+      );
+
+      await tester.tap(find.byIcon(Icons.save));
+      await settle(tester);
+
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('soundEffects'), isFalse);
+    });
+
+    testWidgets('never stores the bundled system prompt', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(tester);
+
+      await tester.enterText(find.byType(TextFormField).first, 'Alice');
+      await tester.tap(find.byIcon(Icons.save));
+      await settle(tester);
+
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('username'), 'Alice');
+      expect(
+        prefs.getKeys().where((String k) => k.contains('SystemPrompt')),
+        isEmpty,
+      );
+    });
+
+    testWidgets('a cleared username is forgotten', (WidgetTester tester) async {
+      await pumpSettings(tester, prefs: <String, Object>{'username': 'Yoann'});
+
+      await tester.enterText(find.byType(TextFormField).first, '');
+      await tester.tap(find.byIcon(Icons.save));
+      await settle(tester);
+
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('username'), isEmpty);
+    });
+  });
 }

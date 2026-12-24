@@ -40,7 +40,7 @@ void main() {
           sentence: (String text, int _) => spoken.add(text),
           metadata: (_) {},
           complete: () {},
-          error: (_) {},
+          error: (_, _) {},
         );
       }
       expect(spoken, <String>['Hello.', 'How are you?']);
@@ -232,7 +232,7 @@ void main() {
           sentence: (String t, int _) => sentencesA.add(t),
           metadata: (_) => null,
           complete: () => null,
-          error: (_) => null,
+          error: (_, _) => null,
         ),
       );
       final StreamSubscription<SentenceChunk> subB = streamB.listen(
@@ -240,7 +240,7 @@ void main() {
           sentence: (String t, int _) => sentencesB.add(t),
           metadata: (_) => null,
           complete: () => null,
-          error: (_) => null,
+          error: (_, _) => null,
         ),
       );
 
@@ -265,6 +265,77 @@ void main() {
 
       // Load-bearing: pre-fix, B's flush drains A's leftover into B's list.
       expect(sentencesB, <String>['From B.']);
+    });
+
+    group('the reply ends exactly once', () {
+      Future<List<String>> run(List<LlmStreamChunk> chunks) async => <String>[
+        await for (final SentenceChunk result in processor.processStream(
+          Stream<LlmStreamChunk>.fromIterable(chunks),
+        ))
+          result.when(
+            sentence: (String text, int _) => text,
+            metadata: (Map<String, dynamic> json) => 'json:${json['fullJson']}',
+            complete: () => 'end',
+            error: (String message, LlmErrorKind kind) => 'error:${kind.name}',
+          ),
+      ];
+
+      test('when both the last text and the stream announce it', () async {
+        expect(
+          await run(const <LlmStreamChunk>[
+            LlmStreamChunk.text(
+              content: '{"message": "Hi."}',
+              isComplete: true,
+            ),
+            LlmStreamChunk.complete(),
+          ]),
+          <String>['Hi.', 'json:{"message": "Hi."}', 'end'],
+        );
+      });
+
+      test('when the stream just closes', () async {
+        expect(
+          await run(const <LlmStreamChunk>[
+            LlmStreamChunk.text(content: '{"message": "Hi', isComplete: false),
+          ]),
+          <String>['Hi', 'json:{"message": "Hi', 'end'],
+        );
+      });
+
+      test('never after an error, which keeps its kind', () async {
+        expect(
+          await run(const <LlmStreamChunk>[
+            LlmStreamChunk.text(content: '{"message": "Hi', isComplete: false),
+            LlmStreamChunk.error('down', kind: LlmErrorKind.network),
+          ]),
+          <String>['error:network'],
+        );
+      });
+    });
+
+    test('a plain-text reply to a JSON request is spoken', () async {
+      final List<SentenceChunk> results = await processor
+          .processStream(
+            Stream<LlmStreamChunk>.fromIterable(const <LlmStreamChunk>[
+              LlmStreamChunk.text(
+                content: 'Hello there. How',
+                isComplete: false,
+              ),
+              LlmStreamChunk.text(content: ' are you?', isComplete: false),
+              LlmStreamChunk.complete(),
+            ]),
+          )
+          .toList();
+      expect(
+        <String>[
+          for (final SentenceChunk result in results)
+            ?result.maybeWhen(
+              sentence: (String text, int _) => text,
+              orElse: () => null,
+            ),
+        ],
+        <String>['Hello there.', 'How are you?'],
+      );
     });
   });
 }

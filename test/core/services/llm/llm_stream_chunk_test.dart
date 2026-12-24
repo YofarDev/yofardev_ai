@@ -34,7 +34,7 @@ void main() {
     test('should handle error type', () {
       const LlmStreamChunk chunk = LlmStreamChunk.error('Network error');
 
-      expect(chunk.whenOrNull(error: (String m) => m), 'Network error');
+      expect(chunk.whenOrNull(error: (String m, _) => m), 'Network error');
     });
   });
 }

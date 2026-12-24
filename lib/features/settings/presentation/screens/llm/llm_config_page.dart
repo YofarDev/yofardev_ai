@@ -85,18 +85,18 @@ class _LlmConfigPageState extends State<LlmConfigPage> {
     if (_formKey.currentState!.validate()) {
       final LlmConfig newConfig = _config == null
           ? LlmConfig.create(
-              label: _labelController.text,
-              baseUrl: _baseUrlController.text,
-              apiKey: _apiKeyController.text,
-              model: _modelController.text,
+              label: _labelController.text.trim(),
+              baseUrl: _baseUrlController.text.trim(),
+              apiKey: _apiKeyController.text.trim(),
+              model: _modelController.text.trim(),
               temperature: _temperature,
               responseFormatType: _responseFormatType,
             )
           : _config!.copyWith(
-              label: _labelController.text,
-              baseUrl: _baseUrlController.text,
-              apiKey: _apiKeyController.text,
-              model: _modelController.text,
+              label: _labelController.text.trim(),
+              baseUrl: _baseUrlController.text.trim(),
+              apiKey: _apiKeyController.text.trim(),
+              model: _modelController.text.trim(),
               temperature: _temperature,
               responseFormatType: _responseFormatType,
             );

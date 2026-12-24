@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/models/chat.dart';
+import '../../../../core/models/chat_entry.dart';
 import '../../../../core/models/avatar_config.dart';
 import '../../../../core/models/avatar_scene.dart';
 import '../../../../core/utils/logger.dart';
@@ -54,24 +55,59 @@ class ChatLocalDatasource {
     return newChat;
   }
 
+  /// The stored chat, or null when there is none or it cannot be read. An
+  /// unreadable chat stays in storage, so it can never take the other chats
+  /// down with it, and nothing is lost.
   Future<Chat?> getChat(String chatId) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? chatJson = prefs.getString('$_chatPrefix$chatId');
-    if (chatJson == null) return null;
-    return Chat.fromMap(json.decode(chatJson) as Map<String, dynamic>);
+    return _readChat(prefs, chatId);
   }
 
-  Future<void> updateChat({
-    required String chatId,
-    required Chat updatedChat,
-  }) async {
+  Chat? _readChat(SharedPreferences prefs, String chatId) {
+    final String? chatJson = prefs.getString('$_chatPrefix$chatId');
+    if (chatJson == null) return null;
+    try {
+      return Chat.fromMap(json.decode(chatJson) as Map<String, dynamic>);
+    } catch (e, st) {
+      AppLogger.error(
+        'Chat $chatId is unreadable and was skipped',
+        tag: 'ChatLocalDatasource',
+        error: e,
+        stackTrace: st,
+      );
+      return null;
+    }
+  }
+
+  /// Saves the messages of a chat; its avatar, title and the current chat are
+  /// left as they are.
+  Future<void> saveEntries(String chatId, List<ChatEntry> entries) =>
+      _editChat(chatId, (Chat chat) => chat.copyWith(entries: entries));
+
+  /// Saves the generated title of a chat, and nothing else.
+  Future<void> saveTitle(String chatId, String title) => _editChat(
+    chatId,
+    (Chat chat) => chat.copyWith(title: title, titleGenerated: true),
+  );
+
+  /// Applies [edit] to the stored chat. Replies, titles and avatar changes run
+  /// at the same time, so each writer changes only its own field, on a value
+  /// read right before the write (no `await` in between). A deleted chat stays
+  /// deleted.
+  Future<void> _editChat(String chatId, Chat Function(Chat chat) edit) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final Chat? chat = _readChat(prefs, chatId);
+    if (chat == null) {
+      AppLogger.warning(
+        'Chat $chatId is not in storage: change dropped',
+        tag: 'ChatLocalDatasource',
+      );
+      return;
+    }
     await prefs.setString(
       '$_chatPrefix$chatId',
-      json.encode(updatedChat.toMap()),
+      json.encode(edit(chat).toMap()),
     );
-    await updateChatsList(chatId);
-    await setCurrentChatId(chatId);
   }
 
   Future<void> deleteChat(String chatId) async {
@@ -131,21 +167,18 @@ class ChatLocalDatasource {
     await prefs.setString('currentChat', chatId);
   }
 
-  Future<void> updateAvatar(String chatId, Avatar avatar) async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    Chat currentChat = await getChat(chatId) ?? await createNewChat();
-    currentChat = currentChat.copyWith(avatar: avatar);
-    await prefs.setString(
-      '$_chatPrefix$chatId',
-      json.encode(currentChat.toMap()),
-    );
-  }
+  Future<void> updateAvatar(String chatId, Avatar avatar) =>
+      _editChat(chatId, (Chat chat) => chat.copyWith(avatar: avatar));
 
+  /// Drops the chats without a message. An unreadable chat is kept: it may
+  /// hold messages.
   Future<void> _removeEmptyChats() async {
-    final List<String> chatIds = await _getHistoryIds();
-    for (final String chatId in chatIds) {
-      final Chat? chat = await getChat(chatId);
-      if (chat == null || chat.entries.isEmpty) {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    for (final String chatId in List<String>.of(await _getHistoryIds())) {
+      final bool stored = prefs.containsKey('$_chatPrefix$chatId');
+      final Chat? chat = _readChat(prefs, chatId);
+      final bool unreadable = stored && chat == null;
+      if (!unreadable && (chat == null || chat.entries.isEmpty)) {
         await deleteChat(chatId);
       }
     }

@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 
 import '../../models/weather_report.dart';
+import 'tool_error.dart';
 
 class WeatherService {
   static const String _baseUrl =
@@ -47,9 +48,9 @@ class WeatherService {
       } else {
         // Get coordinates from location name
         final Geocoding geocoding = Geocoding();
-        final List<Location> locations = await geocoding.locationFromAddress(
-          location,
-        );
+        final List<Location> locations = await geocoding
+            .locationFromAddress(location)
+            .timeout(toolTimeout);
         if (locations.isNotEmpty) {
           latitude = locations.first.latitude;
           longitude = locations.first.longitude;
@@ -60,7 +61,7 @@ class WeatherService {
       final Uri url = Uri.parse(
         "$_baseUrl?lat=$latitude&lon=$longitude&appid=$apiKey&units=metric",
       );
-      final http.Response response = await http.get(url);
+      final http.Response response = await http.get(url).timeout(toolTimeout);
       if (response.statusCode == 200) {
         final dynamic data = jsonDecode(response.body);
         final Map<String, dynamic> body = data as Map<String, dynamic>;
@@ -88,7 +89,7 @@ class WeatherService {
         );
       }
     } catch (e) {
-      return (json: "Error: $e", report: null);
+      return (json: "Error: ${describeToolError(e)}", report: null);
     }
   }
 
@@ -127,6 +128,6 @@ class WeatherService {
     }
     // When we reach here, permissions are granted and we can
     // continue accessing the position of the device.
-    return await Geolocator.getCurrentPosition();
+    return await Geolocator.getCurrentPosition().timeout(toolTimeout);
   }
 }

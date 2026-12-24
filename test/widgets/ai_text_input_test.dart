@@ -45,11 +45,7 @@ void main() {
     registerFallbackValue(const Chat());
     registerFallbackValue(const TalkingState.idle());
     registerFallbackValue(
-      ChatState(
-        currentChat: const Chat(),
-        openedChat: const Chat(),
-        status: ChatStatus.initial,
-      ),
+      ChatState(currentChat: const Chat(), status: ChatStatus.initial),
     );
   });
 
@@ -75,11 +71,7 @@ void main() {
         () => mockChatsCubit.stream,
       ).thenAnswer((_) => const Stream<ChatState>.empty());
       when(() => mockChatsCubit.state).thenReturn(
-        ChatState(
-          currentChat: const Chat(),
-          openedChat: const Chat(),
-          status: ChatStatus.initial,
-        ),
+        ChatState(currentChat: const Chat(), status: ChatStatus.initial),
       );
 
       when(
@@ -236,11 +228,7 @@ void main() {
       );
 
       when(() => mockChatsCubit.state).thenReturn(
-        ChatState(
-          currentChat: chatWithEntry,
-          openedChat: chatWithEntry,
-          status: ChatStatus.streaming,
-        ),
+        ChatState(currentChat: chatWithEntry, status: ChatStatus.streaming),
       );
       when(
         () => mockTalkingCubit.state,

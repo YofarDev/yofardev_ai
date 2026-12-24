@@ -114,10 +114,7 @@ class RealReplyRig {
       return request.stream;
     });
     when(
-      () => chatRepository.updateChat(
-        id: any(named: 'id'),
-        updatedChat: any(named: 'updatedChat'),
-      ),
+      () => chatRepository.saveEntries(any(), any()),
     ).thenAnswer((_) async => Result<void>.ok(null));
     final _MockGlobalMemoryService memory = _MockGlobalMemoryService();
     when(() => memory.updateMemory(any())).thenAnswer((_) async {});

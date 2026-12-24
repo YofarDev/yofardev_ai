@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:mocktail/mocktail.dart';
+import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
@@ -66,7 +67,7 @@ class ScriptedStreamingService extends Mock implements ChatStreamingService {
     bool functionCallingEnabled = true,
     required void Function(Chat updatedChat) onChatUpdated,
     required void Function(Chat finalChat) onStreamComplete,
-    required void Function(String error) onError,
+    required void Function(Failure failure) onError,
     void Function(String? toolName)? onToolActivity,
     Avatar Function()? currentAvatar,
   }) async {
@@ -76,7 +77,7 @@ class ScriptedStreamingService extends Mock implements ChatStreamingService {
       case ReplyEnd.success:
         onStreamComplete(currentChat);
       case ReplyEnd.error:
-        onError('No LLM configuration selected');
+        onError(const ConfigFailure('No LLM configuration selected'));
       case ReplyEnd.thrown:
         throw StateError('storage unavailable');
       case ReplyEnd.interrupted:

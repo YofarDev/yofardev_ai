@@ -305,5 +305,53 @@ void main() {
         lessThanOrEqualTo(GlobalMemory.maxItemLength),
       );
     });
+
+    group('the choice made during the extraction wins', () {
+      late bool enabled;
+      late GlobalMemory stored;
+
+      setUp(() {
+        enabled = true;
+        stored = GlobalMemory(
+          items: <GlobalMemoryItem>[
+            GlobalMemoryItem(
+              id: 'a',
+              text: 'Lives in Paris',
+              updatedAt: DateTime(2026),
+            ),
+          ],
+        );
+        when(
+          () => settingsRepository.getMemoryEnabled(),
+        ).thenAnswer((_) async => Result<bool>.ok(enabled));
+        when(
+          () => memoryRepository.getMemory(),
+        ).thenAnswer((_) async => Result<GlobalMemory>.ok(stored));
+      });
+
+      Future<void> updateWhile(void Function() userAction) async {
+        when(
+          () => llmService.extractMemory(
+            conversationExcerpt: any(named: 'conversationExcerpt'),
+            currentMemory: any(named: 'currentMemory'),
+            config: any(named: 'config'),
+          ),
+        ).thenAnswer((_) async {
+          userAction();
+          return '{"memory": ["Lives in Paris", "Likes tea"]}';
+        });
+        await service.updateMemory(chatWithExchange(userBody: 'I like tea'));
+      }
+
+      test('memory turned off', () async {
+        await updateWhile(() => enabled = false);
+        verifyNever(() => memoryRepository.saveMemory(any()));
+      });
+
+      test('memory cleared', () async {
+        await updateWhile(() => stored = GlobalMemory.empty());
+        verifyNever(() => memoryRepository.saveMemory(any()));
+      });
+    });
   });
 }

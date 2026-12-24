@@ -32,11 +32,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
 
     registerFallbackValue(
-      ChatState(
-        currentChat: const Chat(),
-        openedChat: const Chat(),
-        status: ChatStatus.initial,
-      ),
+      ChatState(currentChat: const Chat(), status: ChatStatus.initial),
     );
     registerFallbackValue(
       const AvatarState(avatar: Avatar(), avatarConfig: AvatarConfig()),
@@ -63,7 +59,6 @@ void main() {
       when(() => mockChatsCubit.state).thenReturn(
         ChatState(
           currentChat: const Chat(),
-          openedChat: const Chat(),
           status: ChatStatus.initial,
           chatsList: <Chat>[],
         ),
@@ -120,7 +115,6 @@ void main() {
       when(() => mockChatsCubit.state).thenReturn(
         ChatState(
           currentChat: const Chat(),
-          openedChat: const Chat(),
           status: ChatStatus.loading,
           chatsList: <Chat>[],
         ),
@@ -137,7 +131,6 @@ void main() {
       when(() => mockChatsCubit.state).thenReturn(
         ChatState(
           currentChat: const Chat(),
-          openedChat: const Chat(),
           status: ChatStatus.loaded,
           chatsList: <Chat>[],
         ),
@@ -159,7 +152,6 @@ void main() {
       when(() => mockChatsCubit.state).thenReturn(
         ChatState(
           currentChat: chatList.first,
-          openedChat: chatList.first,
           status: ChatStatus.loaded,
           chatsList: chatList,
         ),

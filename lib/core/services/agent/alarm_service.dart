@@ -1,11 +1,9 @@
 import 'dart:io';
-import 'dart:math';
 
 import 'package:alarm/alarm.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../utils/logger.dart';
-import '../../utils/extensions.dart';
 
 class AlarmService {
   static Future<void> checkAndroidScheduleExactAlarmPermission() async {
@@ -17,27 +15,27 @@ class AlarmService {
     }
   }
 
-  static Future<String> setAlarm(int minutesFromNow, String message) async {
-    try {
-      await checkAndroidScheduleExactAlarmPermission();
-      final DateTime dateTime = DateTime.now().add(
-        Duration(minutes: minutesFromNow),
-      );
-      final AlarmSettings alarmSettings = AlarmSettings(
-        id: Random().nextInt(100),
-        volumeSettings: VolumeSettings.fixed(volume: 100),
-        dateTime: dateTime,
-        warningNotificationOnKill: Platform.isIOS,
-        assetAudioPath: 'assets/chillAlarm.mp3',
-        notificationSettings: NotificationSettings(
-          title: 'Yofardev AI',
-          body: message,
-        ),
-      );
-      await Alarm.set(alarmSettings: alarmSettings);
-      return 'Alarm set for ${dateTime.toLongLocalDateString()}';
-    } catch (e) {
-      return 'Error setting alarm: $e';
+  /// Throws when the alarm could not be scheduled.
+  static Future<void> setAlarm(int minutesFromNow, String message) async {
+    await checkAndroidScheduleExactAlarmPermission();
+    final DateTime dateTime = DateTime.now().add(
+      Duration(minutes: minutesFromNow),
+    );
+    final AlarmSettings alarmSettings = AlarmSettings(
+      // One id per second (positive, 32 bits): the plugin keeps one alarm per
+      // second anyway, and an id drawn twice would replace another alarm.
+      id: dateTime.millisecondsSinceEpoch ~/ 1000 % 0x7fffffff,
+      volumeSettings: VolumeSettings.fixed(volume: 100),
+      dateTime: dateTime,
+      warningNotificationOnKill: Platform.isIOS,
+      assetAudioPath: 'assets/chillAlarm.mp3',
+      notificationSettings: NotificationSettings(
+        title: 'Yofardev AI',
+        body: message,
+      ),
+    );
+    if (!await Alarm.set(alarmSettings: alarmSettings)) {
+      throw Exception('the system refused the alarm');
     }
   }
 }

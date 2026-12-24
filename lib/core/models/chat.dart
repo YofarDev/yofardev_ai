@@ -16,7 +16,12 @@ enum ChatPersona {
   philosopher,
   geek,
   coach,
-  psychologist,
+  psychologist;
+
+  /// The persona stored as [name]; [normal] when it is missing or no longer
+  /// exists.
+  static ChatPersona fromName(String? name) =>
+      values.asNameMap()[name] ?? normal;
 }
 
 // JsonConverter for Avatar to handle custom serialization
@@ -75,7 +80,7 @@ sealed class Chat with _$Chat {
       ),
       language: map['language'] as String? ?? 'en',
       systemPrompt: map['systemPrompt'] as String? ?? '',
-      persona: ChatPersona.values.byName(map['persona'] as String? ?? 'normal'),
+      persona: ChatPersona.fromName(map['persona'] as String?),
       // NEW FIELDS (with defaults for backward compatibility):
       title: map['title'] as String? ?? '',
       titleGenerated: map['titleGenerated'] as bool? ?? false,
