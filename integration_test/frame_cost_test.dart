@@ -3,27 +3,29 @@ import 'dart:ui' show FrameTiming, Offset;
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:yofardev_ai/app.dart';
 import 'package:yofardev_ai/core/di/service_locator.dart';
-import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/core/models/performance/performance.dart';
+import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
 import 'package:yofardev_ai/core/services/motion/parallax_source.dart';
 import 'package:yofardev_ai/core/services/quality/frame_stats.dart';
 import 'package:yofardev_ai/core/services/quality/quality_tier_service.dart';
 import 'package:yofardev_ai/core/services/quality/thermal_source.dart';
 import 'package:yofardev_ai/core/services/world/world_state_service.dart';
 import 'package:yofardev_ai/features/avatar/avatar.dart';
+import 'package:yofardev_ai/features/home/presentation/widgets/stage/scene_picker_sheet.dart';
 
 /// Frame cost per scene × quality tier, the tilt signs and the battery drain,
 /// on a device, an emulator or the Mac. It is
 /// NOT part of `flutter test` or `scripts/fverify.sh`; the owner's steps are
 /// in `rive/review/m11/device/README.md`.
 ///
-/// Frame cost (default): the real app's Home on every [AvatarScene] with the
-/// avatar on screen; per scene, for every tier in `TIERS` (forced through
+/// Frame cost (default): the real app's Home on every [AvatarScene.drawn] scene
+/// with the avatar on screen; per scene, for every tier in `TIERS` (forced through
 /// [QualityTierService.forceTier]), `SECONDS` of `FrameTiming`. Every scene
 /// with a `SceneFront` ([AvatarRiveContract.sceneFrontScenes]) is measured
 /// again at rain 1 per tier (its front weather is drawn too, except on low).
@@ -37,7 +39,7 @@ import 'package:yofardev_ai/features/avatar/avatar.dart';
 ///       [--dart-define=SCENES=campfire,beach] [--dart-define=REPS=3]
 ///
 /// `SCENES` narrows the run to the named [AvatarScene]s, in enum order
-/// (default: every scene; an unknown name fails the run). `REPS` (default 1)
+/// (default: every drawn scene; an unknown or undrawn name fails the run). `REPS` (default 1)
 /// repeats each tier's dry / rain-1 pair that many times, alternating, and
 /// labels the passes `<scene>_r<n>` / `<scene>_rain1_r<n>`.
 ///
@@ -87,12 +89,21 @@ void main() {
     await tester.pumpWidget(const App());
     await _settle(tester, const Duration(seconds: 6));
 
-    final AvatarCubit avatar = getIt<AvatarCubit>();
+    // The cubit on screen: DI registers a factory, so getIt would hand over a
+    // second one that moves nothing (every pass then measured the campfire).
+    final AvatarCubit avatar = tester
+        .element(find.byType(RiveStageView))
+        .read<AvatarCubit>();
     final QualityTierService quality = getIt<QualityTierService>();
     Future<void> showScene(AvatarScene scene) async {
-      avatar.onNewAvatarConfig('frame-cost', AvatarConfig(background: scene));
-      await _settle(tester, const Duration(seconds: 4));
+      if (avatar.state.scene != scene) {
+        getIt<AppLifecycleService>().emitAvatarChangeRequested(
+          sceneChangeRequest(scene),
+        );
+      }
+      await _settle(tester, const Duration(seconds: 5));
       expect(avatar.state.scene, scene);
+      expect(avatar.state.journey, isNull);
     }
 
     if (_phase == 'tilt') {
@@ -183,7 +194,8 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 80)));
 }
 
-/// The scenes `SCENES` names (every scene when it is empty), in enum order.
+/// The scenes `SCENES` names (every drawn scene when it is empty), in enum
+/// order.
 List<AvatarScene> _selectedScenes() {
   final Set<String> names = _scenes
       .split(',')
@@ -191,11 +203,12 @@ List<AvatarScene> _selectedScenes() {
       .where((String name) => name.isNotEmpty)
       .toSet();
   if (names.isEmpty) {
-    return AvatarScene.values;
+    return AvatarScene.drawn;
   }
   for (final String name in names) {
     // An unknown name fails loudly instead of measuring nothing.
-    AvatarScene.values.byName(name);
+    final AvatarScene scene = AvatarScene.values.byName(name);
+    expect(AvatarScene.drawn, contains(scene), reason: '$name is not drawn');
   }
   return AvatarScene.values
       .where((AvatarScene scene) => names.contains(scene.name))
