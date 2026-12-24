@@ -10,9 +10,9 @@ class StreamProcessorService {
   /// Process streaming LLM chunks and emit sentence chunks
   ///
   /// Returns a Stream of SentenceChunk ready for TTS generation. The reply
-  /// ends exactly once, whether the provider says so ([LlmStreamChunk.text]
-  /// `isComplete`, [LlmStreamChunk.complete]) or just closes the stream; after
-  /// an error it does not end at all.
+  /// ends exactly once, on [LlmStreamChunk.complete] or when the stream just
+  /// closes; after an error it does not end at all. The `isComplete` of a
+  /// text chunk does not end it: some providers set it on several chunks.
   Stream<SentenceChunk> processStream(
     Stream<LlmStreamChunk> llmChunks, {
     bool expectJson = true,
@@ -23,10 +23,7 @@ class StreamProcessorService {
 
     await for (final LlmStreamChunk chunk in llmChunks) {
       final List<SentenceChunk> results = chunk.when(
-        text: (String content, bool isComplete) => <SentenceChunk>[
-          ...reply.add(content),
-          if (isComplete) ...reply.finish(),
-        ],
+        text: (String content, bool _) => reply.add(content),
         error: (String message, LlmErrorKind kind) {
           AppLogger.error('Stream error: $message', tag: 'StreamProcessor');
           reply.abandon();
@@ -61,6 +58,9 @@ class _Reply {
   int _sentenceIndex = 0;
   bool _finished = false;
 
+  /// Whether the JSON reply field gave something to say.
+  bool _hasSpeech = false;
+
   /// The sentences [content] completes. In JSON mode, text outside the reply
   /// field (punctuation, metadata, a partial key) is not speakable.
   List<SentenceChunk> add(String content) {
@@ -68,6 +68,7 @@ class _Reply {
       content,
       expectJson: expectJson,
     );
+    if (speech != null) _hasSpeech = true;
     return _sentences(_splitter.extractCompleteSentences(speech ?? ''));
   }
 
@@ -79,7 +80,7 @@ class _Reply {
     final String raw = _extractor.getRawContent();
     // A model that ignored the JSON instruction answered in plain text: that
     // text is the reply.
-    final bool plainText = expectJson && !raw.contains('{');
+    final bool plainText = expectJson && !_hasSpeech && isPlainTextReply(raw);
     return <SentenceChunk>[
       if (plainText) ..._sentences(_splitter.extractCompleteSentences(raw)),
       ..._sentences(_splitter.flush()),

@@ -244,8 +244,15 @@ void main() {
       }
     });
 
-    test('returns the input unchanged when it is not JSON', () {
+    test('strips cues from a plain-text reply', () {
+      expect(
+        CueParser.stripCuesFromReplyJson('Hello {name}! [g:wave]'),
+        'Hello {name}!',
+      );
       expect(CueParser.stripCuesFromReplyJson('not json'), 'not json');
+    });
+
+    test('returns damaged JSON unchanged', () {
       expect(CueParser.stripCuesFromReplyJson('{broken'), '{broken');
       expect(CueParser.stripCuesFromReplyJson(null), isNull);
     });

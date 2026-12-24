@@ -100,6 +100,10 @@ extension ChatExtension on Chat {
     for (final ChatEntry entry in entries) {
       if (entry.entryType == EntryType.functionCalling) continue;
       final bool isUser = entry.entryType == EntryType.user;
+      final String body = entry.getMessage(isFromUser: isUser);
+      // An empty reply (a request that failed, in chats saved by an older
+      // version) is rejected by some providers, on every later request.
+      if (!isUser && body.trim().isEmpty) continue;
       messages.add(
         LlmMessage(
           role: isUser ? LlmMessageRole.user : LlmMessageRole.assistant,
@@ -107,7 +111,7 @@ extension ChatExtension on Chat {
           // assistant JSON envelopes are re-sent-token waste. The current
           // avatar config + date ride a transient context message instead
           // (see ChatStreamingService).
-          body: entry.getMessage(isFromUser: isUser),
+          body: body,
           attachedFile: entry.attachedImage,
 
           // Thinking-mode backends (DeepSeek) reject the next request unless

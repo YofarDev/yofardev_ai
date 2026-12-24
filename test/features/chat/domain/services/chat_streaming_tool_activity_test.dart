@@ -210,10 +210,11 @@ void main() {
   ChatStreamingService buildService(
     AgentTool tool, {
     InterruptionService? interruptionService,
+    StreamProcessorService? streamProcessor,
   }) => ChatStreamingService(
     chatRepository: chatRepository,
     llmService: llmService,
-    streamProcessor: _SentencePerChunkProcessor(),
+    streamProcessor: streamProcessor ?? _SentencePerChunkProcessor(),
     promptDatasource: _FakePromptDatasource(),
     interruptionService: interruptionService ?? _FakeInterruptionService(),
     chatEntryService: _FakeChatEntryService(),
@@ -224,13 +225,14 @@ void main() {
   Future<void> run(
     ChatStreamingService service, {
     void Function(Failure failure)? onError,
+    void Function(Chat chat)? onChatUpdated,
   }) => service.streamResponse(
     prompt: 'Weather?',
     onlyText: true,
     avatar: const Avatar(),
     currentChat: const Chat(id: 'chat-1'),
     language: 'en',
-    onChatUpdated: (_) {},
+    onChatUpdated: onChatUpdated ?? (_) {},
     onStreamComplete: (_) => log.add('complete'),
     onError: onError ?? (Failure _) => log.add('error'),
     onToolActivity: (String? name) => log.add('tool:$name'),
@@ -248,6 +250,61 @@ void main() {
     await run(buildService(_FakeTool(log, result: Object())));
 
     expect(log, <String>['tool:fakeTool', 'execute', 'tool:null', 'error']);
+  });
+
+  test('an answer that fails after a tool leaves no empty reply, on screen '
+      'nor in storage', () async {
+    int round = 0;
+    when(
+      () => llmService.promptModelStream(
+        messages: any(named: 'messages'),
+        systemPrompt: any(named: 'systemPrompt'),
+        config: any(named: 'config'),
+        returnJson: any(named: 'returnJson'),
+        debugLogs: any(named: 'debugLogs'),
+        tools: any(named: 'tools'),
+      ),
+    ).thenAnswer(
+      (_) => Stream<LlmStreamChunk>.fromIterable(
+        round++ == 0
+            ? const <LlmStreamChunk>[
+                LlmStreamChunk.toolCallDelta(
+                  index: 0,
+                  id: 'call_1',
+                  name: 'fakeTool',
+                  argumentsDelta: '{}',
+                ),
+                LlmStreamChunk.complete(),
+              ]
+            : const <LlmStreamChunk>[
+                LlmStreamChunk.error('down', kind: LlmErrorKind.network),
+              ],
+      ),
+    );
+    Chat? shown;
+
+    await run(
+      buildService(_FakeTool(log), streamProcessor: StreamProcessorService()),
+      onChatUpdated: (Chat chat) {
+        shown = chat;
+        log.add('chat');
+      },
+      onError: (Failure failure) => log.add('${failure.runtimeType}'),
+    );
+
+    const List<EntryType> kept = <EntryType>[
+      EntryType.user,
+      EntryType.functionCalling,
+    ];
+    expect(shown!.entries.map((ChatEntry e) => e.entryType), kept);
+    // The chat update means "streaming": the error must come after it.
+    expect(log.last, 'NetworkFailure');
+    final List<ChatEntry> saved =
+        verify(
+              () => chatRepository.saveEntries(any(), captureAny()),
+            ).captured.last
+            as List<ChatEntry>;
+    expect(saved.map((ChatEntry e) => e.entryType), kept);
   });
 
   test('never reports a tool when none is called', () async {

@@ -293,6 +293,22 @@ void main() {
         );
       });
 
+      test('at the last chunk when several of them announce it', () async {
+        expect(
+          await run(const <LlmStreamChunk>[
+            LlmStreamChunk.text(content: '{"message": "Hi. ', isComplete: true),
+            LlmStreamChunk.text(content: 'How are you"}', isComplete: true),
+            LlmStreamChunk.complete(),
+          ]),
+          <String>[
+            'Hi.',
+            'How are you',
+            'json:{"message": "Hi. How are you"}',
+            'end',
+          ],
+        );
+      });
+
       test('when the stream just closes', () async {
         expect(
           await run(const <LlmStreamChunk>[
@@ -310,6 +326,39 @@ void main() {
           ]),
           <String>['error:network'],
         );
+      });
+    });
+
+    group('a reply to a JSON request', () {
+      Future<List<String>> spoken(String raw) async => <String>[
+        await for (final SentenceChunk result in processor.processStream(
+          Stream<LlmStreamChunk>.fromIterable(<LlmStreamChunk>[
+            LlmStreamChunk.text(content: raw, isComplete: false),
+            const LlmStreamChunk.complete(),
+          ]),
+        ))
+          ...result.maybeWhen(
+            sentence: (String text, int _) => <String>[text],
+            orElse: () => const <String>[],
+          ),
+      ];
+
+      test('in plain text is spoken, braces included', () async {
+        expect(await spoken('Write {name} here. Done'), <String>[
+          'Write {name} here.',
+          'Done',
+        ]);
+      });
+
+      test('in JSON without a reply field is never read out', () async {
+        for (final String raw in <String>[
+          '{"mood": "happy"}',
+          '{',
+          '```json\n{',
+          'Here you go: {"mo',
+        ]) {
+          expect(await spoken(raw), isEmpty, reason: raw);
+        }
       });
     });
 

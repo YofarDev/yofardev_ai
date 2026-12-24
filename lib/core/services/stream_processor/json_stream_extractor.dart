@@ -1,5 +1,12 @@
 import 'dart:convert';
 
+/// Whether [raw] is a plain-text reply, from a model that ignored the JSON
+/// instruction. Braces alone (`{name}`, a code sample) do not make it JSON; an
+/// opening brace followed by a quote or by nothing yet does.
+bool isPlainTextReply(String raw) =>
+    !raw.trimLeft().startsWith('{') &&
+    !RegExp(r'''\{\s*(["']|$)''').hasMatch(raw);
+
 /// Incrementally extracts a root reply text field, never nested metadata.
 ///
 /// Each character is scanned once. Keys, escapes and structure can cross any

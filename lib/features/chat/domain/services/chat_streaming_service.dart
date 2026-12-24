@@ -338,7 +338,7 @@ class ChatStreamingService {
       String? roundReasoning() =>
           reasoningBuffer.isEmpty ? null : reasoningBuffer.toString();
       String? fullJsonResponse;
-      bool streamError = false;
+      Failure? streamFailure;
 
       // Inline avatar cues ([g:...]/[s:...]) are stripped from the stream
       // here; each sentence's cues ride its TTS queue item so they can fire
@@ -494,25 +494,25 @@ class ChatStreamingService {
                 'Stream error: $msg',
                 tag: 'ChatStreamingService',
               );
-              onError(switch (kind) {
+              streamFailure = switch (kind) {
                 LlmErrorKind.config => ConfigFailure(msg),
                 LlmErrorKind.network => NetworkFailure(msg),
                 LlmErrorKind.unknown => UnknownFailure(msg),
-              });
-              streamError = true;
+              };
             },
           );
+          if (streamFailure != null) break;
         }
 
         // End of stream: literal leftover text and any trailing cues
         // (`See you! [g:wave]`) are delivered now instead of being lost.
         // Never after an interruption: the TTS queue was just cleared.
         final CueDelivery? leftover = cueCollector.finish();
-        if (!streamError && !interrupted() && leftover != null) {
+        if (streamFailure == null && !interrupted() && leftover != null) {
           deliverSentence(leftover);
         }
 
-        if (streamError || interrupted()) {
+        if (streamFailure != null || interrupted()) {
           break;
         }
 
@@ -645,13 +645,6 @@ class ChatStreamingService {
         );
       }
 
-      // The error was reported as it came in; what was received before it is
-      // kept, as after a stop.
-      if (streamError) {
-        await _saveEntries(_withoutEmptyReply(chat, streamingEntry.id));
-        return;
-      }
-
       if (interrupted()) {
         // Stopped before the first sentence: keep the prompt (and any tool
         // entries), not an empty reply.
@@ -660,6 +653,17 @@ class ChatStreamingService {
           currentAvatar,
         );
         onStreamComplete(chat);
+        await _saveEntries(chat);
+        return;
+      }
+
+      // What was received before the error is kept, as after a stop. The
+      // chat goes first: updating it says "streaming", the error ends that.
+      final Failure? failure = streamFailure;
+      if (failure != null) {
+        chat = _withoutEmptyReply(chat, streamingEntry.id);
+        onChatUpdated(chat);
+        onError(failure);
         await _saveEntries(chat);
         return;
       }
@@ -688,9 +692,12 @@ class ChatStreamingService {
       await _saveEntries(chat);
     } catch (e, st) {
       reportTool(null);
+      chat = _withoutEmptyReply(chat, streamingEntry.id);
+      if (!interrupted()) onChatUpdated(chat);
       onError(
         mapExceptionToFailure(e, stackTrace: st, tag: 'ChatStreamingService'),
       );
+      await _saveEntries(chat);
     }
   }
 

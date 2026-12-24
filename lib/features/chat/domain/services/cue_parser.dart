@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../../core/models/avatar_cue.dart';
 import '../../../../core/models/avatar_gesture.dart';
 import '../../../../core/models/avatar_scene.dart';
+import '../../../../core/services/stream_processor/json_stream_extractor.dart';
 import '../../../../core/utils/logger.dart';
 
 /// The clean text and the cues completed within one parsed stream chunk.
@@ -162,12 +163,15 @@ class CueParser {
     'response',
   ];
 
-  /// Removes avatar cues from the text field of a stored JSON reply so saved
-  /// entries keep only the clean text. Returns [raw] unchanged when it is not
-  /// a JSON object.
+  /// Removes avatar cues from the text field of a stored JSON reply, or from
+  /// the whole of a plain-text one, so saved entries keep only the clean text.
+  /// Returns [raw] unchanged when it is damaged JSON.
   static String? stripCuesFromReplyJson(String? raw) {
     if (raw == null) {
       return null;
+    }
+    if (isPlainTextReply(raw)) {
+      return stripCues(raw).trim();
     }
     final int start = raw.indexOf('{');
     final int end = raw.lastIndexOf('}');

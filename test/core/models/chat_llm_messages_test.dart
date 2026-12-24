@@ -23,6 +23,21 @@ void main() {
     expect(_chatWithEntries(10).llmMessages.length, 10);
   });
 
+  test('an empty reply left by a failed request is not sent again', () {
+    final Chat chat = Chat(
+      id: 'c',
+      entries: <ChatEntry>[
+        _entry(0),
+        _entry(1, type: EntryType.yofardev).copyWith(body: ''),
+        _entry(2),
+      ],
+    );
+    expect(chat.llmMessages.map((LlmMessage m) => m.body), <String>[
+      'message 0',
+      'message 2',
+    ]);
+  });
+
   test('just above the cap: start index snaps to the block boundary', () {
     // 41 messages: naive start would be 1; aligned start is 8 → 33 kept.
     expect(_chatWithEntries(41).llmMessages.length, 33);
