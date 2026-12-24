@@ -1464,10 +1464,10 @@ packages:
     dependency: "direct main"
     description:
       name: sherpa_onnx
-      sha256: d890890e71eb3d3f32f40871df1b412e457bf82f1fd27094f7fdab0e285d8536
+      sha256: "2177e58a3ac54f14440268af71a1118bde037f0ceb3a83f97ff6abcd9831a82e"
       url: "https://pub.dev"
     source: hosted
-    version: "2.0.4"
+    version: "1.13.3"
   sherpa_onnx_android_arm64:
     dependency: "direct overridden"
     description:
@@ -1524,14 +1524,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.13.3"
-  sherpa_onnx_web:
-    dependency: transitive
-    description:
-      name: sherpa_onnx_web
-      sha256: "428dfe500214efcdbac22cb449f1e77f52bd0907bedecba91fc2cb1a7a4196c5"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.0.4"
   sherpa_onnx_windows:
     dependency: "direct overridden"
     description:
