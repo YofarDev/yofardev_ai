@@ -35,6 +35,7 @@ class GlassPanel extends StatelessWidget {
     this.blur = false,
     this.padding,
     this.shape,
+    this.backing = 0,
   });
 
   final Widget child;
@@ -45,6 +46,10 @@ class GlassPanel extends StatelessWidget {
 
   /// Custom outline; null keeps the rounded rectangle of [borderRadius].
   final ShapeBorder? shape;
+
+  /// 0..1: how opaque the surface colour under the glass is. Text that sits
+  /// on the avatar needs one: its clothes are as light as the ink.
+  final double backing;
 
   @override
   Widget build(BuildContext context) {
@@ -68,12 +73,13 @@ class GlassPanel extends StatelessWidget {
       child: child,
     );
 
+    final Color base = tokens.glassSurface.withValues(alpha: backing);
     final LinearGradient gradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: <Color>[
-        fill.withValues(alpha: style.fillAlpha),
-        fill.withValues(alpha: style.fillAlpha * 0.4),
+        Color.alphaBlend(fill.withValues(alpha: style.fillAlpha), base),
+        Color.alphaBlend(fill.withValues(alpha: style.fillAlpha * 0.4), base),
       ],
     );
     final BorderSide side = BorderSide(

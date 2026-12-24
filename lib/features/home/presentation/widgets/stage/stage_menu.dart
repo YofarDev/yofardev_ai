@@ -39,6 +39,7 @@ class StageMenuPanel extends StatelessWidget {
     );
     return GlassPanel(
       level: AppGlassLevel.thick,
+      backing: 0.45,
       blur: true,
       padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
       child: ConstrainedBox(

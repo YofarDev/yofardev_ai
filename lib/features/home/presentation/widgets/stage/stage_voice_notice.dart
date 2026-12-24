@@ -4,6 +4,7 @@ import '../../../../../core/design/components/components.dart';
 import '../../../../../core/design/design.dart';
 import '../../../../../core/l10n/generated/app_localizations.dart';
 import '../../../../sound/sound.dart';
+import './stage_caption_bubble.dart';
 
 /// First-run notice for the Phonon voice, above the tool chip: while its
 /// bundled model installs from the app's assets (where it comes from), or
@@ -97,6 +98,7 @@ class _Notice extends StatelessWidget {
       child: Semantics(
         liveRegion: true,
         child: GlassPanel(
+          backing: StageCaptionBubble.backingAlpha,
           padding: const EdgeInsets.fromLTRB(
             AppSpace.md,
             AppSpace.sm,
