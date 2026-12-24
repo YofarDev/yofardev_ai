@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../utils/logger.dart';
 import 'mix_with_others_context.dart';
+import 'new_audio_player.dart';
 
 /// Plays one short sound at a time (a low-latency pool slot).
 abstract interface class FoleyPlayer {
@@ -31,7 +32,7 @@ class AudioPlayersFoleyPlayer implements FoleyPlayer {
   Future<void> play(String asset, double volume) async {
     AudioPlayer? player = _player;
     if (player == null) {
-      player = _player = AudioPlayer();
+      player = _player = newAudioPlayer();
       await player.setAudioContext(mixWithOthersContext());
       await player.setReleaseMode(ReleaseMode.stop);
     }

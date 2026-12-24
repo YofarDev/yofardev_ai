@@ -37,6 +37,9 @@ class FakeAudioPlayersPlatform {
   Completer<void> holdSource(String url) =>
       _slowSources[url] = Completer<void>();
 
+  /// How often any player asked the platform for its position.
+  int positionReads = 0;
+
   /// Whether a live player is playing the source at [url].
   bool isPlaying(String url) =>
       _players.values.any((_FakePlayer p) => p.url == url && p.playing);
@@ -141,7 +144,10 @@ class _FakeAudioplayers extends AudioplayersPlatformInterface {
   Future<int?> getDuration(String playerId) async => 1000;
 
   @override
-  Future<int?> getCurrentPosition(String playerId) async => 0;
+  Future<int?> getCurrentPosition(String playerId) async {
+    _fake.positionReads++;
+    return 0;
+  }
 
   @override
   Future<void> seek(String playerId, Duration position) async {}

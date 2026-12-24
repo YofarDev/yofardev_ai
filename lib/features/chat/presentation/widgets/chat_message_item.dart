@@ -14,6 +14,7 @@ import '../../../../core/models/chat_entry.dart';
 import './chat_avatar.dart';
 import './modern_chat_bubble.dart';
 import '../../../../../core/utils/logger.dart';
+import '../../../../core/services/audio/new_audio_player.dart';
 
 class ChatMessageItem extends StatelessWidget {
   final List<ChatEntry> entries;
@@ -127,7 +128,7 @@ class _SoundEffectButton extends StatelessWidget {
       onTap: () async {
         final SoundEffects? sound = soundEffect.getSoundEffectFromString();
         if (sound == null) return;
-        final AudioPlayer player = AudioPlayer();
+        final AudioPlayer player = newAudioPlayer();
         await player.setSource(
           AssetSource(sound.getPath().replaceFirst('assets/', '')),
         );

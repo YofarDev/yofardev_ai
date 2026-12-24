@@ -34,6 +34,16 @@ class FakeLlmService implements LlmServiceInterface {
   FakeLlmService.forTest(LlmServiceInterface delegate)
     : _realService = delegate;
 
+  /// Stands in for a config while scripted replies are left, so the demo also
+  /// plays before any LLM is set up. Never sent anywhere.
+  static const LlmConfig _scriptedConfig = LlmConfig(
+    id: 'demo',
+    label: 'Demo',
+    baseUrl: '',
+    apiKey: '',
+    model: 'demo',
+  );
+
   // Real service for config management and for calls made while inactive
   final LlmServiceInterface _realService;
 
@@ -119,7 +129,9 @@ class FakeLlmService implements LlmServiceInterface {
   List<LlmConfig> getAllConfigs() => _realService.getAllConfigs();
 
   @override
-  LlmConfig? getCurrentConfig() => _realService.getCurrentConfig();
+  LlmConfig? getCurrentConfig() =>
+      _realService.getCurrentConfig() ??
+      (hasNextResponse() ? _scriptedConfig : null);
 
   @override
   ValueListenable<bool?> get configured => _realService.configured;

@@ -39,6 +39,20 @@ void main() {
     fake = FakeLlmService.forTest(delegate);
   });
 
+  group('without any LLM set up', () {
+    setUp(() => when(() => delegate.getCurrentConfig()).thenReturn(null));
+
+    test('the script plays, then a config is needed again', () async {
+      expect(fake.getCurrentConfig(), isNull);
+
+      fake.activate(const <FakeLlmResponse>[answer]);
+      expect(fake.getCurrentConfig(), isNotNull);
+
+      await prompt();
+      expect(fake.getCurrentConfig(), isNull);
+    });
+  });
+
   group('scripted tool rounds', () {
     test('a tool response streams the delta then complete, no text', () async {
       fake.activate(<FakeLlmResponse>[toolRound, answer]);

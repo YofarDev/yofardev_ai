@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import '../../utils/logger.dart';
+import 'new_audio_player.dart';
 
 /// Service for playing audio files
 class AudioPlayerService {
@@ -38,7 +39,7 @@ class AudioPlayerService {
       return existing;
     }
 
-    final AudioPlayer player = AudioPlayer();
+    final AudioPlayer player = newAudioPlayer();
     _player = player;
     await player.setReleaseMode(ReleaseMode.stop);
     _listenForCompletion(player);
@@ -68,7 +69,7 @@ class AudioPlayerService {
     // setSource is in flight, the resolved source must not be recorded.
     final int generation = _playbackGeneration;
     try {
-      final AudioPlayer player = (_nextPlayer ??= AudioPlayer());
+      final AudioPlayer player = (_nextPlayer ??= newAudioPlayer());
       // From here the idle player no longer holds the previous preload: a
       // [play] of that path meanwhile must load it itself.
       _preloadedPath = null;
@@ -168,7 +169,7 @@ class AudioPlayerService {
     try {
       AppLogger.debug('Playing asset: $assetPath', tag: 'AudioPlayerService');
 
-      final AudioPlayer player = _assetPlayer ??= AudioPlayer();
+      final AudioPlayer player = _assetPlayer ??= newAudioPlayer();
       await player.setSource(AssetSource(assetPath));
       await player.setVolume(volume);
       await player.resume();

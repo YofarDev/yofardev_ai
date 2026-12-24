@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../models/avatar_scene.dart';
 import '../../utils/logger.dart';
 import 'mix_with_others_context.dart';
+import 'new_audio_player.dart';
 
 /// One looping bed (behind an interface so tests use fakes).
 abstract interface class BedPlayer {
@@ -28,7 +29,7 @@ class AudioPlayersBedPlayer implements BedPlayer {
   Future<void> start(String asset, double volume) async {
     AudioPlayer? player = _player;
     if (player == null) {
-      player = _player = AudioPlayer();
+      player = _player = newAudioPlayer();
       await player.setAudioContext(mixWithOthersContext());
       await player.setReleaseMode(ReleaseMode.loop);
     }

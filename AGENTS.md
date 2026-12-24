@@ -453,6 +453,18 @@ imports and the design-layer rules, so `flutter test` fails on violation.
   `integration_test/secret_store_test.dart`. Android: `allowBackup` is off. macOS is
   signed with the Apple Development certificate of team `69966ZMJ9A` (manual style, no profile): an
   ad-hoc signature makes the Keychain ask again after every rebuild
+- Android Rive textures: `RiveTexturesPlugin.kt` (added in `MainActivity` after the generated plugins,
+  so its handler answers Rive's channel) gives `rive_native` surfaces whose images are freed on their
+  own thread. With Flutter's own `SurfaceProducer` the app froze for good at launch: Rive waits for a
+  free image (`eglSwapBuffers`) on the merged UI/platform thread, the only one that frees them. The
+  `MergedPlatformUIThread=disabled` manifest flag is not a way out (unsupported on Android). Re-check it on
+  every `rive_native` or Flutter upgrade with several cold starts of a **release** build; drop it when
+  Rive stops drawing through a `SurfaceProducer` (0.2.0, `androidHardwareBuffers`)
+- Audio players come from `newAudioPlayer()` (`core/services/audio/new_audio_player.dart`), never
+  `AudioPlayer()` (a test scans `lib/`): `audioplayers` asks the platform for the position on every
+  frame of every playing player, and Android's low-latency players never report their end, so a few
+  foley sounds flooded the main thread until the app stopped answering. `getCurrentPosition()` still
+  works; `onPositionChanged` stays silent
 - Costume voice effects live in `core/services/audio/voice_fx/` (`VoiceFx`: pure Dart,
   duration-preserving, Batman and RoboCop only, picked by `AvatarCostume.voiceEffect`; tuning
   constants at the top of `voice_fx.dart`); `VoiceEffectsService` writes `<name>_fx.wav` next to

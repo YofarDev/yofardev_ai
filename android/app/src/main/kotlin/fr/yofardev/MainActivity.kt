@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        flutterEngine.plugins.add(RiveTexturesPlugin())
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         // The device's thermal state for the quality tiers (moonshot M11
         // ruling 12): local OS state only, nothing leaves the device.

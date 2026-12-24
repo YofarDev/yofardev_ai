@@ -3,11 +3,12 @@ import 'package:audioplayers/audioplayers.dart';
 import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/models/result.dart';
 import '../../../../core/models/sound_effects.dart';
+import '../../../../core/services/audio/new_audio_player.dart';
 import '../../domain/repositories/sound_repository.dart';
 
 class SoundRepositoryImpl implements SoundRepository {
   SoundRepositoryImpl({AudioPlayer? player})
-    : _player = player ?? AudioPlayer();
+    : _player = player ?? newAudioPlayer();
 
   final AudioPlayer _player;
 
