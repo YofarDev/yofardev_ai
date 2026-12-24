@@ -40,7 +40,7 @@ String sceneName(AppLocalizations l10n, AvatarScene scene) => switch (scene) {
   AvatarScene.library => l10n.sceneLibrary,
 };
 
-/// A glass bottom sheet with one tile per scene: its poster and localized
+/// A glass bottom sheet with one tile per drawn scene: its poster and localized
 /// name, the scene on screen marked. Three columns, two from a text scale of
 /// [largeTextScale] (the names wrap to two lines).
 ///
@@ -61,7 +61,7 @@ class ScenePickerSheet extends StatelessWidget {
   static const double largeTextScale = 1.5;
 
   /// Below this screen width the grid has two columns too (a three-column
-  /// tile would cut "Train compartment").
+  /// tile would cut a long name).
   static const double narrowWidth = 375;
 
   /// The grid's columns at [textScale] (`TextScaler.scale(1)`) on a screen
@@ -158,14 +158,14 @@ class ScenePickerSheet extends StatelessWidget {
                         crossAxisSpacing: AppSpace.sm,
                         childAspectRatio: aspect,
                         children: <Widget>[
-                          for (final AvatarScene scene in AvatarScene.values)
+                          for (final AvatarScene scene in AvatarScene.drawn)
                             _SceneTile(
                               key: ValueKey<String>('scene-tile-${scene.name}'),
                               scene: scene,
                               currentHint: l10n.scenePickerCurrentHint,
                               nameLines: nameLines,
                               label: sceneName(l10n, scene),
-                              current: scene == now.scene,
+                              current: scene == now.scene.onStage,
                               enabled: !now.traveling,
                               onTap: () => _pick(context, scene),
                             ),

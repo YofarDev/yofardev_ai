@@ -13,9 +13,15 @@ import '../../rive/avatar_rive_contract.dart';
 /// artboard's bounds' top-left at 0, 0); null when the file has no
 /// `MouthAnchor` (an older avatar).
 class MouthAnchorReader {
-  MouthAnchorReader(Artboard artboard)
-    : _anchor = artboard.component(node),
-      _bounds = artboard.bounds;
+  MouthAnchorReader(
+    Artboard artboard, {
+    String name = node,
+    this.local = Offset.zero,
+  }) : _anchor = artboard.component(name),
+       _bounds = artboard.bounds;
+
+  /// The mouth from the node, in the node's own space.
+  final Offset local;
 
   /// The contract v13 name of the mouth's node.
   static const String node = AvatarRiveContract.mouthAnchorNode;
@@ -32,7 +38,12 @@ class MouthAnchorReader {
     if (anchor == null) {
       return null;
     }
-    return translationOf(anchor.worldTransform, _bounds);
+    final Mat2D world = anchor.worldTransform;
+    return translationOf(world, _bounds) +
+        Offset(
+          world[0] * local.dx + world[2] * local.dy,
+          world[1] * local.dx + world[3] * local.dy,
+        );
   }
 
   void dispose() => _anchor?.dispose();

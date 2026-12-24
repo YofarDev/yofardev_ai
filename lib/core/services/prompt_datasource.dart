@@ -1,25 +1,18 @@
 import 'package:flutter/services.dart';
 
-import '../models/avatar_config.dart';
 import '../models/avatar_gesture.dart';
 import '../models/avatar_mood.dart';
 import '../models/avatar_scene.dart';
 import '../models/chat.dart';
-import '../models/seasonal_wardrobe.dart';
 import '../models/sound_effects.dart';
 import '../utils/app_utils.dart';
 import 'settings_local_datasource.dart';
 
 class PromptDatasource {
   final SettingsLocalDatasource _settingsDatasource;
-  final DateTime Function() _now;
 
-  /// [now] is the local clock the seasonal note reads (tests inject it).
-  PromptDatasource({
-    required SettingsLocalDatasource settingsDatasource,
-    DateTime Function()? now,
-  }) : _settingsDatasource = settingsDatasource,
-       _now = now ?? DateTime.now;
+  PromptDatasource({required SettingsLocalDatasource settingsDatasource})
+    : _settingsDatasource = settingsDatasource;
 
   Future<String> getSystemPrompt() async {
     final String? language = await _settingsDatasource.getLanguage();
@@ -32,33 +25,17 @@ class PromptDatasource {
     systemPrompt = _replacePlaceholder(
       systemPrompt,
       r'$backgroundList',
-      AvatarScene.values,
+      AvatarScene.drawn,
     );
-    systemPrompt = _replacePlaceholder(
-      systemPrompt,
-      r'$hatList',
-      AvatarHat.values,
-    );
-    systemPrompt = _replacePlaceholder(
-      systemPrompt,
-      r'$topList',
-      AvatarTop.values,
-    );
-    systemPrompt = _replacePlaceholder(
-      systemPrompt,
-      r'$glassesList',
-      AvatarGlasses.values,
-    );
-    systemPrompt = _replacePlaceholder(
-      systemPrompt,
-      r'$costumeList',
-      AvatarCostume.values,
-    );
-    systemPrompt = _replacePlaceholder(
-      systemPrompt,
-      r'$tintList',
-      AvatarTint.values,
-    );
+    // No outfit can be chosen for now. A saved custom prompt may still hold
+    // these placeholders: they must never reach the LLM raw.
+    for (final String placeholder in _wardrobePlaceholders) {
+      systemPrompt = _replacePlaceholder(
+        systemPrompt,
+        placeholder,
+        const <Enum>[],
+      );
+    }
     systemPrompt = _replacePlaceholder(
       systemPrompt,
       r'$soundEffectsList',
@@ -96,13 +73,16 @@ class PromptDatasource {
 
     systemPrompt = systemPrompt.replaceAll(r'$PERSONA', personaStr);
 
-    // In December the user sees the default outfit as the December one: the LLM
-    // is told, so it can play along.
-    final String seasonalNote = decemberWardrobePromptNote(_now());
-    return seasonalNote.isEmpty
-        ? systemPrompt
-        : '$systemPrompt\n\n$seasonalNote';
+    return systemPrompt;
   }
+
+  static const List<String> _wardrobePlaceholders = <String>[
+    r'$hatList',
+    r'$topList',
+    r'$glassesList',
+    r'$costumeList',
+    r'$tintList',
+  ];
 
   String _replacePlaceholder(
     String text,
@@ -120,9 +100,12 @@ class PromptDatasource {
   /// scene currently on screen.
   String _sceneEventList() {
     final StringBuffer buffer = StringBuffer();
-    for (final AvatarScene scene in AvatarScene.values) {
+    for (final AvatarScene scene in AvatarScene.drawn) {
+      if (scene.drawnEvents.isEmpty) {
+        continue;
+      }
       buffer.write('${scene.name}: ');
-      for (final SceneEvent event in scene.allowedEvents) {
+      for (final SceneEvent event in scene.drawnEvents) {
         buffer.write('${event.name}, ');
       }
       buffer.write('; ');

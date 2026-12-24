@@ -128,12 +128,13 @@ class DemoScript {
 
 /// Predefined demo scripts
 class DemoScripts {
-  /// Beach demo: Office → Beach → Swimsuit
+  /// Rooftop demo: Campfire → Rooftop
   ///
-  /// Demonstrates background change and avatar outfit updates
+  /// Demonstrates a change of scene
   static const DemoScript beachDemo = DemoScript(
-    name: 'Plage Demo',
-    description: 'Office → Plage → Maillot de bain',
+    name: 'Toits Demo',
+    description: 'Feu de camp → Toits au crépuscule',
+    initialBackground: 'campfire',
     responses: <FakeLlmResponse>[
       FakeLlmResponse(
         jsonBody:
@@ -141,11 +142,11 @@ class DemoScripts {
       ),
       FakeLlmResponse(
         jsonBody:
-            '{"message": "Excellente idée ! Allons à la plage. Je vois déjà les vagues qui s\'écrasent sur le sable. C\'est tellement relaxant.", "background": "beach"}',
+            '{"message": "Excellente idée ! Montons sur les toits. Le soir tombe, et je vois déjà un chat assis près d\'une cheminée. C\'est tellement paisible.", "background": "rooftop"}',
       ),
       FakeLlmResponse(
         jsonBody:
-            '{"message": "Tout à fait ! Un maillot de bain serait beaucoup plus approprié pour profiter du soleil et de la mer.", "top": "swimsuit", "glasses": "sunglasses"}',
+            '{"message": "Avec grand plaisir ! Profitons encore un peu de la vue, et reviens bavarder ici quand tu veux, je serai là."}',
       ),
     ],
   );

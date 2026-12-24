@@ -9,7 +9,6 @@ import '../../../../../core/models/performance/avatar_prop.dart';
 import '../../../../../core/models/performance/quality_tier.dart';
 import '../../../../../core/models/performance/shot.dart';
 import '../../../../../core/services/world/world_state_service.dart';
-import '../../../../../core/utils/logger.dart';
 import '../../../../avatar/avatar.dart';
 import '../../../../talking/talking.dart';
 import './lab_config.dart';
@@ -330,11 +329,10 @@ class _LabStagePreviewState extends State<LabStagePreview>
   }
 }
 
-/// The real stage: one Rive scene, keyed by scene (a scene switch disposes
-/// the old file and loads the new one, nothing else does), with one avatar on
-/// top that lives as long as the stage (a [GlobalKey] carries it into each
-/// new scene layer, under the scene's front weather).
-class LabRiveStage extends StatefulWidget {
+/// The real stage: the drawn Rive file, showing the lab's scene, phase and
+/// hand-set face. Of [LabStageExtras] it follows the prop, the wardrobe tints
+/// and the tier; the drawn stage has no parallax, weather, season or NPC.
+class LabRiveStage extends StatelessWidget {
   const LabRiveStage({
     super.key,
     required this.scene,
@@ -350,125 +348,21 @@ class LabRiveStage extends StatefulWidget {
   final FaceFrame? face;
 
   @override
-  State<LabRiveStage> createState() => _LabRiveStageState();
-}
-
-class _LabRiveStageState extends State<LabRiveStage> {
-  static const AvatarState _avatar = AvatarState(
-    avatar: Avatar(),
-    avatarConfig: AvatarConfig(),
-  );
-
-  final GlobalKey _avatarKey = GlobalKey(debugLabel: 'lab-avatar');
-
-  @override
   Widget build(BuildContext context) {
     final LabStageExtras? extras = LabStageExtras.maybeOf(context);
-    return _LabSceneLayer(
-      key: ValueKey<AvatarScene>(widget.scene),
-      scene: widget.scene,
-      parallax: extras?.parallax,
-      rain: extras?.rain,
-      fog: extras?.fog,
-      npc: extras?.npc,
-      npc2: extras?.npc2,
-      moonPhase: extras?.moonPhase,
-      festive: extras?.festive,
-      spring: extras?.spring,
-      autumn: extras?.autumn,
-      tier: extras?.tier,
-      middle: RiveAvatarView(
-        key: _avatarKey,
-        // The scene's light rig follows the lab's scene, and the prop the
-        // lab's prop.
-        avatarState: _avatar.copyWith(
-          scene: widget.scene,
-          prop: extras?.prop ?? AvatarProp.none,
-          avatar: Avatar(
-            topTint: extras?.topTint ?? AvatarTint.none,
-            hatTint: extras?.hatTint ?? AvatarTint.none,
-          ),
+    return RiveStageView(
+      avatarState: AvatarState(
+        avatar: Avatar(
+          topTint: extras?.topTint ?? AvatarTint.none,
+          hatTint: extras?.hatTint ?? AvatarTint.none,
         ),
-        talkingState: widget.talkingState,
-        faceOverride: widget.face,
-        localDay: extras?.localDay,
-        tier: extras?.tier,
+        avatarConfig: const AvatarConfig(),
+        scene: scene,
+        prop: extras?.prop ?? AvatarProp.none,
       ),
-    );
-  }
-}
-
-/// One scene's Rive view; logs its lifetime so rapid switching can be checked
-/// for duplicate loads.
-class _LabSceneLayer extends StatefulWidget {
-  const _LabSceneLayer({
-    super.key,
-    required this.scene,
-    this.parallax,
-    this.rain,
-    this.fog,
-    this.npc,
-    this.npc2,
-    this.moonPhase,
-    this.festive,
-    this.spring,
-    this.autumn,
-    this.middle,
-    this.tier,
-  });
-
-  final AvatarScene scene;
-  final Offset? parallax;
-  final ValueListenable<double>? rain;
-  final ValueListenable<double>? fog;
-  final NpcIntent? npc;
-  final NpcIntent? npc2;
-  final ValueListenable<double>? moonPhase;
-  final ValueListenable<double>? festive;
-  final ValueListenable<double>? spring;
-  final ValueListenable<double>? autumn;
-  final Widget? middle;
-  final ValueListenable<QualityTier>? tier;
-
-  @override
-  State<_LabSceneLayer> createState() => _LabSceneLayerState();
-}
-
-class _LabSceneLayerState extends State<_LabSceneLayer> {
-  static const String _tag = 'UiLabStage';
-  static const ({SceneEvent sceneEvent, int seq}) _noEvent = (
-    sceneEvent: SceneEvent.lightsOff,
-    seq: 0,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    AppLogger.info('scene mounted: ${widget.scene.name}', tag: _tag);
-  }
-
-  @override
-  void dispose() {
-    AppLogger.info('scene disposed: ${widget.scene.name}', tag: _tag);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return RiveSceneView(
-      scene: widget.scene,
-      sceneEvent: _noEvent,
-      parallaxOverride: widget.parallax,
-      rain: widget.rain,
-      fog: widget.fog,
-      npcOverride: widget.npc,
-      npc2Override: widget.npc2,
-      moonPhase: widget.moonPhase,
-      festive: widget.festive,
-      spring: widget.spring,
-      autumn: widget.autumn,
-      middle: widget.middle,
-      tier: widget.tier,
+      phase: talkingState.phase,
+      faceOverride: face,
+      tier: extras?.tier,
     );
   }
 }

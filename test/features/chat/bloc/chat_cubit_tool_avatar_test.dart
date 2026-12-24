@@ -198,34 +198,31 @@ void main() {
     await pumpEventQueue();
   }
 
-  test('the stored chat keeps the wardrobe change_avatar set', () async {
-    await reply(<String, dynamic>{
-      'hat': 'beanie',
-      'top': 'longCoat',
-      'topTint': 'red',
-      'hatTint': 'teal',
-    });
+  test('the stored chat keeps the scene change_avatar set', () async {
+    await reply(<String, dynamic>{'background': 'rooftop', 'hat': 'beanie'});
 
     final Chat stored = (await datasource.getChat(seeded.id))!;
     expect(stored.entries.last.body, contains('Voilà'));
-    expect(stored.avatar.hat, AvatarHat.beanie);
-    expect(stored.avatar.top, AvatarTop.longCoat);
-    expect(stored.avatar.topTint, AvatarTint.red);
-    expect(stored.avatar.hatTint, AvatarTint.teal);
-    expect(stored.avatar.background, AvatarScene.livingRoom);
+    expect(stored.avatar.background, AvatarScene.rooftop);
+    expect(stored.avatar.hat, AvatarHat.noHat);
     expect(cubit.state.currentChat.avatar, stored.avatar);
   });
 
-  test('the stored chat keeps the costume change_avatar set', () async {
-    await reply(<String, dynamic>{'costume': 'batman'});
+  test(
+    'a withdrawn argument alone changes nothing in the stored chat',
+    () async {
+      await reply(<String, dynamic>{'costume': 'batman'});
 
-    final Chat stored = (await datasource.getChat(seeded.id))!;
-    expect(stored.avatar.costume, AvatarCostume.batman);
-    expect(cubit.state.currentChat.avatar.costume, AvatarCostume.batman);
-  });
+      final Chat stored = (await datasource.getChat(seeded.id))!;
+      expect(stored.avatar, seeded.avatar);
+      expect(cubit.state.currentChat.avatar, seeded.avatar);
+    },
+  );
 
   test('the stored avatar keeps the legacy map keys', () async {
-    await reply(<String, dynamic>{'hat': 'beanie', 'top': 'longCoat'});
+    await cubit.updateAvatar(
+      const AvatarConfig(hat: AvatarHat.beanie, top: AvatarTop.longCoat),
+    );
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final Map<String, dynamic> map =

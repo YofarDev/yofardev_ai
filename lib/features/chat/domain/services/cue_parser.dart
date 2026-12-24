@@ -137,7 +137,7 @@ class CueParser {
       return null;
     }
     final AvatarScene? scene = _currentScene;
-    if (scene != null && !scene.allowedEvents.contains(event)) {
+    if (scene != null && !scene.onStage.drawnEvents.contains(event)) {
       AppLogger.debug(
         'Dropped scene event cue "$name": not valid for scene ${scene.name}',
         tag: 'CueParser',

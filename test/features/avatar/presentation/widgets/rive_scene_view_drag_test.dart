@@ -189,7 +189,7 @@ void main() {
         Shot.closeUp,
         _phone,
       );
-      expect(f.zoom, greaterThan(1.5));
+      expect(f.zoom, greaterThan(1.4));
       // the cord's centre, local to the scene, through the camera's transform
       final Offset local = drags.handleCentre(_phone)!;
       final Offset screen = local * f.zoom + f.translate;

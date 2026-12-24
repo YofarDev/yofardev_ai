@@ -137,6 +137,56 @@ void main() {
     });
   });
 
+  group('currentViseme', () {
+    final SpeechTimeline line = _timeline(<(Viseme, int, int)>[
+      (Viseme.aa, 0, 200),
+      (Viseme.e, 200, 230),
+      (Viseme.oh, 230, 400),
+      (Viseme.pp, 400, 430),
+      (Viseme.ou, 430, 600),
+    ]);
+
+    /// The mouth drawn at each step, with the position it was read at.
+    List<(int, Viseme)> speakAll(SpeechTimeline timeline, int frames) {
+      rig.speak(timeline);
+      final List<(int, Viseme)> out = <(int, Viseme)>[];
+      for (int i = 0; i < frames; i++) {
+        rig.run(1);
+        out.add((rig.position!.inMilliseconds, rig.performer.currentViseme));
+      }
+      return out;
+    }
+
+    test('follows the timeline, a short span skipped, a closure shown', () {
+      final List<(int, Viseme)> seen = speakAll(line, 34);
+      final Set<Viseme> drawn = <Viseme>{
+        for (final (int _, Viseme v) in seen) v,
+      };
+      expect(drawn, containsAll(<Viseme>[Viseme.aa, Viseme.oh, Viseme.pp]));
+      expect(drawn, contains(Viseme.ou));
+      expect(drawn, isNot(contains(Viseme.e)));
+      // read ahead of the audio: the oh of 230 ms is drawn from 210 ms
+      for (final (int at, Viseme v) in seen) {
+        if (at > 215 && at < 375) {
+          expect(v, Viseme.oh, reason: '$at ms');
+        }
+      }
+    });
+
+    test('is sil before speech, through the settle and after', () {
+      expect(rig.performer.currentViseme, Viseme.sil);
+      final List<(int, Viseme)> seen = speakAll(line, 50);
+      for (final (int at, Viseme v) in seen) {
+        if (at >= 620) {
+          expect(v, Viseme.sil, reason: '$at ms');
+        }
+      }
+      rig.playback.add(const AnimationCompletedEvent());
+      rig.run(1);
+      expect(rig.performer.currentViseme, Viseme.sil);
+    });
+  });
+
   group('speech', () {
     test('the first frame inside a p/b/m span is sealed', () {
       rig.speak(

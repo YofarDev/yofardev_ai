@@ -58,7 +58,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(StageCamera),
-        matching: find.byType(RiveSceneView),
+        matching: find.byType(RiveStageView),
       ),
       findsOneWidget,
     );
@@ -77,7 +77,7 @@ void main() {
   ) async {
     await pumpStack(tester);
     expect(find.byType(StageCamera), findsNothing);
-    expect(find.byType(RiveSceneView), findsOneWidget);
+    expect(find.byType(RiveStageView), findsOneWidget);
   });
 
   testWidgets('the talking phase reaches the director', (

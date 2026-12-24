@@ -66,10 +66,10 @@ class _Page extends StatelessWidget {
 }
 
 void main() {
-  const AvatarState initial = AvatarState(
+  final AvatarState initial = const AvatarState(
     avatar: Avatar(),
     avatarConfig: AvatarConfig(),
-  );
+  ).copyWith(scene: AvatarScene.livingRoom);
 
   late _MockSettingsCubit settings;
   late _MockAvatarCubit avatar;

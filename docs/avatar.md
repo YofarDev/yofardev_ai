@@ -4,6 +4,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 
 ## Contents
 
+[The Ghibli stage](#the-ghibli-stage-contract-v18) ·
 [Basics](#basics) ·
 [Home stage](#home-stage) ·
 [Scene colours and theme](#scene-colours-and-theme) ·
@@ -22,6 +23,19 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 [Quality tiers](#quality-tiers) ·
 [Accessibility](#accessibility) ·
 [UI lab](#ui-lab-debug-builds)
+
+## The Ghibli stage (contract v18)
+
+**What Home and the lab show since December 2026.** The rest of this page describes the older vector stage where it talks about `avatar.riv`, `scenes/*.riv`, the wardrobe, the camera's parallax, journeys, thresholds, NPCs, drags and weather: that code is still in the repository, but nothing on Home uses it.
+
+- One file, `assets/rive/stage.riv`, holds the place **and** the avatar (832 x 1248, `Fit.cover`). Sources and build: [rive/ghibli/README.md](../rive/ghibli/README.md). Reasons and light values: [the design](superpowers/specs/2026-12-24-ghibli-stage-design.md).
+- The file has no logic. `StageLife` (`avatar/domain/services/stage_life/`, pure Dart) computes every number of a frame; `RiveStageView` writes them, maps touches and reports the mouth.
+- Three places are drawn: `campfire`, `mountainHut`, `rooftop`. Offer `AvatarScene.drawn` only; `scene.onStage` turns any other stored scene into the campfire. A new place needs its light in `StageLife`, its sound bed and an entry in `drawn`.
+- A change of place is a cross-fade in the file. DI passes `thresholdJourneys: false` to `AvatarCubit`; the hold ends at `onSceneShown`.
+- Gestures: `wave` is drawn; `nod`, `headshake`, `think`, `laugh` are head moves. Any other ends at once, and all of them answer `gesture_done`.
+- Touches at the campfire: the fire flares, a rub stirs the embers, the owl turns its head and hoots. The avatar reacts to both.
+- Not drawn yet: clothes and tints, held props, the walk-off, weather, seasons, time of day.
+- `parallax` stays at 0: the place must not follow the head.
 
 ## Basics
 

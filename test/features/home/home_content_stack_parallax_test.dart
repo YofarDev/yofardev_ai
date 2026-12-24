@@ -59,9 +59,8 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('hovering the stage reports the pointer, -1..1, +y up', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('the drawn stage has no depth planes: hovering it reports '
+      'nothing', (WidgetTester tester) async {
     await pumpStack(tester);
     final Rect stage = tester.getRect(find.byType(HomeContentStack));
     final TestGesture mouse = await tester.createGesture(
@@ -70,37 +69,17 @@ void main() {
     await mouse.addPointer(location: stage.center);
     await mouse.moveTo(Offset(stage.right - 0.1, stage.top + 0.1));
     await tester.pump();
-    expect(parallax.value.dx, closeTo(1, 1e-3));
-    expect(parallax.value.dy, closeTo(1, 1e-3));
-
-    await mouse.moveTo(Offset(stage.left + 0.1, stage.bottom - 0.1));
-    await tester.pump();
-    expect(parallax.value.dx, closeTo(-1, 1e-3));
-    expect(parallax.value.dy, closeTo(-1, 1e-3));
-
-    await mouse.moveTo(
-      Offset(stage.left + stage.width * 0.75, stage.center.dy),
-    );
-    await tester.pump();
-    expect(parallax.value.dx, closeTo(0.5, 1e-3));
-    expect(parallax.value.dy, closeTo(0, 1e-3));
-  });
-
-  testWidgets('the pointer leaving the stage recentres it', (
-    WidgetTester tester,
-  ) async {
-    await pumpStack(tester);
-    final Rect stage = tester.getRect(find.byType(HomeContentStack));
-    final TestGesture mouse = await tester.createGesture(
-      kind: PointerDeviceKind.mouse,
-    );
-    await mouse.addPointer(location: stage.center);
-    await mouse.moveTo(Offset(stage.right - 1, stage.center.dy));
-    await tester.pump();
-    expect(parallax.value.dx, greaterThan(0.9));
-    await mouse.moveTo(const Offset(-50, -50));
-    await tester.pump();
+    expect(seen, isEmpty);
     expect(parallax.value, Offset.zero);
+    expect(
+      find.descendant(
+        of: find.byType(HomeContentStack),
+        matching: find.byWidgetPredicate(
+          (Widget w) => w is MouseRegion && w.onHover != null,
+        ),
+      ),
+      findsNothing,
+    );
     await mouse.removePointer();
   });
 
@@ -136,29 +115,5 @@ void main() {
       for (final AvatarScene s in AvatarScene.values)
         if (s.isDiorama) s,
     ], AvatarScene.values);
-  });
-
-  testWidgets('without a parallax source the stack has no hover region', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      h.app(
-        Scaffold(
-          resizeToAvoidBottomInset: false,
-          body: HomeContentStack(speech: h.speech, onStartDemo: () {}),
-        ),
-      ),
-    );
-    await tester.pump();
-    expect(
-      find.descendant(
-        of: find.byType(HomeContentStack),
-        matching: find.byWidgetPredicate(
-          (Widget w) => w is MouseRegion && w.onHover != null,
-        ),
-      ),
-      findsNothing,
-    );
-    expect(seen, isEmpty);
   });
 }

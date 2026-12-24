@@ -10,19 +10,19 @@ typedef _Framing = ({double zoom, Offset translate});
 const Size _portrait = Size(390, 844);
 const Size _landscape = Size(1280, 800);
 
-/// The avatar artboard's rect on the stage (contain, bottom-centre).
+/// The drawn stage's artboard rect on the stage (cover, centred).
 Rect _artboardOnStage(Size stage) {
-  final double s = math.min(stage.width / 800, stage.height / 1000);
-  final double w = 800 * s;
-  final double h = 1000 * s;
-  return Rect.fromLTWH((stage.width - w) / 2, stage.height - h, w, h);
+  final double s = math.max(stage.width / 832, stage.height / 1248);
+  final double w = 832 * s;
+  final double h = 1248 * s;
+  return Rect.fromLTWH((stage.width - w) / 2, (stage.height - h) / 2, w, h);
 }
 
 /// [StageFraming.rectOf] on the stage.
 Rect _shotRect(Shot shot, Size stage) {
   final Rect a = StageFraming.rectOf(shot);
   final Rect board = _artboardOnStage(stage);
-  final double s = board.width / 800;
+  final double s = board.width / 832;
   return Rect.fromLTRB(
     board.left + a.left * s,
     board.top + a.top * s,
@@ -36,26 +36,26 @@ Offset _apply(_Framing f, Offset p) =>
 
 void main() {
   group('rects', () {
-    test('are the corrected artboard rects', () {
+    test('are rects around the drawn character', () {
       expect(
         StageFraming.rectOf(Shot.medium),
-        const Rect.fromLTRB(130, 100, 670, 900),
+        const Rect.fromLTRB(192, 470, 652, 1180),
       );
       expect(
         StageFraming.rectOf(Shot.closeUp),
-        const Rect.fromLTRB(210, 120, 590, 620),
+        const Rect.fromLTRB(242, 500, 602, 900),
       );
       expect(
         StageFraming.rectOf(Shot.propInsert),
-        const Rect.fromLTRB(250, 380, 750, 1000),
+        const Rect.fromLTRB(212, 760, 612, 1248),
       );
     });
 
     test('the caps', () {
       expect(StageFraming.capOf(Shot.wide), 1);
-      expect(StageFraming.capOf(Shot.medium), 1.35);
-      expect(StageFraming.capOf(Shot.closeUp), 2.0);
-      expect(StageFraming.capOf(Shot.propInsert), 1.8);
+      expect(StageFraming.capOf(Shot.medium), 1.25);
+      expect(StageFraming.capOf(Shot.closeUp), 1.5);
+      expect(StageFraming.capOf(Shot.propInsert), 1.4);
     });
   });
 
@@ -125,17 +125,17 @@ void main() {
   }
 
   group('focus', () {
-    test('landscape medium: the rect centre is at 45 % of the height', () {
+    test('portrait closeUp: the rect centre is at 45 % of the height', () {
       // Unclamped there: the focus lands exactly at (width / 2, 0.45 height).
-      final _Framing f = StageFraming.of(Shot.medium, _landscape);
-      final Rect r = _shotRect(Shot.medium, _landscape);
+      final _Framing f = StageFraming.of(Shot.closeUp, _portrait);
+      final Rect r = _shotRect(Shot.closeUp, _portrait);
       final Offset at = _apply(f, r.center);
-      expect(at.dx, closeTo(_landscape.width / 2, 1e-6));
-      expect(at.dy, closeTo(_landscape.height * 0.45, 1e-6));
+      expect(at.dx, closeTo(_portrait.width / 2, 1e-6));
+      expect(at.dy, closeTo(_portrait.height * 0.45, 1e-6));
     });
 
     test(
-      'portrait medium: the bust sits low, so the clamp pins the bottom',
+      'portrait medium: the body sits low, so the clamp pins the bottom',
       () {
         // 45 % headroom would pull the stage's bottom edge into view.
         final _Framing f = StageFraming.of(Shot.medium, _portrait);
@@ -170,19 +170,19 @@ void main() {
   });
 
   group('width limit', () {
-    test('a width-limited stage clamps propInsert by the rect width', () {
-      // On a stage as wide as the artboard's aspect allows, the prop rect is
-      // 500 / 800 of the width: 1.6x fits it, under its 1.8 cap.
-      final Rect r = _shotRect(Shot.propInsert, _portrait);
-      final double zoom = StageFraming.of(Shot.propInsert, _portrait).zoom;
-      expect(zoom, closeTo(_portrait.width / r.width, 1e-9));
-      expect(zoom, closeTo(1.6, 1e-9));
-      expect(zoom, lessThan(StageFraming.capOf(Shot.propInsert)));
+    test('a narrow stage limits medium by the rect width', () {
+      const Size narrow = Size(360, 900);
+      final Rect r = _shotRect(Shot.medium, narrow);
+      final double zoom = StageFraming.of(Shot.medium, narrow).zoom;
+      expect(zoom, closeTo(narrow.width / r.width, 1e-9));
+      expect(zoom, greaterThan(1));
+      expect(zoom, lessThan(StageFraming.capOf(Shot.medium)));
     });
 
     test('the caps bind where the width would allow more', () {
-      expect(StageFraming.of(Shot.medium, _portrait).zoom, 1.35);
-      expect(StageFraming.of(Shot.closeUp, _portrait).zoom, 2);
+      expect(StageFraming.of(Shot.medium, _portrait).zoom, 1.25);
+      expect(StageFraming.of(Shot.closeUp, _portrait).zoom, 1.5);
+      expect(StageFraming.of(Shot.propInsert, _portrait).zoom, 1.4);
     });
 
     test('a short wide stage is limited by the rect height', () {

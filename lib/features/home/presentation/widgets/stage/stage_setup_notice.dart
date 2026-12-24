@@ -8,6 +8,7 @@ import '../../../../../core/design/design.dart';
 import '../../../../../core/l10n/generated/app_localizations.dart';
 import '../../../../../core/router/route_constants.dart';
 import '../../../../../core/services/llm/llm_service_interface.dart';
+import './stage_caption_bubble.dart';
 
 /// "Connect an AI" notice above the composer while no LLM configuration
 /// exists: what is missing, and a button straight to the new-config form.
@@ -118,6 +119,7 @@ class _Notice extends StatelessWidget {
       child: Semantics(
         liveRegion: true,
         child: GlassPanel(
+          backing: StageCaptionBubble.backingAlpha,
           padding: const EdgeInsets.fromLTRB(
             AppSpace.md,
             AppSpace.sm,

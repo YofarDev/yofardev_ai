@@ -7,7 +7,7 @@ void main() {
   group('Avatar (Freezed)', () {
     test('should create instance with default values', () {
       const Avatar avatar = Avatar();
-      expect(avatar.background, AvatarScene.livingRoom);
+      expect(avatar.background, AvatarScene.campfire);
       expect(avatar.hat, AvatarHat.noHat);
       expect(avatar.top, AvatarTop.pinkHoodie);
       expect(avatar.glasses, AvatarGlasses.glasses);

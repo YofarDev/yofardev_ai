@@ -83,11 +83,12 @@ class SystemHaptics implements HapticsSink {
 
 /// Foley and haptics from the avatar's Rive events.
 ///
-/// [play] takes a `foley` event's `kind` (`step`, `cloth`, `click`, `paper`)
+/// [play] takes a `foley` event's `kind` (`step`, `cloth`, `click`, `paper`,
+/// `owl`, `embers`)
 /// and plays the next of its generated variants ([variants], round robin;
 /// `assets/foley/<kind>_<n>.wav`) on the next of [poolSize] players, at
-/// [volume] ([stepVolume] for footfalls); a kind repeating within [minGap]
-/// is dropped (a looping clip can never spam it); `click` also fires a light
+/// [volume] (unless [volumes] gives the kind its own level); a kind repeating
+/// within its gap ([minGap], or [gaps]) is dropped (a looping clip can never spam it); `click` also fires a light
 /// impact. [propTap] fires a selection click (scene props, the avatar's head
 /// and body). [haptic] is a scene drag's haptic, at least
 /// [dragHapticGap] apart. `bell` is the mountain hut's bell, rung by its
@@ -114,11 +115,24 @@ class FoleyService {
     'click': 1,
     'paper': 2,
     'bell': 1,
+    'owl': 1,
+    'embers': 2,
   };
 
   static const double volume = 0.5;
   static const double stepVolume = 0.35;
+  static const Map<String, double> volumes = <String, double>{
+    'step': stepVolume,
+    'owl': 0.45,
+    'embers': 0.8,
+  };
   static const Duration minGap = Duration(milliseconds: 90);
+
+  /// Longer than [minGap]: a hoot or a burst of embers never stacks.
+  static const Map<String, Duration> gaps = <String, Duration>{
+    'owl': Duration(milliseconds: 400),
+    'embers': Duration(milliseconds: 400),
+  };
 
   /// Drag haptics closer than this to the previous one are dropped.
   static const Duration dragHapticGap = Duration(milliseconds: 60);
@@ -156,7 +170,7 @@ class FoleyService {
     }
     final DateTime now = _now();
     final DateTime? last = _lastPlayed[kind];
-    if (last != null && now.difference(last) < minGap) {
+    if (last != null && now.difference(last) < (gaps[kind] ?? minGap)) {
       return;
     }
     _lastPlayed[kind] = now;
@@ -165,10 +179,7 @@ class FoleyService {
     final FoleyPlayer player = _player();
     unawaited(
       player
-          .play(
-            '$assetDir/${kind}_$variant.wav',
-            kind == 'step' ? stepVolume : volume,
-          )
+          .play('$assetDir/${kind}_$variant.wav', volumes[kind] ?? volume)
           .catchError((Object e) {
             AppLogger.warning(
               'FoleyService: $kind failed ($e)',

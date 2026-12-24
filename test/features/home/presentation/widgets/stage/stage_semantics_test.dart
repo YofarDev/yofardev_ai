@@ -30,25 +30,27 @@ void perform(WidgetTester tester, SemanticsNode node, String label) {
   node.owner!.performAction(node.id, SemanticsAction.customAction, id);
 }
 
-/// The stage is one node with the scene's props and drag as
-/// custom actions.
+/// The stage is one node; what can be touched at the campfire (the fire, the
+/// owl) is its custom actions.
 void main() {
   late MockAvatarCubit avatar;
   late Driven<AvatarState> state;
   late ValueNotifier<ComposerOrbState> mode;
   late List<String> props;
-  late int drags;
 
   setUp(() {
     avatar = MockAvatarCubit();
     state = Driven<AvatarState>(
-      const AvatarState(avatar: Avatar(), avatarConfig: AvatarConfig()),
+      const AvatarState(
+        avatar: Avatar(),
+        avatarConfig: AvatarConfig(),
+        scene: AvatarScene.campfire,
+      ),
     );
     when(() => avatar.state).thenAnswer((_) => state.state);
     when(() => avatar.stream).thenAnswer((_) => state.controller.stream);
     mode = ValueNotifier<ComposerOrbState>(ComposerOrbState.idle);
     props = <String>[];
-    drags = 0;
   });
 
   tearDown(() => mode.dispose());
@@ -65,7 +67,6 @@ void main() {
           home: StageSemantics(
             composerMode: mode,
             onProp: props.add,
-            onDrag: () => drags++,
             // a stand-in for the Rive layers: its semantics must not leak
             child: Semantics(
               label: 'stray rive node',
@@ -81,52 +82,42 @@ void main() {
   SemanticsNode stage(WidgetTester tester, String label) =>
       tester.getSemantics(find.bySemanticsLabel(label));
 
-  testWidgets('label, value and the living room actions (en)', (
+  testWidgets('label, value and the campfire actions (en)', (
     WidgetTester tester,
   ) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     await pump(tester);
     final SemanticsNode node = stage(
       tester,
-      'Yofardev AI in the Living room scene',
+      'Yofardev AI in the Campfire scene',
     );
     expect(node.getSemanticsData().value, 'idle');
     expect(node.getSemanticsData().flagsCollection.isLiveRegion, isFalse);
-    expect(actionLabels(node), <String>[
-      'Tap the lamp',
-      'Tap the TV',
-      'Poke the cat',
-      'Tap the plant',
-      'Pull the lamp cord',
-    ]);
-    // the Rive layers are excluded
+    expect(actionLabels(node), <String>['Tap the fire', 'Poke the owl']);
+    // the Rive layer is excluded
     expect(find.bySemanticsLabel('stray rive node'), findsNothing);
     expect(node.mergeAllDescendantsIntoThisNode, isFalse);
     expect(node.childrenCount, 0);
     handle.dispose();
   });
 
-  testWidgets('a prop action runs the tap; the drag action runs the drag', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a campfire action runs the tap', (WidgetTester tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     await pump(tester);
     final SemanticsNode node = stage(
       tester,
-      'Yofardev AI in the Living room scene',
+      'Yofardev AI in the Campfire scene',
     );
-    perform(tester, node, 'Poke the cat');
-    perform(tester, node, 'Tap the lamp');
-    expect(props, <String>['cat', 'lamp']);
-    perform(tester, node, 'Pull the lamp cord');
-    expect(drags, 1);
+    perform(tester, node, 'Poke the owl');
+    perform(tester, node, 'Tap the fire');
+    expect(props, <String>['owl', 'fire']);
     handle.dispose();
   });
 
   testWidgets('the phase follows the composer', (WidgetTester tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     await pump(tester);
-    const String label = 'Yofardev AI in the Living room scene';
+    const String label = 'Yofardev AI in the Campfire scene';
     for (final (ComposerOrbState m, String value)
         in <(ComposerOrbState, String)>[
           (ComposerOrbState.listening, 'listening'),
@@ -143,47 +134,36 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a scene change swaps the actions (forestCabin, fr)', (
+  testWidgets('a scene change swaps the label and the actions (fr)', (
     WidgetTester tester,
   ) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     await pump(tester, locale: const Locale('fr'));
-    state.emit(state.state.copyWith(scene: AvatarScene.forestCabin));
+    state.emit(state.state.copyWith(scene: AvatarScene.mountainHut));
     await tester.pump();
     final SemanticsNode node = stage(
       tester,
-      'Yofardev AI dans le décor Cabane en forêt',
+      'Yofardev AI dans le décor Refuge',
     );
     expect(node.getSemanticsData().value, 'au repos');
-    expect(actionLabels(node), <String>[
-      'Toucher la lanterne',
-      'Toucher le moulinet',
-      'Taquiner l’écureuil',
-      'Toucher le tas de bois',
-      'Faire tourner le moulinet',
-    ]);
-    perform(tester, node, 'Toucher le moulinet');
-    perform(tester, node, 'Faire tourner le moulinet');
-    expect(props, <String>['pinwheel']);
-    expect(drags, 1);
+    expect(actionLabels(node), isEmpty);
     handle.dispose();
   });
 
-  testWidgets('every scene: one action per prop and one for its drag, all '
-      'localized in both languages', (WidgetTester tester) async {
+  testWidgets('every scene: the campfire actions when it shows the campfire, '
+      'none in another drawing, in both languages', (
+    WidgetTester tester,
+  ) async {
     for (final Locale locale in const <Locale>[Locale('en'), Locale('fr')]) {
       final AppLocalizations l10n = await AppLocalizations.delegate.load(
         locale,
       );
       for (final AvatarScene scene in AvatarScene.values) {
-        final List<String> props = AvatarRiveContract.sceneProps[scene.name]!;
-        final List<String> labels = StageSemantics.actionLabels(l10n, scene);
         expect(
-          labels,
-          hasLength(props.length + (SceneDrags.of(scene) == null ? 0 : 1)),
+          StageSemantics.actionLabels(l10n, scene),
+          hasLength(scene.onStage == AvatarScene.campfire ? 2 : 0),
           reason: '${scene.name} (${locale.languageCode})',
         );
-        expect(labels.toSet(), hasLength(labels.length), reason: 'unique');
       }
     }
   });

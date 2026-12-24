@@ -148,7 +148,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // only stores it).
     final AvatarScene opening = sceneFromStoredBackground(
       script.initialBackground,
-    );
+    ).onStage;
     if (context.read<AvatarCubit>().state.scene != opening) {
       widget.lifecycle?.emitAvatarChangeRequested(sceneChangeRequest(opening));
     }

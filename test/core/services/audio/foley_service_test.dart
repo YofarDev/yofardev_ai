@@ -105,6 +105,43 @@ void main() {
     });
   });
 
+  test('owl and embers: their files and levels, no haptic', () {
+    fakeAsync((FakeAsync async) {
+      final FoleyService foley = build(async);
+      foley.play('owl');
+      for (int k = 0; k < 3; k++) {
+        foley.play('embers');
+        async.elapse(const Duration(milliseconds: 400));
+      }
+      expect(
+        plays.map((String p) => p.substring(p.indexOf(':') + 1)).toList(),
+        <String>[
+          'foley/owl_0.wav@0.45',
+          'foley/embers_0.wav@0.8',
+          'foley/embers_1.wav@0.8',
+          'foley/embers_0.wav@0.8',
+        ],
+      );
+      expect(haptics.log, isEmpty);
+    });
+  });
+
+  test('owl and embers repeat no sooner than 400 ms', () {
+    fakeAsync((FakeAsync async) {
+      final FoleyService foley = build(async);
+      for (final String kind in <String>['owl', 'embers']) {
+        plays.clear();
+        foley.play(kind);
+        async.elapse(const Duration(milliseconds: 399));
+        foley.play(kind);
+        expect(plays, hasLength(1), reason: kind);
+        async.elapse(const Duration(milliseconds: 1));
+        foley.play(kind);
+        expect(plays, hasLength(2), reason: kind);
+      }
+    });
+  });
+
   test('a kind repeating within 90 ms is dropped; other kinds are not', () {
     fakeAsync((FakeAsync async) {
       final FoleyService foley = build(async);

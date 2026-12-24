@@ -130,6 +130,7 @@ imports and the design-layer rules, so `flutter test` fails on violation.
 - **Generated files** (`*.g.dart`, `*.freezed.dart`): never hand-edit; rerun `build_runner`
 - **Design layer** in `lib/core/design/` (import `design.dart`): colours via `context.colors` / `context.tokens`, text via `context.text`, scene accent via `context.tokens.scene` (`accent`, `onAccent`, `glow`). Theme and accents: [docs/avatar.md](docs/avatar.md#scene-colours-and-theme)
 - **UI kit** in `lib/core/design/components/`, own barrel `components.dart` (not re-exported by `design.dart`): `AppIconButton` (48 dp hit area), `GlassPanel` (optional `shape:`), `AppPill`, `AppScaffold`, `SpeechBubbleBorder`. Glass is the only surface style. Rive widgets: [docs/rive-pipeline.md](docs/rive-pipeline.md#ui-kit)
+- **What Home shows** is one drawn file, `assets/rive/stage.riv` (place + avatar), driven by `StageLife` and `RiveStageView`: [docs/avatar.md](docs/avatar.md#the-ghibli-stage-contract-v18). The older vector avatar and scenes are kept but unused on Home
 - **Home's stage** lives in `lib/features/home/presentation/widgets/stage/`, assembled by `widgets/home_content_stack.dart`. Keep the Rive scene and avatar layer free of `MediaQuery` and theme reads
 - **New features**: `./scripts/fgen.sh` wires DI, router and the DI test at the `// fgen:` markers (`service_locator.dart`, `app_router.dart`, `route_constants.dart`, the DI test); hand-written features register as before. The template's `flayout.sh` is left out on purpose: this app's theme comes from the scene
 
@@ -142,7 +143,7 @@ imports and the design-layer rules, so `flutter test` fails on violation.
 - Fonts are bundled in `assets/fonts/google_fonts/` (Fraunces 400/500/600, Manrope 400/500), runtime fetching is off: a new weight needs a new TTF.
 - The architecture test bans the substring `Outfit` under `lib/`, even inside an identifier.
 - Rive types stay in `lib/features/avatar/presentation/` and `lib/core/design/rive/` (enforced).
-- Never hand-edit a `.riv`: change `rive/tools/` and run `./scripts/frive.sh`. `rive/CONTRACT.md` names everything ([pipeline](docs/rive-pipeline.md)).
+- Never hand-edit a `.riv`: change `rive/tools/` and run `./scripts/frive.sh` (`stage.riv`: `rive/ghibli/build.sh`). `rive/CONTRACT.md` names everything ([pipeline](docs/rive-pipeline.md)).
 - Audio players come from `newAudioPlayer()`, never `AudioPlayer()` (a test scans `lib/`) ([why](docs/voice.md#audio-players)).
 - A new secret goes through `SecretStore`, never the preferences ([secrets](docs/platform-notes.md#secrets-and-signing)).
 - Never stop painting the Rive avatar: paused, it sends no events ([avatar passage](docs/avatar.md#avatar-passage)).
@@ -155,7 +156,7 @@ imports and the design-layer rules, so `flutter test` fails on violation.
 
 | Area | Doc |
 | --- | --- |
-| Avatar, scenes, camera, journeys, wardrobe, captions, drags, tiers, accessibility, UI lab | [docs/avatar.md](docs/avatar.md) |
+| Ghibli stage, avatar, scenes, camera, journeys, wardrobe, captions, drags, tiers, accessibility, UI lab | [docs/avatar.md](docs/avatar.md) |
 | `.riv` files, generators, id ranges, gates, captures, frame cost | [docs/rive-pipeline.md](docs/rive-pipeline.md), [rive/CONTRACT.md](rive/CONTRACT.md) |
 | TTS, lip sync, sound, speech input | [docs/voice.md](docs/voice.md) |
 | Android, macOS, signing, secrets | [docs/platform-notes.md](docs/platform-notes.md) |

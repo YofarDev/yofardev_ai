@@ -26,7 +26,7 @@ void main() {
       );
       final developer.ServiceExtensionResponse r =
           labConfigureResponse(notifier, <String, String>{
-            'scene': 'beach',
+            'scene': 'rooftop',
             'layout': 'dock',
             'composer': 'speaking',
             'tab': 'surfaces',
@@ -36,7 +36,7 @@ void main() {
             'panelCollapsed': 'true',
           });
       expect(r.errorCode, isNull);
-      expect(notifier.value.scene, AvatarScene.beach);
+      expect(notifier.value.scene, AvatarScene.rooftop);
       expect(notifier.value.layout, LabLayout.dock);
       expect(notifier.value.composer, LabComposerState.speaking);
       expect(notifier.value.tab, LabTab.surfaces);
@@ -73,12 +73,12 @@ void main() {
       );
       final developer.ServiceExtensionResponse r = labConfigureResponse(
         notifier,
-        <String, String>{'rain': '0.7', 'scene': 'beach'},
+        <String, String>{'rain': '0.7', 'scene': 'rooftop'},
         world: world,
       );
       expect(r.errorCode, isNull);
       expect(world.rain.value, 0.7);
-      expect(notifier.value.scene, AvatarScene.beach);
+      expect(notifier.value.scene, AvatarScene.rooftop);
       expect(_decode(r)['rain'], 0.7);
       expect(_decode(labStateResponse(notifier, world: world))['rain'], 0.7);
     });
@@ -92,7 +92,7 @@ void main() {
         );
         final developer.ServiceExtensionResponse r = labConfigureResponse(
           notifier,
-          <String, String>{'rain': bad, 'scene': 'beach'},
+          <String, String>{'rain': bad, 'scene': 'rooftop'},
           world: world,
         );
         expect(r.errorCode, developer.ServiceExtensionResponse.extensionError);
@@ -313,7 +313,7 @@ void main() {
         test('$bad is an error and changes nothing', () {
           final developer.ServiceExtensionResponse r = labConfigureResponse(
             notifier,
-            <String, String>{...bad, 'scene': 'beach'},
+            <String, String>{...bad, 'scene': 'rooftop'},
             world: world,
           );
           expect(
@@ -412,7 +412,7 @@ void main() {
         test('$bad is an error and changes nothing', () {
           final developer.ServiceExtensionResponse r = labConfigureResponse(
             notifier,
-            <String, String>{...bad, 'scene': 'beach'},
+            <String, String>{...bad, 'scene': 'rooftop'},
             world: world,
           );
           expect(
@@ -458,10 +458,10 @@ void main() {
       );
       final developer.ServiceExtensionResponse r = labConfigureResponse(
         notifier,
-        <String, String>{'isolateId': 'isolates/1', 'scene': 'beach'},
+        <String, String>{'isolateId': 'isolates/1', 'scene': 'rooftop'},
       );
       expect(r.errorCode, isNull);
-      expect(notifier.value.scene, AvatarScene.beach);
+      expect(notifier.value.scene, AvatarScene.rooftop);
     });
 
     for (final Map<String, String> bad in <Map<String, String>>[
@@ -523,7 +523,7 @@ void main() {
         'parallax': '{"y":0.75}',
       });
       expect(notifier.value.parallax, const Offset(0, 0.75));
-      labConfigureResponse(notifier, <String, String>{'scene': 'beach'});
+      labConfigureResponse(notifier, <String, String>{'scene': 'rooftop'});
       expect(notifier.value.prop, AvatarProp.tablet);
 
       labConfigureResponse(notifier, <String, String>{
@@ -578,7 +578,7 @@ void main() {
       expect(state['topTint'], 'teal');
       expect(state['hatTint'], 'pink');
       // another key keeps them
-      labConfigureResponse(notifier, <String, String>{'scene': 'beach'});
+      labConfigureResponse(notifier, <String, String>{'scene': 'rooftop'});
       expect(notifier.value.topTint, AvatarTint.teal);
       final developer.ServiceExtensionResponse bad = labConfigureResponse(
         notifier,
@@ -634,7 +634,7 @@ void main() {
     test('returns an error when no lab is mounted', () {
       final developer.ServiceExtensionResponse r = labConfigureResponse(
         null,
-        <String, String>{'scene': 'beach'},
+        <String, String>{'scene': 'rooftop'},
       );
       expect(r.errorCode, developer.ServiceExtensionResponse.extensionError);
     });
@@ -736,7 +736,7 @@ void main() {
       );
       final developer.ServiceExtensionResponse bad = labConfigureResponse(
         notifier,
-        <String, String>{'tier': 'medium', 'scene': 'beach'},
+        <String, String>{'tier': 'medium', 'scene': 'rooftop'},
         quality: q,
       );
       expect(bad.errorCode, developer.ServiceExtensionResponse.extensionError);

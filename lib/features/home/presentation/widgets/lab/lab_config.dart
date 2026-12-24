@@ -44,7 +44,7 @@ class LabConfig {
 
   /// The lab's starting point.
   static const LabConfig initial = LabConfig(
-    scene: AvatarScene.livingRoom,
+    scene: AvatarScene.campfire,
     layout: LabLayout.stageChips,
     composer: LabComposerState.idle,
     tab: LabTab.stage,
@@ -206,7 +206,7 @@ class LabConfig {
       }
     }
     return LabConfig(
-      scene: _enum(json, 'scene', AvatarScene.values, initial.scene),
+      scene: _enum(json, 'scene', AvatarScene.values, initial.scene).onStage,
       layout: _enum(json, 'layout', LabLayout.values, initial.layout),
       composer: _enum(
         json,

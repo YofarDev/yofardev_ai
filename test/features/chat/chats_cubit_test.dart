@@ -456,7 +456,7 @@ void main() {
         // Unchanged fields
         expect(
           chatsCubit.state.currentChat.avatar.background,
-          AvatarScene.livingRoom,
+          AvatarScene.campfire,
         );
         expect(chatsCubit.state.currentChat.avatar.top, AvatarTop.pinkHoodie);
         expect(

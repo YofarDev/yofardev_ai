@@ -105,15 +105,15 @@ void main() {
     await pumpLab(tester, initial: LabConfig.initial);
     expect(find.byType(LabStagePreview), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<AvatarScene>(AvatarScene.livingRoom)),
+      find.byKey(const ValueKey<AvatarScene>(AvatarScene.campfire)),
       findsOneWidget,
     );
     expect(find.byType(LabSurfacesPreview), findsNothing);
 
-    await tester.tap(find.widgetWithText(AppPill, 'Beach'));
+    await tester.tap(find.widgetWithText(AppPill, 'Rooftop'));
     await tester.pump();
     expect(
-      find.byKey(const ValueKey<AvatarScene>(AvatarScene.beach)),
+      find.byKey(const ValueKey<AvatarScene>(AvatarScene.rooftop)),
       findsOneWidget,
     );
 

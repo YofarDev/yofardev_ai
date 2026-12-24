@@ -1,6 +1,4 @@
 PODS:
-  - audio_analyzer (0.0.1):
-    - Flutter
   - Flutter (1.0.0)
   - flutter_inappwebview_ios (0.0.1):
     - Flutter
@@ -12,7 +10,6 @@ PODS:
   - OrderedSet (6.0.3)
 
 DEPENDENCIES:
-  - audio_analyzer (from `.symlinks/plugins/audio_analyzer/ios`)
   - Flutter (from `Flutter`)
   - flutter_inappwebview_ios (from `.symlinks/plugins/flutter_inappwebview_ios/ios`)
 
@@ -21,15 +18,12 @@ SPEC REPOS:
     - OrderedSet
 
 EXTERNAL SOURCES:
-  audio_analyzer:
-    :path: ".symlinks/plugins/audio_analyzer/ios"
   Flutter:
     :path: Flutter
   flutter_inappwebview_ios:
     :path: ".symlinks/plugins/flutter_inappwebview_ios/ios"
 
 SPEC CHECKSUMS:
-  audio_analyzer: 7c8a8a84d878a45d428e3824ded43025c3108169
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   flutter_inappwebview_ios: 6f63631e2c62a7c350263b13fa5427aedefe81d4
   OrderedSet: e539b66b644ff081c73a262d24ad552a69be3a94

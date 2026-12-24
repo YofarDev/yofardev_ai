@@ -11,6 +11,7 @@ export 'presentation/widgets/rive/rive_avatar_view.dart';
 export 'presentation/widgets/stage_camera.dart';
 export 'presentation/widgets/rive/journey_layer.dart';
 export 'presentation/widgets/rive/rive_scene_view.dart';
+export 'presentation/widgets/rive/rive_stage_view.dart';
 export 'domain/services/avatar_animation_service.dart';
 export 'domain/models/face_frame.dart';
 export 'domain/models/npc_intent.dart';

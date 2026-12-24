@@ -42,13 +42,11 @@ class PropReactionService {
         // campfire
         'campfire/fire': PropReaction(
           mood: AvatarMood.happy,
-          gesture: AvatarGesture.clap,
+          gesture: AvatarGesture.nod,
         ),
         'campfire/tent': PropReaction(gesture: AvatarGesture.shrug),
-        'campfire/owl': PropReaction(
-          gesture: AvatarGesture.think,
-          soundEffect: SoundEffects.spookyTheme,
-        ),
+        // the owl answers with its own hoot, from the stage
+        'campfire/owl': PropReaction(gesture: AvatarGesture.think),
         'campfire/sky': PropReaction(mood: AvatarMood.sad),
         // beach
         'beach/crab': PropReaction(

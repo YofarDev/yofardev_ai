@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -50,6 +52,40 @@ void main() {
 
       expect(controller.isActive, isTrue);
       expect(service.remainingResponses, script.responses.length);
+    });
+  });
+
+  test('the script opens on the campfire and only visits drawn scenes', () {
+    fakeAsync((FakeAsync async) {
+      service.activateDemo(chatId: 'c', script: script);
+      async.elapse(const Duration(seconds: 3));
+      verify(
+        () => repository.setAvatarBackground('c', AvatarScene.campfire),
+      ).called(1);
+    });
+    for (final FakeLlmResponse response in script.responses) {
+      final Map<String, dynamic> reply =
+          jsonDecode(response.jsonBody) as Map<String, dynamic>;
+      expect(reply.keys, everyElement(anyOf('message', 'background')));
+      expect(reply['background'], anyOf(isNull, 'rooftop'));
+    }
+  });
+
+  test('an undrawn opening scene shows the campfire', () {
+    fakeAsync((FakeAsync async) {
+      service.activateDemo(
+        chatId: 'c',
+        script: const DemoScript(
+          name: 'old',
+          description: 'old',
+          initialBackground: 'beach',
+          responses: <FakeLlmResponse>[],
+        ),
+      );
+      async.elapse(const Duration(seconds: 3));
+      verify(
+        () => repository.setAvatarBackground('c', AvatarScene.campfire),
+      ).called(1);
     });
   });
 

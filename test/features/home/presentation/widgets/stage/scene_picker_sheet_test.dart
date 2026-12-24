@@ -62,32 +62,37 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  AvatarState state({AvatarScene scene = AvatarScene.livingRoom}) =>
-      AvatarState(
-        avatar: const Avatar(),
-        avatarConfig: const AvatarConfig(),
-        scene: scene,
-      );
+  AvatarState state({AvatarScene scene = AvatarScene.campfire}) => AvatarState(
+    avatar: const Avatar(),
+    avatarConfig: const AvatarConfig(),
+    scene: scene,
+  );
 
-  testWidgets('shows the ten scenes with their English names', (
+  testWidgets('shows the three drawn scenes with their English names', (
     WidgetTester tester,
   ) async {
     await openSheet(tester);
     expect(find.text('Choose a scene'), findsOneWidget);
-    for (final String name in <String>[
-      'Living room',
-      'Campfire',
-      'Beach',
-      'Deep space',
-      'Café',
-      'Rooftop',
-      'Mountain hut',
-      'Forest cabin',
-      'Train compartment',
-      'Library',
-    ]) {
+    for (final String name in <String>['Campfire', 'Mountain hut', 'Rooftop']) {
       expect(find.text(name), findsOneWidget, reason: name);
     }
+    for (final AvatarScene scene in AvatarScene.values) {
+      expect(
+        find.byKey(ValueKey<String>('scene-tile-${scene.name}')),
+        AvatarScene.drawn.contains(scene) ? findsOneWidget : findsNothing,
+        reason: scene.name,
+      );
+    }
+    // one row of three
+    final Set<double> rows = <double>{
+      for (final AvatarScene scene in AvatarScene.drawn)
+        tester
+            .getTopLeft(
+              find.byKey(ValueKey<String>('scene-tile-${scene.name}')),
+            )
+            .dy,
+    };
+    expect(rows, hasLength(1));
     expect(tester.takeException(), isNull);
   });
 
@@ -95,19 +100,23 @@ void main() {
     await openSheet(tester, locale: const Locale('fr'));
     expect(find.text('Choisir un décor'), findsOneWidget);
     for (final String name in <String>[
-      'Salon',
       'Feu de camp',
-      'Plage',
-      'Espace',
-      'Café',
-      'Toit-terrasse',
       'Refuge',
-      'Cabane en forêt',
-      'Compartiment de train',
-      'Bibliothèque',
+      'Toit-terrasse',
     ]) {
       expect(find.text(name), findsOneWidget, reason: name);
     }
+  });
+
+  testWidgets('a stored scene without a drawing marks the campfire', (
+    WidgetTester tester,
+  ) async {
+    h.avatar.state = state(scene: AvatarScene.beach);
+    await openSheet(tester);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.tap(find.text('Campfire'));
+    await tester.pumpAndSettle();
+    expect(requests, isEmpty);
   });
 
   // A 1x1 transparent PNG: a poster that is bundled and decodes.
@@ -157,35 +166,19 @@ void main() {
 
   testWidgets('a scene whose poster is not bundled shows the accent tile, '
       'a bundled one shows its poster', (WidgetTester tester) async {
-    servePosters(<AvatarScene>{
-      AvatarScene.livingRoom,
-      AvatarScene.campfire,
-      AvatarScene.beach,
-      AvatarScene.deepSpace,
-    });
+    servePosters(<AvatarScene>{AvatarScene.campfire});
     await openSheet(tester);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
     await tester.pumpAndSettle();
     for (final AvatarScene scene in <AvatarScene>[
-      AvatarScene.cafe,
-      AvatarScene.rooftop,
       AvatarScene.mountainHut,
-      AvatarScene.forestCabin,
-      AvatarScene.trainCompartment,
-      AvatarScene.library,
+      AvatarScene.rooftop,
     ]) {
       expect(fallbackOf(scene), findsOneWidget, reason: scene.name);
     }
-    for (final AvatarScene scene in <AvatarScene>[
-      AvatarScene.livingRoom,
-      AvatarScene.campfire,
-      AvatarScene.beach,
-      AvatarScene.deepSpace,
-    ]) {
-      expect(fallbackOf(scene), findsNothing, reason: scene.name);
-    }
+    expect(fallbackOf(AvatarScene.campfire), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -198,12 +191,12 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
     await tester.pumpAndSettle();
-    for (final AvatarScene scene in AvatarScene.values) {
+    for (final AvatarScene scene in AvatarScene.drawn) {
       expect(fallbackOf(scene), findsOneWidget, reason: scene.name);
     }
-    await tester.tap(find.text('Beach'));
+    await tester.tap(find.text('Rooftop'));
     await tester.pumpAndSettle();
-    expect(requests.single.newConfig.background, AvatarScene.beach);
+    expect(requests.single.newConfig.background, AvatarScene.rooftop);
   });
 
   testWidgets('the scene on screen is marked and cannot be picked', (
@@ -250,8 +243,8 @@ void main() {
     h.avatar.emit(
       state().copyWith(
         journey: const JourneyState(
-          from: AvatarScene.livingRoom,
-          to: AvatarScene.beach,
+          from: AvatarScene.campfire,
+          to: AvatarScene.rooftop,
           family: JourneyFamily.book,
           phase: JourneyPhase.open,
           serial: 1,
@@ -259,17 +252,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Beach'));
+    await tester.tap(find.text('Rooftop'));
     await tester.pumpAndSettle();
     expect(requests, isEmpty);
     expect(find.text('Choose a scene'), findsOneWidget);
 
     // and live again once it ends
-    h.avatar.emit(state(scene: AvatarScene.beach));
+    h.avatar.emit(state(scene: AvatarScene.rooftop));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Café'));
+    await tester.tap(find.text('Mountain hut'));
     await tester.pumpAndSettle();
-    expect(requests.single.newConfig.background, AvatarScene.cafe);
+    expect(requests.single.newConfig.background, AvatarScene.mountainHut);
   });
 
   test('sceneChangeRequest equals what the change_avatar tool emits', () async {

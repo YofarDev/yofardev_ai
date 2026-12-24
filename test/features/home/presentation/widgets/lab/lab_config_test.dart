@@ -21,7 +21,7 @@ void main() {
   group('LabConfig JSON', () {
     test('round-trips every field', () {
       const LabConfig config = LabConfig(
-        scene: AvatarScene.deepSpace,
+        scene: AvatarScene.mountainHut,
         layout: LabLayout.curtain,
         composer: LabComposerState.thinking,
         tab: LabTab.stage,
@@ -54,9 +54,19 @@ void main() {
 
     test('missing keys fall back to the defaults', () {
       expect(
-        LabConfig.fromJson(<String, Object?>{'scene': 'beach'}),
-        LabConfig.initial.copyWith(scene: AvatarScene.beach),
+        LabConfig.fromJson(<String, Object?>{'scene': 'rooftop'}),
+        LabConfig.initial.copyWith(scene: AvatarScene.rooftop),
       );
+    });
+
+    test('a stored scene without a drawing falls back to the campfire', () {
+      for (final AvatarScene scene in AvatarScene.values) {
+        expect(
+          LabConfig.fromJson(<String, Object?>{'scene': scene.name}).scene,
+          scene.onStage,
+          reason: scene.name,
+        );
+      }
     });
 
     test('the look is fixed: lookId is no longer a key', () {

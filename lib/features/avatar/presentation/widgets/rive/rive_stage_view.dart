@@ -1,0 +1,635 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart'
+    show ValueListenable, kIsWeb, kReleaseMode;
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rive/rive.dart';
+
+import '../../../../../core/models/avatar_scene.dart';
+import '../../../../../core/models/performance/performance.dart';
+import '../../../../../core/models/talking_phase.dart';
+import '../../../../../core/utils/logger.dart';
+import '../../../domain/models/face_frame.dart';
+import '../../../domain/models/head_pose.dart';
+import '../../../domain/services/face_performer.dart';
+import '../../../domain/services/head_motion_solver.dart';
+import '../../../domain/services/stage_life/stage_life.dart';
+import '../../../domain/services/stage_life/stage_life_frame.dart';
+import '../../bloc/avatar_state.dart';
+import '../../rive/ghibli_stage_contract.dart';
+import '../../rive/mouth_anchor_source.dart';
+import '../stage_camera.dart';
+import 'avatar_zone_hit_gate.dart';
+import 'mouth_anchor_reader.dart';
+
+/// The home stage: the place and the avatar in one Rive file
+/// (`stage.riv`), written every frame from a [StageLife].
+///
+/// Each tick steps the [FacePerformer], the [HeadMotionSolver] and the life,
+/// then writes what moved. Nothing rebuilds per frame, and the ticker never
+/// stops while the app is resumed (a paused file stops painting).
+class RiveStageView extends StatefulWidget {
+  const RiveStageView({
+    super.key,
+    required this.avatarState,
+    this.phase = TalkingPhase.idle,
+    this.facePerformer,
+    this.headSolver,
+    this.faceOverride,
+    this.mouthAnchor,
+    this.tier,
+    this.onSceneShown,
+    this.onPropTapped,
+    this.onAvatarTapped,
+    this.onGestureDone,
+    this.onPresenceDone,
+    this.onSound,
+    this.life,
+    this.riveFactory,
+  });
+
+  static const Fit fit = Fit.cover;
+  static const Size artboard = Size(832, 1248);
+
+  /// The lips, from the mouth node, in the node's space.
+  static const Offset mouthOffset = Offset(1, -28);
+
+  /// What can be touched at the campfire, in the place's own artboard px
+  /// (before [_backScale] and `cadre`).
+  static const Rect fireZone = Rect.fromLTRB(590, 580, 790, 990);
+  static const Rect owlZone = Rect.fromLTRB(605, 225, 775, 450);
+
+  /// The avatar's tap zones, in artboard px.
+  static const Rect headZone = Rect.fromLTRB(323, 535, 521, 802);
+  static const Rect bodyZone = Rect.fromLTRB(200, 802, 640, 1248);
+
+  /// The file paints the place this much larger, about the centre.
+  static const double _backScale = 1.05;
+
+  /// The sideways move of the place (artboard px) for a stage [size] big,
+  /// before the indoor places cancel it.
+  static double cadreFor(Size size) {
+    if (size.isEmpty) {
+      return 0;
+    }
+    final double visible = size.width / _coverScale(size);
+    return -math
+        .min(80, math.max(0, (artboard.width - visible) / 2 * 0.62))
+        .toDouble();
+  }
+
+  static double _coverScale(Size size) =>
+      math.max(size.width / artboard.width, size.height / artboard.height);
+
+  /// [local] (in a stage [size] big) in artboard px.
+  static Offset toArtboard(Offset local, Size size) =>
+      (local - size.center(Offset.zero)) / _coverScale(size) +
+      artboard.center(Offset.zero);
+
+  /// [local] in the place's own artboard px, for [cadre].
+  static Offset toPlace(Offset local, Size size, double cadre) {
+    final Offset centre = artboard.center(Offset.zero);
+    final Offset p = toArtboard(local, size) - Offset(cadre, 0);
+    return centre + (p - centre) / _backScale;
+  }
+
+  final AvatarState avatarState;
+  final TalkingPhase phase;
+  final FacePerformer? facePerformer;
+
+  /// Tests inject their own.
+  final HeadMotionSolver? headSolver;
+
+  /// A face written instead of the performer's (the UI lab).
+  final FaceFrame? faceOverride;
+
+  /// Hears the lips' position (artboard px).
+  final MouthAnchorSource? mouthAnchor;
+
+  /// Low steps the life at 30 fps.
+  final ValueListenable<QualityTier>? tier;
+
+  /// The scene's place is fully on screen (also after a failed load).
+  final ValueChanged<AvatarScene>? onSceneShown;
+
+  /// `fire` or `owl`.
+  final ValueChanged<String>? onPropTapped;
+
+  /// `head` or `body`.
+  final ValueChanged<String>? onAvatarTapped;
+  final VoidCallback? onGestureDone;
+  final ValueChanged<String>? onPresenceDone;
+
+  /// `owl` or `embers`.
+  final ValueChanged<String>? onSound;
+
+  /// Tests: a seeded life.
+  final StageLife? life;
+
+  /// Tests: [Factory.flutter] (the Rive renderer needs a real GPU).
+  final Factory? riveFactory;
+
+  @override
+  State<RiveStageView> createState() => RiveStageViewState();
+}
+
+class RiveStageViewState extends State<RiveStageView>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  static const String _tag = 'RiveStageView';
+
+  /// Smallest change worth writing.
+  static const double _writeEpsilon = 0.0005;
+  static const double _maxDt = 0.1;
+  static const double _lowStep = 1 / 30;
+
+  /// The solver's full range turns the drawn head this far at most.
+  static const double _headRange = 0.8;
+  static const double _browRange = 0.9;
+  static const double _rubStride = 28;
+
+  late final HeadMotionSolver _solver = widget.headSolver ?? HeadMotionSolver();
+  late final StageLife _life = widget.life ?? StageLife();
+  late final Ticker _ticker;
+
+  File? _file;
+  _StageController? _controller;
+  ViewModelInstance? _vm;
+  MouthAnchorReader? _mouth;
+  String? _error;
+
+  final Map<String, _Number?> _numbers = <String, _Number?>{};
+  final Map<String, _Colour?> _colours = <String, _Colour?>{};
+  final Map<String, ViewModelInstanceTrigger?> _triggers =
+      <String, ViewModelInstanceTrigger?>{};
+  ViewModelInstanceBoolean? _wave;
+  bool _waveWritten = false;
+
+  Duration _lastElapsed = Duration.zero;
+  double _pending = 0;
+  Size _size = Size.zero;
+  double _cadre = 0;
+  double _indoors = 1;
+  int _gestureSeq = 0;
+  int _sceneSeq = 0;
+  AvatarScene? _shown;
+
+  Offset? _down;
+  Offset? _rubbedAt;
+
+  /// The number [name] as the file holds it now (tests).
+  @visibleForTesting
+  double? numberValue(String name) => _vm?.number(name)?.value;
+
+  @visibleForTesting
+  bool? get waveValue => _wave?.value;
+
+  @visibleForTesting
+  bool get loaded => _vm != null;
+
+  /// Whether the file has every name the life has asked for so far (tests).
+  @visibleForTesting
+  List<String> get missing => <String>[
+    for (final MapEntry<String, _Number?> e in _numbers.entries)
+      if (e.value == null) e.key,
+    for (final MapEntry<String, _Colour?> e in _colours.entries)
+      if (e.value == null) e.key,
+    for (final MapEntry<String, ViewModelInstanceTrigger?> e
+        in _triggers.entries)
+      if (e.value == null) e.key,
+    if (_vm != null && _wave == null) GhibliStageContract.wave,
+  ];
+
+  StagePlace get _place => switch (widget.avatarState.scene.onStage) {
+    AvatarScene.mountainHut => StagePlace.mountainHut,
+    AvatarScene.rooftop => StagePlace.rooftop,
+    _ => StagePlace.campfire,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _ticker = createTicker(_onTick);
+    _aim();
+    _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool still = MediaQuery.disableAnimationsOf(context);
+    _solver.reduceMotion = still;
+    _life.reduceMotion = still;
+    widget.facePerformer?.reduceMotion = still;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final bool resumed = state == AppLifecycleState.resumed;
+    _ticker.muted = !resumed;
+    _controller?.active = resumed;
+  }
+
+  @override
+  void didUpdateWidget(RiveStageView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final AvatarState state = widget.avatarState;
+    final AvatarState old = oldWidget.avatarState;
+    if (widget.mouthAnchor != oldWidget.mouthAnchor) {
+      oldWidget.mouthAnchor?.clear();
+      _reportMouth();
+    }
+    if (state.headTarget != old.headTarget) {
+      _aim();
+    }
+    if (state.presence != old.presence && widget.onPresenceDone != null) {
+      // No walk-off in a drawn place: the avatar stays, the cue is answered.
+      final String presence = state.presence.name;
+      WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+        if (mounted) {
+          widget.onPresenceDone?.call(presence);
+        }
+      });
+    }
+    if (_vm == null) {
+      if (_error != null && state.scene != old.scene) {
+        _announce(state.scene);
+      }
+      return;
+    }
+    if (state.gestureEvent.seq != _gestureSeq) {
+      _gestureSeq = state.gestureEvent.seq;
+      _life.play(state.gestureEvent.gesture);
+    }
+    if (state.sceneEvent.seq != _sceneSeq) {
+      _sceneSeq = state.sceneEvent.seq;
+      switch (state.sceneEvent.sceneEvent) {
+        case SceneEvent.flare:
+          _life.touch(StageTouch.fire);
+        case SceneEvent.owlHoot:
+          _life.touch(StageTouch.owl);
+        default:
+          break;
+      }
+    }
+  }
+
+  void _aim() => _solver.setTarget(
+    widget.avatarState.headTarget.yaw,
+    widget.avatarState.headTarget.pitch,
+    reading: widget.avatarState.headTarget.reading,
+  );
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ticker.dispose();
+    _controller?.onAdvanced = null;
+    widget.mouthAnchor?.clear();
+    _mouth?.dispose();
+    _vm?.dispose();
+    _controller?.dispose();
+    _file?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    File? file;
+    try {
+      file = await File.asset(
+        GhibliStageContract.assetPath,
+        riveFactory: widget.riveFactory ?? Factory.rive,
+      );
+      if (file == null) {
+        _fail('could not be decoded');
+        return;
+      }
+      final _StageController controller = _StageController(
+        file,
+        artboardSelector: ArtboardSelector.byName(GhibliStageContract.artboard),
+        stateMachineSelector: StateMachineSelector.byName(
+          GhibliStageContract.stateMachine,
+        ),
+      );
+      if (!mounted) {
+        controller.dispose();
+        file.dispose();
+        return;
+      }
+      _file = file;
+      _controller = controller;
+      final ViewModelInstance vm = controller.dataBind(DataBind.auto());
+      _wave = vm.boolean(GhibliStageContract.wave);
+      // The web has no anchor: the classic caption.
+      _mouth = kIsWeb
+          ? null
+          : MouthAnchorReader(
+              controller.artboard,
+              name: GhibliStageContract.mouthNode,
+              local: RiveStageView.mouthOffset,
+            );
+      // What the state holds at load is not played.
+      _gestureSeq = widget.avatarState.gestureEvent.seq;
+      _sceneSeq = widget.avatarState.sceneEvent.seq;
+      setState(() => _vm = vm);
+      _life.jumpTo(_place);
+      _step(0);
+      // From the first advance on: before it the world transforms are not
+      // computed yet.
+      controller.onAdvanced = _onAdvanced;
+      _ticker.start();
+    } on Object catch (e) {
+      // A renamed artboard is an Error, not an Exception.
+      if (_file == null) {
+        file?.dispose();
+      }
+      AppLogger.error('Failed to load stage.riv', tag: _tag, error: e);
+      _fail(e.toString());
+    }
+  }
+
+  void _fail(String error) {
+    if (!mounted) {
+      return;
+    }
+    setState(() => _error = error);
+    _announce(widget.avatarState.scene);
+  }
+
+  void _announce(AvatarScene scene) {
+    _shown = scene;
+    widget.onSceneShown?.call(scene);
+  }
+
+  void _onAdvanced() {
+    final MouthAnchorSource? anchor = widget.mouthAnchor;
+    if (anchor != null && anchor.takeReading()) {
+      _reportMouth();
+    }
+  }
+
+  void _reportMouth() => widget.mouthAnchor?.report(_mouth?.read());
+
+  void _onTick(Duration elapsed) {
+    final double dt = ((elapsed - _lastElapsed).inMicroseconds / 1e6).clamp(
+      0.0,
+      _maxDt,
+    );
+    _lastElapsed = elapsed;
+    _step(dt);
+  }
+
+  void _step(double dt) {
+    final Duration span = Duration(microseconds: (dt * 1e6).round());
+    final FacePerformer? performer = widget.facePerformer;
+    final FaceFrame? live = performer?.step(span);
+    final FaceFrame face = widget.faceOverride ?? live ?? FaceFrame.rest;
+    _solver.followFace(face);
+    final HeadPose pose = _solver.step(span);
+
+    _pending += dt;
+    final bool low = widget.tier?.value == QualityTier.low;
+    // a little under a step, so two 60 Hz ticks make one
+    if (low && dt > 0 && _pending < _lowStep - 0.002) {
+      return;
+    }
+    final double lifeStep = _pending;
+    _pending = 0;
+
+    final bool speaking = widget.phase == TalkingPhase.speaking;
+    final ActionUnits au = face.au;
+    final StageLifeFrame frame = _life.step(
+      lifeStep,
+      place: _place,
+      acting: StageActing(
+        speaking: speaking,
+        held:
+            widget.avatarState.headTarget != HeadTarget.zero ||
+            widget.avatarState.headTarget.reading,
+        yaw: _turn(pose.yaw),
+        pitch: _turn(pose.pitch + face.nodPitch),
+        roll: face.roll.clamp(-1.0, 1.0),
+        gazeX: pose.eyeLeadYaw.clamp(-1.0, 1.0),
+        gazeY: pose.eyeLeadPitch.clamp(-1.0, 1.0),
+        brow:
+            (((au.browInnerUp + au.browOuterUp) / 2 - au.browLower).clamp(
+              -1.0,
+              1.0,
+            ) *
+            _browRange),
+        viseme: (performer?.currentViseme ?? Viseme.sil).index,
+        blinkSerial: face.blinkSerial,
+      ),
+    );
+    _write(frame);
+    _report(frame);
+  }
+
+  static double _turn(double value) =>
+      (value * _headRange).clamp(-_headRange, _headRange);
+
+  void _write(StageLifeFrame frame) {
+    final ViewModelInstance? vm = _vm;
+    if (vm == null) {
+      return;
+    }
+    frame.numbers.forEach(
+      (String name, double value) => _setNumber(vm, name, value),
+    );
+    _indoors =
+        (1 - (frame.numbers['bgRefuge'] ?? 0)) *
+        (1 - (frame.numbers['bgToits'] ?? 0));
+    _writeCadre(vm);
+    frame.colors.forEach((String name, int argb) {
+      final _Colour? colour = _colours.putIfAbsent(name, () {
+        final ViewModelInstanceColor? property = vm.color(name);
+        return property == null ? _missing(name) : _Colour(property);
+      });
+      if (colour != null && colour.last != argb) {
+        colour.property.value = Color(argb);
+        colour.last = argb;
+      }
+    });
+    for (final String name in frame.triggers) {
+      _triggers
+          .putIfAbsent(name, () => vm.trigger(name) ?? _missing(name))
+          ?.trigger();
+    }
+    if (frame.wave != _waveWritten) {
+      _waveWritten = frame.wave;
+      _wave?.value = frame.wave;
+    }
+  }
+
+  void _writeCadre(ViewModelInstance vm) {
+    _cadre = RiveStageView.cadreFor(_size) * _indoors;
+    _setNumber(vm, GhibliStageContract.cadre, _cadre);
+  }
+
+  void _setNumber(ViewModelInstance vm, String name, double value) {
+    final _Number? number = _numbers.putIfAbsent(name, () {
+      final ViewModelInstanceNumber? property = vm.number(name);
+      return property == null ? _missing(name) : _Number(property);
+    });
+    if (number == null) {
+      return;
+    }
+    final double? last = number.last;
+    if (last == null || (value - last).abs() > _writeEpsilon) {
+      number.property.value = value;
+      number.last = value;
+    }
+  }
+
+  /// Logged once: the handle stays null.
+  Null _missing(String name) {
+    AppLogger.warning('stage.riv has no $name', tag: _tag);
+  }
+
+  /// What the frame tells the app: sounds, the gesture's end, the place shown.
+  void _report(StageLifeFrame frame) {
+    for (final StageSound sound in frame.sounds) {
+      widget.onSound?.call(sound == StageSound.owl ? 'owl' : 'embers');
+    }
+    if (_life.gestureDone) {
+      widget.onGestureDone?.call();
+    }
+    if (_life.settledPlace != _place) {
+      _shown = null;
+    } else if (_shown != widget.avatarState.scene) {
+      _announce(widget.avatarState.scene);
+    }
+  }
+
+  bool get _touchable =>
+      _vm != null &&
+      _place == StagePlace.campfire &&
+      _life.settledPlace == StagePlace.campfire &&
+      widget.avatarState.journey == null;
+
+  /// `fire` or `owl` under [local], at the campfire only.
+  String? _propAt(Offset local) {
+    if (!_touchable) {
+      return null;
+    }
+    final Offset p = RiveStageView.toPlace(local, _size, _cadre);
+    if (RiveStageView.owlZone.contains(p)) {
+      return 'owl';
+    }
+    return RiveStageView.fireZone.contains(p) ? 'fire' : null;
+  }
+
+  String? _zoneAt(Offset local) {
+    final Offset p = RiveStageView.toArtboard(local, _size);
+    if (RiveStageView.headZone.contains(p)) {
+      return 'head';
+    }
+    return RiveStageView.bodyZone.contains(p) ? 'body' : null;
+  }
+
+  bool _claims(Offset local, Size size) =>
+      _propAt(local) != null || _zoneAt(local) != null;
+
+  void _touch(String prop) =>
+      _life.touch(prop == 'owl' ? StageTouch.owl : StageTouch.fire);
+
+  void _onTapUp(TapUpDetails details) {
+    final String? zone = _zoneAt(details.localPosition);
+    final String? prop = _propAt(details.localPosition);
+    if (prop != null) {
+      _touch(prop);
+      widget.onPropTapped?.call(prop);
+    } else if (zone != null) {
+      widget.onAvatarTapped?.call(zone);
+    }
+  }
+
+  void _onPanStart(DragStartDetails details) {
+    final Offset? down = _down;
+    if (down == null || _propAt(down) != 'fire') {
+      _rubbedAt = null;
+      return;
+    }
+    _rubbedAt = details.localPosition;
+    _touch('fire');
+    widget.onPropTapped?.call('fire');
+  }
+
+  void _onPanUpdate(DragUpdateDetails details) {
+    final Offset? last = _rubbedAt;
+    if (last != null && (details.localPosition - last).distance > _rubStride) {
+      _rubbedAt = details.localPosition;
+      _touch('fire');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final RiveWidgetController? controller = _controller;
+    if (_error != null || controller == null || _vm == null) {
+      return _error != null && !kReleaseMode
+          ? ColoredBox(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: Center(child: Text('stage.riv: $_error')),
+            )
+          : const SizedBox.expand();
+    }
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        _size = constraints.biggest;
+        // before this frame paints, not at the next tick
+        _writeCadre(_vm!);
+        return GestureDetector(
+          excludeFromSemantics: true,
+          onTapUp: _onTapUp,
+          onPanDown: (DragDownDetails d) => _down = d.localPosition,
+          onPanStart: _onPanStart,
+          onPanUpdate: _onPanUpdate,
+          child: AvatarZoneHitGate(
+            claims: _claims,
+            child: RiveWidget(
+              controller: controller,
+              fit: RiveStageView.fit,
+              hitTestBehavior: RiveHitTestBehavior.none,
+              renderResolution: RenderResolution.layout(
+                scale: StageRenderScale.of(context),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Number {
+  _Number(this.property);
+
+  final ViewModelInstanceNumber property;
+  double? last;
+}
+
+class _Colour {
+  _Colour(this.property);
+
+  final ViewModelInstanceColor property;
+  int? last;
+}
+
+final class _StageController extends RiveWidgetController {
+  _StageController(
+    super.file, {
+    super.artboardSelector,
+    super.stateMachineSelector,
+  });
+
+  VoidCallback? onAdvanced;
+
+  @override
+  bool advance(double elapsedSeconds) {
+    final bool more = super.advance(elapsedSeconds);
+    onAdvanced?.call();
+    return more;
+  }
+}

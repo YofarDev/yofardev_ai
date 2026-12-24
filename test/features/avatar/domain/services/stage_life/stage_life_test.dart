@@ -1,0 +1,343 @@
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yofardev_ai/core/models/avatar_gesture.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
+
+const double _dt = 1 / 60;
+const List<String> _headKeys = <String>[
+  'lookX',
+  'lookY',
+  'roll',
+  'gazeX',
+  'gazeY',
+  'brow',
+];
+
+StageLifeFrame _steps(
+  StageLife life,
+  int frames, {
+  StagePlace place = StagePlace.campfire,
+  StageActing acting = const StageActing(),
+  void Function(StageLifeFrame frame)? check,
+}) {
+  late StageLifeFrame frame;
+  for (int i = 0; i < frames; i++) {
+    frame = life.step(_dt, place: place, acting: acting);
+    check?.call(frame);
+  }
+  return frame;
+}
+
+void main() {
+  group('places', () {
+    test('cross-fade settles on the place asked for', () {
+      final StageLife life = StageLife(seed: 1);
+      _steps(life, 1);
+      expect(life.settledPlace, StagePlace.campfire);
+
+      final StageLifeFrame mixing = _steps(
+        life,
+        5,
+        place: StagePlace.mountainHut,
+      );
+      expect(life.settledPlace, isNull);
+      expect(mixing.numbers['bgRefuge'], inExclusiveRange(0, 1));
+
+      final StageLifeFrame hut = _steps(
+        life,
+        90,
+        place: StagePlace.mountainHut,
+      );
+      expect(life.settledPlace, StagePlace.mountainHut);
+      expect(hut.numbers['bgRefuge'], 1);
+      expect(hut.numbers['bgToits'], 0);
+
+      _steps(life, 90, place: StagePlace.rooftop);
+      expect(life.settledPlace, StagePlace.rooftop);
+      final StageLifeFrame back = _steps(life, 90);
+      expect(life.settledPlace, StagePlace.campfire);
+      expect(back.numbers['bgRefuge'], 0);
+      expect(back.numbers['bgToits'], 0);
+    });
+
+    test('light of the hut and of the rooftop at rest', () {
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.mountainHut);
+      StageLifeFrame f = _steps(life, 1, place: StagePlace.mountainHut);
+      expect(f.colors, <String, int>{
+        'cLit': 0xFFFFC1A6,
+        'cShade': 0xFF6B9FF8,
+        'cRim': 0xFFFFB060,
+      });
+      expect(f.numbers['rimA'], closeTo(.76, 1e-9));
+      expect(f.numbers['fire'], greaterThan(0));
+
+      life.jumpTo(StagePlace.rooftop);
+      f = _steps(life, 1, place: StagePlace.rooftop);
+      expect(f.colors, <String, int>{
+        'cLit': 0xFFFFD0B4,
+        'cShade': 0xFF7F9BE0,
+        'cRim': 0xFFFFB46A,
+      });
+      expect(f.numbers['rimA'], closeTo(.75, 1e-9));
+      expect(f.numbers['fire'], 0);
+      expect(f.numbers['bgRefuge'], 0);
+      expect(f.numbers['bgToits'], 1);
+      expect(f.numbers.containsKey('flambe'), isFalse);
+      expect(f.numbers.containsKey('cadre'), isFalse);
+    });
+
+    test('nothing is heard away from the campfire', () {
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.mountainHut);
+      int heard = 0;
+      for (int i = 0; i < 200; i++) {
+        life
+          ..touch(StageTouch.fire)
+          ..touch(StageTouch.owl);
+        _steps(
+          life,
+          60,
+          place: StagePlace.mountainHut,
+          check: (StageLifeFrame f) =>
+              heard += f.sounds.length + f.triggers.length + f.events.length,
+        );
+      }
+      expect(heard, 0);
+    });
+  });
+
+  group('acting', () {
+    test('pitch up moves the head up', () {
+      final StageLife life = StageLife(seed: 1);
+      final StageLifeFrame f = _steps(
+        life,
+        120,
+        acting: const StageActing(held: true, pitch: .8, gazeY: .8, yaw: -.6),
+      );
+      expect(f.numbers['lookY'], lessThan(-.6));
+      expect(f.numbers['gazeY'], lessThan(-.6));
+      expect(f.numbers['lookX'], lessThan(-.4));
+    });
+
+    test('speech takes over, then gives back without a jump', () {
+      final StageLife life = StageLife(seed: 1);
+      double last = _steps(life, 120).numbers['lookX']!;
+      double worst = 0;
+      void track(StageLifeFrame f) {
+        worst = math.max(worst, (f.numbers['lookX']! - last).abs());
+        last = f.numbers['lookX']!;
+      }
+
+      final StageLifeFrame spoken = _steps(
+        life,
+        120,
+        acting: const StageActing(speaking: true, yaw: .9, viseme: 10),
+        check: track,
+      );
+      expect(spoken.numbers['lookX'], greaterThan(.7));
+      expect(spoken.numbers['viseme'], 10);
+      _steps(life, 120, check: track);
+      expect(worst, lessThan(.12));
+      expect(last.abs(), lessThan(.5));
+    });
+
+    test('the finger wins over the acting', () {
+      final StageLife life = StageLife(seed: 1)..lookAt(-1, 0);
+      final StageLifeFrame f = _steps(
+        life,
+        120,
+        acting: const StageActing(speaking: true, yaw: .9),
+      );
+      expect(f.numbers['lookX'], lessThan(-.8));
+    });
+
+    test('a mood shows in silence', () {
+      final StageLife life = StageLife(seed: 1);
+      final StageLife twin = StageLife(seed: 1);
+      final double mood = _steps(
+        life,
+        30,
+        acting: const StageActing(brow: .5),
+      ).numbers['brow']!;
+      expect(mood - _steps(twin, 30).numbers['brow']!, closeTo(.5, 1e-9));
+    });
+
+    test('a new blink serial closes the eyes, the first one does not', () {
+      final StageLife life = StageLife(seed: 1);
+      final StageLife twin = StageLife(seed: 1);
+      const StageActing five = StageActing(blinkSerial: 5);
+      // The idle avatar does not blink in its first second.
+      expect(_steps(life, 1, acting: five).numbers['blink'], lessThan(-.9));
+      _steps(twin, 1);
+      double closed = -1;
+      _steps(
+        life,
+        15,
+        acting: const StageActing(blinkSerial: 6),
+        check: (StageLifeFrame f) =>
+            closed = math.max(closed, f.numbers['blink']!),
+      );
+      expect(closed, greaterThan(.7));
+      expect(
+        _steps(
+          life,
+          1,
+          acting: const StageActing(blinkSerial: 6),
+        ).numbers['blink'],
+        closeTo(_steps(twin, 16).numbers['blink']!, 1e-9),
+      );
+    });
+  });
+
+  group('gestures', () {
+    for (final AvatarGesture gesture in AvatarGesture.values) {
+      test('${gesture.name} is done once and leaves no offset', () {
+        final StageLife life = StageLife(seed: 2);
+        final StageLife twin = StageLife(seed: 2);
+        _steps(life, 30);
+        _steps(twin, 30);
+        life.play(gesture);
+        int done = 0;
+        for (int i = 0; i < 180; i++) {
+          final StageLifeFrame f = life.step(_dt, place: StagePlace.campfire);
+          twin.step(_dt, place: StagePlace.campfire);
+          if (life.gestureDone) done++;
+          for (final String key in _headKeys) {
+            expect(f.numbers[key], inInclusiveRange(-1, 1));
+          }
+        }
+        expect(done, 1);
+        final StageLifeFrame f = _steps(life, 1);
+        final StageLifeFrame idle = _steps(twin, 1);
+        for (final String key in _headKeys) {
+          expect(f.numbers[key], closeTo(idle.numbers[key]!, 1e-9));
+        }
+        expect(f.wave, isFalse);
+      });
+    }
+
+    test('the drawn and the head gestures show', () {
+      for (final AvatarGesture gesture in <AvatarGesture>[
+        AvatarGesture.nod,
+        AvatarGesture.headshake,
+        AvatarGesture.think,
+        AvatarGesture.laugh,
+      ]) {
+        final StageLife life = StageLife(seed: 2);
+        final StageLife twin = StageLife(seed: 2);
+        life.play(gesture);
+        double most = 0;
+        for (int i = 0; i < 120; i++) {
+          final StageLifeFrame a = life.step(_dt, place: StagePlace.campfire);
+          final StageLifeFrame b = twin.step(_dt, place: StagePlace.campfire);
+          for (final String key in <String>['lookX', 'lookY']) {
+            most = math.max(most, (a.numbers[key]! - b.numbers[key]!).abs());
+          }
+        }
+        expect(most, inInclusiveRange(.25, .45), reason: gesture.name);
+      }
+      final StageLife life = StageLife(seed: 2)..play(AvatarGesture.wave);
+      expect(_steps(life, 120).wave, isTrue);
+      expect(_steps(life, 10).wave, isFalse);
+    });
+
+    test('an interrupted gesture ends at once and leaves without a jump', () {
+      final StageLife life = StageLife(seed: 2);
+      final StageLife twin = StageLife(seed: 2);
+      final Map<String, double> offsets = <String, double>{};
+      double worst = 0;
+      int done = 0;
+      void run(int frames) {
+        for (int i = 0; i < frames; i++) {
+          final StageLifeFrame a = life.step(_dt, place: StagePlace.campfire);
+          final StageLifeFrame b = twin.step(_dt, place: StagePlace.campfire);
+          if (life.gestureDone) done++;
+          for (final String key in _headKeys) {
+            final double offset = a.numbers[key]! - b.numbers[key]!;
+            worst = math.max(worst, (offset - (offsets[key] ?? 0)).abs());
+            offsets[key] = offset;
+          }
+        }
+      }
+
+      life.play(AvatarGesture.think);
+      run(60);
+      expect(done, 0);
+      life.play(AvatarGesture.nod);
+      run(1);
+      expect(done, 1);
+      run(180);
+      expect(done, 2);
+      expect(worst, lessThan(.12));
+      expect(
+        offsets.values.map((double v) => v.abs()),
+        everyElement(lessThan(1e-6)),
+      );
+    });
+  });
+
+  test('reduced motion: still wind, no roll, steady fire, no cross-fade', () {
+    final StageLife life = StageLife(seed: 1)..reduceMotion = true;
+    final StageLife lively = StageLife(seed: 1);
+    double last = _steps(life, 1).numbers['fire']!;
+    double worst = 0, livelyLast = _steps(lively, 1).numbers['fire']!;
+    double livelyWorst = 0;
+    for (int i = 0; i < 3600; i++) {
+      if (i % 600 == 0) {
+        life.touch(StageTouch.fire);
+        lively.touch(StageTouch.fire);
+      }
+      final StageLifeFrame f = life.step(
+        _dt,
+        place: StagePlace.campfire,
+        acting: const StageActing(held: true, roll: .8),
+      );
+      expect(f.numbers['vent'], .15);
+      expect(f.numbers['roll'], 0);
+      worst = math.max(worst, (f.numbers['fire']! - last).abs());
+      last = f.numbers['fire']!;
+      final double other = lively
+          .step(_dt, place: StagePlace.campfire)
+          .numbers['fire']!;
+      livelyWorst = math.max(livelyWorst, (other - livelyLast).abs());
+      livelyLast = other;
+    }
+    expect(worst, lessThan(.03));
+    expect(worst, lessThan(livelyWorst / 2));
+    _steps(life, 1, place: StagePlace.rooftop);
+    expect(life.settledPlace, StagePlace.rooftop);
+  });
+
+  test('reduced motion makes gestures smaller', () {
+    double nod(bool reduceMotion) {
+      final StageLife life = StageLife(seed: 2)..reduceMotion = reduceMotion;
+      final StageLife twin = StageLife(seed: 2)..reduceMotion = reduceMotion;
+      life.play(AvatarGesture.nod);
+      double most = 0;
+      for (int i = 0; i < 60; i++) {
+        final double a = life
+            .step(_dt, place: StagePlace.campfire)
+            .numbers['lookY']!;
+        final double b = twin
+            .step(_dt, place: StagePlace.campfire)
+            .numbers['lookY']!;
+        most = math.max(most, (a - b).abs());
+      }
+      return most;
+    }
+
+    expect(nod(true), closeTo(nod(false) * .4, 1e-3));
+  });
+
+  test('the same seed gives the same run', () {
+    final StageLife a = StageLife(seed: 9);
+    final StageLife b = StageLife(seed: 9);
+    final StageLife c = StageLife(seed: 10);
+    final StageLifeFrame fa = _steps(a, 1800);
+    final StageLifeFrame fb = _steps(b, 1800);
+    expect(fa.numbers, fb.numbers);
+    expect(fa.colors, fb.colors);
+    expect(_steps(c, 1800).numbers, isNot(fa.numbers));
+  });
+}

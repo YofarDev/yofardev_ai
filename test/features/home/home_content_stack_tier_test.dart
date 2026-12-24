@@ -9,8 +9,7 @@ import 'package:yofardev_ai/core/models/performance/performance.dart';
 import 'package:yofardev_ai/core/services/quality/frame_timing_source.dart';
 import 'package:yofardev_ai/core/services/quality/quality_tier_service.dart';
 import 'package:yofardev_ai/core/services/settings_local_datasource.dart';
-import 'package:yofardev_ai/features/avatar/presentation/widgets/rive/rive_avatar_view.dart';
-import 'package:yofardev_ai/features/avatar/presentation/widgets/rive/rive_scene_view.dart';
+import 'package:yofardev_ai/features/avatar/presentation/widgets/rive/rive_stage_view.dart';
 import 'package:yofardev_ai/features/home/presentation/widgets/home_content_stack.dart';
 import 'package:yofardev_ai/features/home/presentation/widgets/stage/stage_caption_bubble.dart';
 
@@ -82,16 +81,12 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the scene, the avatar and the bubble follow the tier', (
+  testWidgets('the Rive stage and the bubble follow the tier', (
     WidgetTester tester,
   ) async {
     await pumpStack(tester);
     expect(
-      tester.widget<RiveSceneView>(find.byType(RiveSceneView)).tier,
-      same(quality.tier),
-    );
-    expect(
-      tester.widget<RiveAvatarView>(find.byType(RiveAvatarView)).tier,
+      tester.widget<RiveStageView>(find.byType(RiveStageView)).tier,
       same(quality.tier),
     );
     expect(

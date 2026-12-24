@@ -26,6 +26,7 @@ void main() {
     serveFakeRiveAssets();
     UiKitFile.resetForTest();
     h = StageHarness();
+    h.avatar.state = h.avatar.state.copyWith(scene: AvatarScene.livingRoom);
     lifecycle = AppLifecycleService();
     when(() => h.avatarCubit.onPropTapped(any(), any())).thenReturn(null);
   });
@@ -90,21 +91,24 @@ void main() {
     WidgetTester tester,
   ) async {
     final SemanticsHandle handle = tester.ensureSemantics();
+    h.avatar.emit(h.avatar.state.copyWith(scene: AvatarScene.campfire));
     await pumpStage(tester);
     final SemanticsNode stage = tester.getSemantics(
-      find.bySemanticsLabel('Yofardev AI in the Living room scene'),
+      find.bySemanticsLabel('Yofardev AI in the Campfire scene'),
     );
-    final int cat = stage
+    final int owl = stage
         .getSemanticsData()
         .customSemanticsActionIds!
         .firstWhere(
           (int id) =>
-              CustomSemanticsAction.getAction(id)!.label == 'Poke the cat',
+              CustomSemanticsAction.getAction(id)!.label == 'Poke the owl',
         );
-    stage.owner!.performAction(stage.id, SemanticsAction.customAction, cat);
+    stage.owner!.performAction(stage.id, SemanticsAction.customAction, owl);
     verify(
-      () => h.avatarCubit.onPropTapped(AvatarScene.livingRoom, 'cat'),
+      () => h.avatarCubit.onPropTapped(AvatarScene.campfire, 'owl'),
     ).called(1);
+    // the drawn owl moves too: nothing touched the stage itself
+    verify(() => h.avatarCubit.onSceneDragEvent(SceneEvent.owlHoot)).called(1);
     handle.dispose();
   });
 
@@ -141,10 +145,10 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the picker: ten buttons in order, the current one selected '
+  testWidgets('the picker: three buttons in order, the current one selected '
       'with a "current scene" hint', (WidgetTester tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
-    h.avatar.emit(h.avatar.state.copyWith(scene: AvatarScene.forestCabin));
+    h.avatar.emit(h.avatar.state.copyWith(scene: AvatarScene.rooftop));
     await pumpStage(tester);
     await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pump();
@@ -158,25 +162,14 @@ void main() {
     );
     expect(title, isNot(-1));
     expect(nodes[title].getSemanticsData().flagsCollection.isHeader, isTrue);
-    final List<SemanticsNode> tiles = nodes.sublist(title + 1, title + 11);
+    final List<SemanticsNode> tiles = nodes.sublist(title + 1, title + 4);
     expect(
       <String>[for (final SemanticsNode n in tiles) n.label],
-      <String>[
-        'Living room',
-        'Campfire',
-        'Beach',
-        'Deep space',
-        'Café',
-        'Rooftop',
-        'Mountain hut',
-        'Forest cabin',
-        'Train compartment',
-        'Library',
-      ],
+      <String>['Campfire', 'Mountain hut', 'Rooftop'],
     );
     for (final SemanticsNode tile in tiles) {
       final SemanticsData data = tile.getSemanticsData();
-      final bool current = tile.label == 'Forest cabin';
+      final bool current = tile.label == 'Rooftop';
       expect(data.flagsCollection.isButton, isTrue, reason: tile.label);
       expect(data.flagsCollection.isSelected.toBoolOrNull(), current);
       expect(data.hint, current ? 'Current scene' : '');
@@ -186,75 +179,24 @@ void main() {
     handle.dispose();
   });
 
-  group('reduce motion: the cross-fade cut', () {
-    double fade(WidgetTester tester) => tester
-        .widget<AnimatedOpacity>(
-          find.byKey(const ValueKey<String>('journey-fade')),
-        )
-        .opacity;
-
-    JourneyState journey(JourneyPhase phase) => JourneyState(
-      from: AvatarScene.livingRoom,
-      to: AvatarScene.beach,
-      family: JourneyFamily.book,
-      phase: phase,
-      serial: phase.index,
-      reduced: true,
+  testWidgets('a journey never puts anything over the drawn stage', (
+    WidgetTester tester,
+  ) async {
+    await pumpStage(tester);
+    h.avatar.emit(
+      h.avatar.state.copyWith(
+        journey: const JourneyState(
+          from: AvatarScene.campfire,
+          to: AvatarScene.rooftop,
+          family: JourneyFamily.book,
+          phase: JourneyPhase.cut,
+          serial: 1,
+          reduced: true,
+        ),
+      ),
     );
-
-    testWidgets('the stage fades out for the cut and back in after it', (
-      WidgetTester tester,
-    ) async {
-      await pumpStage(tester);
-      expect(fade(tester), 0);
-      h.avatar.emit(
-        h.avatar.state.copyWith(journey: journey(JourneyPhase.close)),
-      );
-      await tester.idle();
-      await tester.pump();
-      expect(fade(tester), 1);
-      final AnimatedOpacity opacity = tester.widget<AnimatedOpacity>(
-        find.byKey(const ValueKey<String>('journey-fade')),
-      );
-      expect(opacity.duration, JourneyTiming.reducedFade);
-      h.avatar.emit(
-        h.avatar.state.copyWith(
-          journey: journey(JourneyPhase.cut),
-          scene: AvatarScene.beach,
-        ),
-      );
-      await tester.idle();
-      await tester.pump();
-      expect(fade(tester), 1);
-      h.avatar.emit(
-        h.avatar.state.copyWith(journey: journey(JourneyPhase.vanish)),
-      );
-      await tester.idle();
-      await tester.pump();
-      expect(fade(tester), 0);
-      h.avatar.emit(h.avatar.state.copyWith(journey: null));
-      await tester.pump(JourneyTiming.reducedFade);
-      expect(fade(tester), 0);
-    });
-
-    testWidgets('a full journey never fades the stage', (
-      WidgetTester tester,
-    ) async {
-      await pumpStage(tester);
-      h.avatar.emit(
-        h.avatar.state.copyWith(
-          journey: const JourneyState(
-            from: AvatarScene.livingRoom,
-            to: AvatarScene.beach,
-            family: JourneyFamily.book,
-            phase: JourneyPhase.cut,
-            serial: 1,
-          ),
-        ),
-      );
-      await tester.idle();
-      await tester.pump();
-      expect(fade(tester), 0);
-    });
+    await tester.idle();
+    await tester.pump();
+    expect(find.byKey(const ValueKey<String>('journey-fade')), findsNothing);
   });
 }

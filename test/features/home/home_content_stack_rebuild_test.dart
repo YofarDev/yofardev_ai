@@ -54,7 +54,7 @@ Future<List<String>> rebuildsDuring(
 
 /// Asserts that of the Stage's widgets, [rebuilds] holds exactly [expected].
 void expectStageRebuilds(List<String> rebuilds, List<String> expected) {
-  for (final String widget in <String>[..._chrome, 'RiveAvatarView']) {
+  for (final String widget in _chrome) {
     expect(
       rebuilds.contains(widget),
       expected.contains(widget),
@@ -84,7 +84,7 @@ Future<List<String>> rebuildsAfter(
 /// The Stage's widgets that must not depend on the mouth.
 const List<String> _chrome = <String>[
   'HomeContentStack',
-  'RiveSceneView',
+  'RiveStageView',
   'StageTopBar',
   'StageToolChip',
   'StageCaption',
@@ -105,7 +105,7 @@ void main() {
     debugOnRebuildDirtyWidget = null;
   });
 
-  testWidgets('a mouth change rebuilds only the avatar view', (
+  testWidgets('a mouth change rebuilds nothing of the Stage', (
     WidgetTester tester,
   ) async {
     await pumpHomeContentStack(tester, h);
@@ -119,11 +119,6 @@ void main() {
       const TalkingState.speaking(MouthState.open),
     );
 
-    expect(
-      rebuilds,
-      contains('RiveAvatarView'),
-      reason: 'the spy must be proven to fire on TalkingState changes',
-    );
     for (final String widget in _chrome) {
       expect(
         rebuilds,
@@ -144,7 +139,8 @@ void main() {
         const TalkingState.speaking(),
       );
 
-      expect(rebuilds, contains('RiveAvatarView'));
+      // also proves the spy fires on TalkingState changes
+      expect(rebuilds, contains('RiveStageView'));
       expect(rebuilds, contains('StatusGlow'));
       expect(rebuilds, contains('StageComposer'));
       expect(rebuilds, isNot(contains('StageTopBar')));
@@ -199,8 +195,7 @@ void main() {
       expect(rebuilds, contains('_BottomChrome'));
       expect(rebuilds, isNot(contains('HomeContentStack')));
       expect(rebuilds, isNot(contains('_RiveStage')));
-      expect(rebuilds, isNot(contains('RiveSceneView')));
-      expect(rebuilds, isNot(contains('RiveAvatarView')));
+      expect(rebuilds, isNot(contains('RiveStageView')));
     });
 
     testWidgets('a scene cross-fade does not rebuild the Stage', (
@@ -213,7 +208,7 @@ void main() {
       });
       expect(rebuilds, contains('HomeScreen'));
       expect(rebuilds, isNot(contains('HomeContentStack')));
-      // The Rive views' own error box (test fallback) reads the theme, so
+      // The Rive view's own error box (test fallback) reads the theme, so
       // check that nothing above them pushes a rebuild.
       expect(rebuilds, isNot(contains('_RiveStage')));
       expect(

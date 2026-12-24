@@ -2,22 +2,20 @@ import Flutter
 import UIKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var thermal: ThermalStreamHandler?
 
-  override func application(
-    _ application: UIApplication,
-    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
-  ) -> Bool {
-    guard let controller = window?.rootViewController as? FlutterViewController else {
-      fatalError("rootViewController is not type FlutterViewController")
-    }
-    thermal = ThermalStreamHandler.register(with: controller.binaryMessenger)
-
-    GeneratedPluginRegistrant.register(with: self)
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  /// The engine comes with the scene, after the app has launched.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    thermal = ThermalStreamHandler.register(
+      with: engineBridge.applicationRegistrar.messenger())
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
 }
+
+/// iOS 27 stops an app that has no scene (`UIApplicationSceneManifest` in
+/// `Info.plist` names this class).
+class SceneDelegate: FlutterSceneDelegate {}
 
 /// The device's thermal state for the quality tiers (moonshot M11 ruling 12):
 /// `ProcessInfo.thermalState` as the Dart `ThermalLevel` name (nominal,
