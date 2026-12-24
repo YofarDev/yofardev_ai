@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "fr.yofardev"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android compiles against API 37 (Flutter defaults to 36).
+    compileSdk = 37
     ndkVersion = "28.2.13676358"
 
     compileOptions {
@@ -15,8 +16,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
+    kotlin {
+        compilerOptions {
+            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        }
     }
 
     defaultConfig {
@@ -25,7 +28,7 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Phonon needs API 24 and only ships arm64-v8a and x86_64.
-        minSdk = maxOf(24, flutter.minSdkVersion)
+        minSdk = Math.max(24, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
