@@ -173,12 +173,12 @@ Future<void> setupServiceLocator({
   );
 
   // LLM services
-  getIt.registerLazySingleton<LlmService>(() {
-    final LlmService service = LlmService();
-    service.setConfigManager(getIt<LlmConfigManager>());
-    return service;
-  });
-  getIt.registerLazySingleton<FakeLlmService>(() => FakeLlmService());
+  getIt.registerLazySingleton<LlmService>(
+    () => LlmService(configManager: getIt<LlmConfigManager>()),
+  );
+  getIt.registerLazySingleton<FakeLlmService>(
+    () => FakeLlmService(realService: getIt<LlmService>()),
+  );
 
   if (kDebugMode) {
     getIt.registerLazySingleton<LlmServiceInterface>(

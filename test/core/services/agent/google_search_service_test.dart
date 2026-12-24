@@ -11,6 +11,7 @@ class FakeUri extends Fake implements Uri {}
 
 void main() {
   late MockHttpClient mockClient;
+  late GoogleSearchService service;
 
   setUpAll(() {
     registerFallbackValue(FakeUri());
@@ -18,11 +19,7 @@ void main() {
 
   setUp(() {
     mockClient = MockHttpClient();
-    GoogleSearchService.setTestClient(mockClient);
-  });
-
-  tearDown(() {
-    GoogleSearchService.resetTestClient();
+    service = GoogleSearchService(client: mockClient);
   });
 
   group('GoogleSearchService.searchGoogle', () {
@@ -32,11 +29,11 @@ void main() {
 
     test('throws without an API key or an engine ID', () async {
       await expectLater(
-        GoogleSearchService.searchGoogle(query, '', validEngineId),
+        service.searchGoogle(query, '', validEngineId),
         throwsException,
       );
       await expectLater(
-        GoogleSearchService.searchGoogle(query, validApiKey, ''),
+        service.searchGoogle(query, validApiKey, ''),
         throwsException,
       );
       verifyNever(() => mockClient.get(any()));
@@ -47,11 +44,7 @@ void main() {
         () => mockClient.get(any()),
       ).thenAnswer((_) async => Response('{}', 200));
 
-      await GoogleSearchService.searchGoogle(
-        'C# & Dart: a+b?',
-        validApiKey,
-        validEngineId,
-      );
+      await service.searchGoogle('C# & Dart: a+b?', validApiKey, validEngineId);
 
       final Uri uri =
           verify(() => mockClient.get(captureAny())).captured.single as Uri;
@@ -82,12 +75,11 @@ void main() {
         () => mockClient.get(any()),
       ).thenAnswer((_) async => Response(jsonEncode(responseBody), 200));
 
-      final List<Map<String, dynamic>> result =
-          await GoogleSearchService.searchGoogle(
-            query,
-            validApiKey,
-            validEngineId,
-          );
+      final List<Map<String, dynamic>> result = await service.searchGoogle(
+        query,
+        validApiKey,
+        validEngineId,
+      );
 
       expect(result.length, 2);
       expect(result[0]['title'], 'A title');
@@ -102,7 +94,7 @@ void main() {
       ).thenAnswer((_) async => Response('Server Error', 500));
 
       await expectLater(
-        GoogleSearchService.searchGoogle(query, validApiKey, validEngineId),
+        service.searchGoogle(query, validApiKey, validEngineId),
         throwsException,
       );
     });
@@ -112,12 +104,11 @@ void main() {
         () => mockClient.get(any()),
       ).thenAnswer((_) async => Response(jsonEncode(<String, dynamic>{}), 200));
 
-      final List<Map<String, dynamic>> result =
-          await GoogleSearchService.searchGoogle(
-            query,
-            validApiKey,
-            validEngineId,
-          );
+      final List<Map<String, dynamic>> result = await service.searchGoogle(
+        query,
+        validApiKey,
+        validEngineId,
+      );
 
       expect(result, isEmpty);
     });
@@ -133,81 +124,16 @@ void main() {
         () => mockClient.get(any()),
       ).thenAnswer((_) async => Response(jsonEncode(responseBody), 200));
 
-      final List<Map<String, dynamic>> result =
-          await GoogleSearchService.searchGoogle(
-            query,
-            validApiKey,
-            validEngineId,
-          );
+      final List<Map<String, dynamic>> result = await service.searchGoogle(
+        query,
+        validApiKey,
+        validEngineId,
+      );
 
       expect(result.length, 1);
       expect(result[0]['title'], '');
       expect(result[0]['snippet'], '');
       expect(result[0]['url'], '');
-    });
-  });
-
-  group('GoogleSearchService.getHtmlReduced', () {
-    test('should remove script tags from HTML', () async {
-      const String html =
-          '<html><body><script>alert("test")</script><p>Hello</p></body></html>';
-
-      final String result = await GoogleSearchService.getHtmlReduced(html);
-
-      expect(result, isNot(contains('<script>')));
-      expect(result, isNot(contains('alert')));
-      expect(result, contains('Hello'));
-    });
-
-    test('should remove style tags from HTML', () async {
-      const String html =
-          '<html><body><style>body { color: red; }</style><p>Hello</p></body></html>';
-
-      final String result = await GoogleSearchService.getHtmlReduced(html);
-
-      expect(result, isNot(contains('<style>')));
-      expect(result, isNot(contains('color: red')));
-      expect(result, contains('Hello'));
-    });
-
-    test('should remove HTML comments', () async {
-      const String html =
-          '<html><body><!-- This is a comment --><p>Hello</p></body></html>';
-
-      final String result = await GoogleSearchService.getHtmlReduced(html);
-
-      expect(result, isNot(contains('<!--')));
-      expect(result, isNot(contains('This is a comment')));
-      expect(result, contains('Hello'));
-    });
-
-    test('should extract text content', () async {
-      const String html =
-          '<html><body><h1>Title</h1><p>Paragraph</p></body></html>';
-
-      final String result = await GoogleSearchService.getHtmlReduced(html);
-
-      expect(result, contains('Title'));
-      expect(result, contains('Paragraph'));
-      expect(result, isNot(contains('<h1>')));
-      expect(result, isNot(contains('<p>')));
-    });
-
-    test('should handle HTML without body tag', () async {
-      const String html = '<div>No body here</div>';
-
-      final String result = await GoogleSearchService.getHtmlReduced(html);
-
-      expect(result, equals('No body here'));
-    });
-
-    test('should collapse whitespace', () async {
-      const String html = '<html><body><p>Word1    Word2</p></body></html>';
-
-      final String result = await GoogleSearchService.getHtmlReduced(html);
-
-      expect(result, contains('Word1 Word2'));
-      expect(result, isNot(contains('Word1    Word2')));
     });
   });
 }

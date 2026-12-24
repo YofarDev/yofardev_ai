@@ -16,7 +16,7 @@ void main() {
   late DemoCubit cubit;
 
   setUp(() {
-    controller = DemoController()..reset();
+    controller = DemoController();
     demoService = MockDemoService();
     cubit = DemoCubit(demoController: controller, demoService: demoService);
   });

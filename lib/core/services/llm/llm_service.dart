@@ -8,72 +8,27 @@ import '../../utils/logger.dart';
 import '../../models/llm_config.dart';
 import '../../models/llm_message.dart';
 import '../../models/llm_task_type.dart';
-import '../settings_local_datasource.dart';
 import 'llm_config_manager.dart';
 import 'llm_request.dart';
 import 'llm_service_interface.dart';
 import 'llm_stream_chunk.dart';
 import 'llm_streaming_service.dart';
-import 'llm_streaming_service_interface.dart';
 import 'llm_usage_logger.dart';
 
 /// Real LLM service implementation using OpenAI-compatible APIs
 class LlmService implements LlmServiceInterface {
-  static final LlmService _instance = LlmService._internal();
+  LlmService({required LlmConfigManager configManager, http.Client? client})
+    : this._(configManager, client ?? http.Client());
 
-  factory LlmService() {
-    return _instance;
-  }
+  LlmService._(this._configManager, this._client)
+    : _streaming = LlmStreamingService(
+        client: _client,
+        configManager: _configManager,
+      );
 
-  LlmService._internal({
-    http.Client? client,
-    LlmStreamingServiceInterface? streamingService,
-  }) : _client = client ?? http.Client(),
-       _streamingService = streamingService;
-
-  // Test support: allow injecting a mock client
-  static http.Client? _testClient;
-  static LlmStreamingServiceInterface? _testStreamingService;
-
-  static void setTestClient(http.Client client) {
-    _testClient = client;
-  }
-
-  static void setTestStreamingService(LlmStreamingServiceInterface service) {
-    _testStreamingService = service;
-  }
-
-  static void resetTestClient() {
-    _testClient = null;
-  }
-
-  static void resetTestStreamingService() {
-    _testStreamingService = null;
-  }
-
-  http.Client get _httpClient => _testClient ?? _client;
-  LlmStreamingServiceInterface get _streaming =>
-      _testStreamingService ??
-      _streamingService ??
-      _createDefaultStreamingService();
-
+  final LlmConfigManager _configManager;
   final http.Client _client;
-  LlmConfigManager _configManager = LlmConfigManager(
-    settingsDatasource: SettingsLocalDatasource(),
-  );
-  final LlmStreamingServiceInterface? _streamingService;
-
-  /// Set the config manager from DI. Call during service initialization.
-  void setConfigManager(LlmConfigManager manager) {
-    _configManager = manager;
-  }
-
-  LlmStreamingServiceInterface _createDefaultStreamingService() {
-    return LlmStreamingService(
-      client: _httpClient,
-      configManager: _configManager,
-    );
-  }
+  final LlmStreamingService _streaming;
 
   @override
   Future<void> init() async {
@@ -146,7 +101,7 @@ class LlmService implements LlmServiceInterface {
     );
 
     try {
-      final http.Response response = await _httpClient
+      final http.Response response = await _client
           .post(
             activeConfig.chatCompletionsUri,
             headers: activeConfig.requestHeaders,

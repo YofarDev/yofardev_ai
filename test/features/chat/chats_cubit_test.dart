@@ -26,6 +26,7 @@ import 'package:yofardev_ai/features/chat/domain/services/global_memory_service.
 import 'package:yofardev_ai/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:yofardev_ai/features/chat/presentation/bloc/chat_state.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
+import '../../helpers/unconfigured_llm_service.dart';
 
 // Mocktail mock classes
 class MockChatRepository extends Mock implements ChatRepository {}
@@ -96,7 +97,7 @@ ChatStreamingService createMockChatStreamingService({
 
 /// Factory to create ChatTitleService with real LlmService for testing
 ChatTitleService createMockChatTitleService() {
-  final LlmService llmService = LlmService();
+  final LlmService llmService = unconfiguredLlmService();
   final MockChatRepository mockChatRepository = MockChatRepository();
 
   // Stub default methods
@@ -243,7 +244,7 @@ void main() {
         chatTitleService: createMockChatTitleService(),
         chatStreamingService: createMockChatStreamingService(
           chatRepository: mockChatRepository,
-          llmService: LlmService(),
+          llmService: unconfiguredLlmService(),
           streamProcessor: MockStreamProcessorService(),
           promptDatasource: MockPromptDatasource(),
           interruptionService: MockInterruptionService(),
@@ -877,7 +878,7 @@ void main() {
         chatTitleService: createMockChatTitleService(),
         chatStreamingService: createMockChatStreamingService(
           chatRepository: mockChatRepository,
-          llmService: LlmService(),
+          llmService: unconfiguredLlmService(),
           streamProcessor: MockStreamProcessorService(),
           promptDatasource: MockPromptDatasource(),
           interruptionService: MockInterruptionService(),
@@ -983,7 +984,7 @@ void main() {
         // Create a real ChatStreamingService with mocked dependencies
         mockChatStreamingService = createMockChatStreamingService(
           chatRepository: mockChatRepository,
-          llmService: LlmService(),
+          llmService: unconfiguredLlmService(),
           streamProcessor: MockStreamProcessorService(),
           promptDatasource: MockPromptDatasource(),
           interruptionService: MockInterruptionService(),

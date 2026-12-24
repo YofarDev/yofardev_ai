@@ -12,7 +12,6 @@ import '../../models/llm_message.dart';
 import 'llm_config_manager.dart';
 import 'llm_request.dart';
 import 'llm_stream_chunk.dart';
-import 'llm_streaming_service_interface.dart';
 import 'llm_usage_logger.dart';
 
 /// Implementation of LLM streaming service
@@ -20,7 +19,7 @@ import 'llm_usage_logger.dart';
 /// Handles streaming requests to LLM APIs using Server-Sent Events (SSE).
 /// This service focuses solely on streaming logic, separate from
 /// configuration management.
-class LlmStreamingService implements LlmStreamingServiceInterface {
+class LlmStreamingService {
   LlmStreamingService({
     required http.Client client,
     required LlmConfigManager configManager,
@@ -30,7 +29,6 @@ class LlmStreamingService implements LlmStreamingServiceInterface {
   final http.Client _client;
   final LlmConfigManager _configManager;
 
-  @override
   Stream<LlmStreamChunk> promptModelStream({
     required List<LlmMessage> messages,
     required String systemPrompt,

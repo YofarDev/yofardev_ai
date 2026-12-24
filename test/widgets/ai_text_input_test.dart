@@ -21,10 +21,10 @@ import 'package:yofardev_ai/features/chat/presentation/widgets/ai_text_input/ai_
 import 'package:yofardev_ai/core/models/result.dart';
 import 'package:yofardev_ai/core/models/task_llm_config.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
-import 'package:yofardev_ai/core/services/llm/llm_service.dart';
 import 'package:yofardev_ai/features/settings/settings.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/talking_cubit.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/talking_state.dart';
+import '../helpers/unconfigured_llm_service.dart';
 
 class MockAvatarCubit extends Mock implements AvatarCubit {}
 
@@ -277,7 +277,7 @@ void main() {
 SettingsCubit createSettingsCubit() {
   return SettingsCubit(
     settingsRepository: _FakeSettingsRepository(),
-    llmService: LlmService(),
+    llmService: unconfiguredLlmService(),
   );
 }
 

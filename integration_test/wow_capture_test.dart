@@ -1069,7 +1069,7 @@ void main() {
       // runs on success; both are idempotent).
       addTearDown(() {
         HttpOverrides.global = null;
-        FakeLlmService().deactivate();
+        getIt<FakeLlmService>().deactivate();
       });
 
       final Directory root = Directory(
@@ -1216,7 +1216,7 @@ void main() {
       await _settle(tester, const Duration(seconds: 4));
       expect(avatar.state.scene, script.scene);
 
-      FakeLlmService().activate(script.responses, title: 'Wow');
+      getIt<FakeLlmService>().activate(script.responses, title: 'Wow');
 
       // The scene view's drag controller (M9): read from the drag surface
       // (Home's scene view owns it; re-found now and then).
@@ -1581,7 +1581,7 @@ void main() {
           'signature': turn.signature,
         });
         final int remainingAfter =
-            FakeLlmService().remainingResponses - turn.responses.length;
+            getIt<FakeLlmService>().remainingResponses - turn.responses.length;
         log('typing', <String, Object?>{'turn': k});
         // the previous send unfocused the field: a tap focuses it again (a
         // fresh text input connection for the typed text)
@@ -1608,7 +1608,7 @@ void main() {
           await Future<void>.delayed(const Duration(milliseconds: 100));
           final int now = clock.elapsedMilliseconds;
           final bool ready =
-              FakeLlmService().remainingResponses <= remainingAfter &&
+              getIt<FakeLlmService>().remainingResponses <= remainingAfter &&
               lastStart >= turnStart &&
               !speaking &&
               avatar.state.journey == null &&
@@ -1650,7 +1650,7 @@ void main() {
       while (clock.elapsedMilliseconds < deadline) {
         await tester.pump();
         await Future<void>.delayed(const Duration(milliseconds: 100));
-        final bool consumed = FakeLlmService().remainingResponses == 0;
+        final bool consumed = getIt<FakeLlmService>().remainingResponses == 0;
         // film: a sentence can take seconds to synthesise after a journey;
         // wait longer for silence before calling the reply done
         final int quiet = _filmOutfit ? 5000 : 1800;
@@ -1787,7 +1787,7 @@ void main() {
         (Map<String, Object?> a, Map<String, Object?> b) =>
             (a['ms']! as int).compareTo(b['ms']! as int),
       );
-      FakeLlmService().deactivate();
+      getIt<FakeLlmService>().deactivate();
       HttpOverrides.global = null;
 
       File('${root.path}/timeline.json').writeAsStringSync(

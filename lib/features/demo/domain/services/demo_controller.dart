@@ -21,10 +21,6 @@ enum DemoStatus {
 ///
 /// Manages the countdown timer and demo status for UI updates
 class DemoController extends ChangeNotifier {
-  static final DemoController _instance = DemoController._internal();
-  factory DemoController() => _instance;
-  DemoController._internal();
-
   DemoStatus _status = DemoStatus.idle;
   DemoStatus get status => _status;
   bool get isIdle => _status == DemoStatus.idle;

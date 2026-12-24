@@ -10,7 +10,6 @@ import '../../models/llm_task_type.dart';
 import '../../utils/logger.dart';
 import 'llm_service_interface.dart';
 import 'llm_stream_chunk.dart';
-import 'llm_service.dart';
 
 /// Fake LLM service that returns pre-scripted responses for demo mode
 ///
@@ -21,18 +20,8 @@ import 'llm_service.dart';
 /// Config management operations are delegated to the real LlmService
 /// to ensure configs are always accessible.
 class FakeLlmService implements LlmServiceInterface {
-  static final FakeLlmService _instance = FakeLlmService._internal();
-
-  factory FakeLlmService() {
-    return _instance;
-  }
-
-  FakeLlmService._internal() : _realService = LlmService();
-
-  /// A non-singleton instance with an injected delegate, for tests.
-  @visibleForTesting
-  FakeLlmService.forTest(LlmServiceInterface delegate)
-    : _realService = delegate;
+  FakeLlmService({required LlmServiceInterface realService})
+    : _realService = realService;
 
   /// Stands in for a config while scripted replies are left, so the demo also
   /// plays before any LLM is set up. Never sent anywhere.
