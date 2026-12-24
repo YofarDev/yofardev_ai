@@ -450,7 +450,9 @@ imports and the design-layer rules, so `flutter test` fails on violation.
   plain preferences; a failed save is shown to the user, never written in plain text. Tests get an
   in-memory store from `test/flutter_test_config.dart` (`FakeSecretVault` to make it fail); a capture
   harness must call `FlutterSecureStorage.setMockInitialValues`. Real platforms:
-  `integration_test/secret_store_test.dart`. Android: `allowBackup` is off
+  `integration_test/secret_store_test.dart`. Android: `allowBackup` is off. macOS is
+  signed with the Apple Development certificate of team `69966ZMJ9A` (manual style, no profile): an
+  ad-hoc signature makes the Keychain ask again after every rebuild
 - Costume voice effects live in `core/services/audio/voice_fx/` (`VoiceFx`: pure Dart,
   duration-preserving, Batman and RoboCop only, picked by `AvatarCostume.voiceEffect`; tuning
   constants at the top of `voice_fx.dart`); `VoiceEffectsService` writes `<name>_fx.wav` next to

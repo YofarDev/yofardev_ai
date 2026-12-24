@@ -17,7 +17,8 @@ class PlatformSecretVault implements SecretVault {
       accessibility: KeychainAccessibility.first_unlock_this_device,
     ),
     // The data protection keychain needs a provisioning profile, which this
-    // ad-hoc signed app does not have.
+    // app does not have. The login keychain trusts the app by its signing
+    // team, so a rebuild reads its keys without asking.
     mOptions: MacOsOptions(usesDataProtectionKeychain: false),
   );
 
