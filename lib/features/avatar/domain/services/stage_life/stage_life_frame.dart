@@ -1,0 +1,98 @@
+import 'dart:math' as math;
+
+/// The places drawn in `assets/rive/stage.riv`.
+enum StagePlace { campfire, mountainHut, rooftop }
+
+/// What the user can touch in a place.
+enum StageTouch { fire, owl }
+
+/// What a life did in this frame, for the other lives to react to.
+enum StageLifeEvent { fireCrack, owlHoot, owlTurn }
+
+/// A sound to play now.
+enum StageSound { owl, embers0, embers1 }
+
+/// One frame of the stage: the inputs, the signals the lives share, and the
+/// values to write to the Rive view model. Pure Dart.
+class StageLifeFrame {
+  /// Seconds since the start, and since the last frame.
+  double t = 0;
+  double dt = 0;
+
+  // ---- inputs
+  /// Where the user makes the avatar look, -1..1 (0, 0: nobody touches).
+  double fingerX = 0;
+  double fingerY = 0;
+
+  /// What was just touched (emptied after each frame).
+  final Set<StageTouch> touches = <StageTouch>{};
+
+  // ---- shared signals
+  /// The strength of the wind, 0..1.
+  double wind = 0.3;
+
+  /// The brightness of the fire, around 1 (0.7: a dip, 1.5: a flare).
+  double glow = 1;
+
+  /// This frame only.
+  final Set<StageLifeEvent> events = <StageLifeEvent>{};
+
+  // ---- outputs, keyed by view model property
+  final Map<String, double> numbers = <String, double>{};
+
+  /// 0xFFRRGGBB.
+  final Map<String, int> colors = <String, int>{};
+  final List<String> triggers = <String>[];
+  final List<StageSound> sounds = <StageSound>[];
+
+  void begin(double step) {
+    dt = step;
+    t += step;
+    events.clear();
+    triggers.clear();
+    sounds.clear();
+    wind = windAt(t);
+    numbers['vent'] = wind;
+  }
+
+  void end() => touches.clear();
+
+  /// A calm wind, with a soft gust every 9 to 14 s.
+  static double windAt(double t) {
+    final double base =
+        0.26 + 0.10 * math.sin(t * 0.53) + 0.07 * math.sin(t * 1.31 + 1.7);
+    double gust = 0;
+    for (final (double period, double start, double length, double strength)
+        in const <(double, double, double, double)>[
+          (23, 4, 3.6, 0.55),
+          (23, 15.5, 2.8, 0.38),
+        ]) {
+      final double u = ((t - start) % period) / length;
+      if (u < 1) {
+        gust += strength * math.pow(math.sin(math.pi * math.pow(u, 0.7)), 2);
+      }
+    }
+    return (base + gust).clamp(0, 1).toDouble();
+  }
+}
+
+/// A part of the stage that lives on its own.
+abstract interface class StageLifePart {
+  void advance(StageLifeFrame frame);
+}
+
+/// Moves [from] towards [to] at [speed] per second, whatever the frame rate.
+double glide(double from, double to, double speed, double dt) =>
+    from + (to - from) * (1 - math.exp(-dt * speed));
+
+/// Mixes two 0xFFRRGGBB colours.
+int mixColor(int a, int b, double k) {
+  final double q = k.clamp(0, 1).toDouble();
+  int channel(int shift) {
+    final int from = (a >> shift) & 255;
+    final int to = (b >> shift) & 255;
+    return (from + (to - from) * q).round() << shift;
+  }
+
+  return 0xFF000000 | channel(16) | channel(8) | channel(0);
+}

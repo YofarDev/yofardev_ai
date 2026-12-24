@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=.myotion/schema.json
+name: stage
+runtime: "7.2"          # 7.2 = rive 0.14 Flutter apps; "latest" for newer runtimes
+fps: 60
+scenes: [scenes/main.yaml]
+outputs:
+  riv: ../../../assets/rive/stage.riv
+perf:
+  maxFileKb: 6000
