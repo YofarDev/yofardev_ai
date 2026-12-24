@@ -15,7 +15,7 @@ typedef GoogleSearchFetch =
 class GoogleSearchTool extends AgentTool {
   /// [search] is a test seam (default: [GoogleSearchService]).
   GoogleSearchTool({GoogleSearchFetch? search})
-    : _search = search ?? GoogleSearchService.searchGoogle;
+    : _search = search ?? GoogleSearchService().searchGoogle;
 
   final GoogleSearchFetch _search;
 

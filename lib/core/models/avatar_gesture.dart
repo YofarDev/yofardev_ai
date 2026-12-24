@@ -17,7 +17,7 @@ enum AvatarGesture {
   signature;
 
   /// The inline gesture cues the LLM is offered and may fire mid-reply:
-  /// every gesture but [signature] (M10 ruling 6: the app plays it when a
+  /// every gesture but [signature] (the app plays it when a
   /// costume goes on; without a costume it is a no-op the LLM would only
   /// waste a cue on).
   static List<AvatarGesture> get llmCues => values

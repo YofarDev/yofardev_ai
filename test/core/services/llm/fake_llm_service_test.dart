@@ -36,7 +36,7 @@ void main() {
 
   setUp(() {
     delegate = MockLlmService();
-    fake = FakeLlmService.forTest(delegate);
+    fake = FakeLlmService(realService: delegate);
   });
 
   group('without any LLM set up', () {

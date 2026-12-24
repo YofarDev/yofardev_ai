@@ -11,6 +11,7 @@ import 'package:yofardev_ai/core/services/llm/llm_service.dart';
 import 'package:yofardev_ai/core/services/llm/llm_stream_chunk.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
 import 'package:yofardev_ai/core/models/llm_message.dart';
+import '../../../helpers/unconfigured_llm_service.dart';
 
 class MockHttpClient extends Mock implements Client {}
 
@@ -28,12 +29,7 @@ void main() {
 
   setUp(() {
     mockClient = MockHttpClient();
-    LlmService.setTestClient(mockClient);
-    llmService = LlmService();
-  });
-
-  tearDown(() {
-    LlmService.resetTestClient();
+    llmService = unconfiguredLlmService(client: mockClient);
   });
 
   group('LlmService.promptModelStream', () {
@@ -43,7 +39,7 @@ void main() {
 
     test('should emit error when no config is set', () async {
       // Create a new service instance with no configs
-      final LlmService newService = LlmService();
+      final LlmService newService = unconfiguredLlmService();
 
       final List<LlmStreamChunk> chunks = <LlmStreamChunk>[];
       await for (final LlmStreamChunk chunk in newService.promptModelStream(

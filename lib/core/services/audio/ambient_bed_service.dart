@@ -62,7 +62,7 @@ Future<bool> bundledAssetExists(String asset) async {
   }
 }
 
-/// The three ambient beds (moonshot M8 ruling 12, M11 ruling 11), driven by
+/// The three ambient beds, driven by
 /// the scene state:
 ///
 /// - **crackle** (campfire, and mountainHut's stove at [hutCrackleScale] of
@@ -135,9 +135,8 @@ class AmbientBedService {
   /// `rive/tools/gen_foley.py`.
   static const String windAsset = 'foley/bed_wind.wav';
 
-  // The beds' absolute levels (2026-11-02 ruling: the ambience played at 2.5 ×
-  // this — too loud next to the TTS — so every level was 40 % of the M8–M11
-  // mix; 2026-11-07: still too loud, every level halved again, −6 dB).
+  // The beds' absolute levels, set by ear: low enough that the ambience never
+  // competes with the voice.
   static const double crackleVolume = 0.036;
   static const double flareVolume = 0.07;
   static const Duration flareLength = Duration(seconds: 2);
@@ -152,7 +151,7 @@ class AmbientBedService {
   static const Duration gustLength = Duration(seconds: 2);
 
   /// The stove in mountainHut crackles at this fraction of the campfire's
-  /// level (M9 ruling 3).
+  /// level.
   static const double hutCrackleScale = 0.6;
   static const double duck = 0.5;
   static const Duration ease = Duration(milliseconds: 800);
@@ -286,7 +285,7 @@ class AmbientBedService {
     _update();
   }
 
-  /// The wind bed's level in [scene] at full wind (M11 ruling 11): the
+  /// The wind bed's level in [scene] at full wind: the
   /// outdoor scenes, mountainHut behind its glass; every indoor scene 0.
   static double windBaseOf(AvatarScene scene) => switch (scene) {
     AvatarScene.forestCabin => 0.044,

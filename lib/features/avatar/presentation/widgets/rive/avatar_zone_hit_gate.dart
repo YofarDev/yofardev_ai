@@ -2,7 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:rive/rive.dart';
 
-/// Where the avatar claims a pointer (M9 ruling 7).
+/// Where the avatar claims a pointer.
 ///
 /// `avatar.riv`'s eye follow listens on a hit area as big as the artboard,
 /// so Rive's own hit test (`RiveHitTestBehavior.translucent`) claims every

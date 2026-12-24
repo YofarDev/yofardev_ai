@@ -97,10 +97,10 @@ import '../utils/logger.dart';
 final GetIt getIt = GetIt.instance;
 
 /// Registers every dependency. The overrides are seams for the macOS capture
-/// harness (`integration_test/wow_capture_test.dart`, M6): [ttsSynthesizer]
+/// harness (`integration_test/wow_capture_test.dart`): [ttsSynthesizer]
 /// replaces on-device TTS, [tools] the agent's tool list, [foleyPlayer]
-/// the foley players (M8: the harness logs what played) and [haptics] the
-/// haptics sink (M9: the harness logs the drag haptics). Production passes
+/// the foley players (the harness logs what played) and [haptics] the
+/// haptics sink (the harness logs the drag haptics). Production passes
 /// none of them.
 /// The app lifecycle observer that pauses the world clock and weather sync.
 WorldLifecycleObserver? _worldObserver;
@@ -137,7 +137,7 @@ Future<void> setupServiceLocator({
     () => PhononTtsDatasource(engine: getIt<PhononTtsEngine>()),
   );
   getIt.registerLazySingleton<InterruptionService>(() => InterruptionService());
-  // The system's reduce-motion switch, followed live (M11 ruling 18): the
+  // The system's reduce-motion switch, followed live: the
   // services below that are not widgets read it through here.
   getIt.registerLazySingleton<ReduceMotionSource>(
     ReduceMotionSource.platform,
@@ -170,12 +170,12 @@ Future<void> setupServiceLocator({
   );
 
   // LLM services
-  getIt.registerLazySingleton<LlmService>(() {
-    final LlmService service = LlmService();
-    service.setConfigManager(getIt<LlmConfigManager>());
-    return service;
-  });
-  getIt.registerLazySingleton<FakeLlmService>(() => FakeLlmService());
+  getIt.registerLazySingleton<LlmService>(
+    () => LlmService(configManager: getIt<LlmConfigManager>()),
+  );
+  getIt.registerLazySingleton<FakeLlmService>(
+    () => FakeLlmService(realService: getIt<LlmService>()),
+  );
 
   if (kDebugMode) {
     getIt.registerLazySingleton<LlmServiceInterface>(
@@ -201,7 +201,7 @@ Future<void> setupServiceLocator({
       // Weather for the user's own location also moves the world's sky.
       onOwnLocationReport: (WeatherReport report) =>
           getIt<WorldStateService>().applyWeather(report),
-      // Any city's weather shows on the tablet (M8 ruling 14), never in the
+      // Any city's weather shows on the tablet, never in the
       // world.
       onWeatherReport: (WeatherReport report) =>
           getIt<TabletWeatherSource>().report(report),
@@ -218,7 +218,7 @@ Future<void> setupServiceLocator({
   );
   getIt.registerLazySingleton<SettingsRepository>(
     () => SettingsRepositoryImpl(
-      // The live setting the foley and the beds follow (M8).
+      // The live setting the foley and the beds follow.
       onSoundEffectsChanged: (bool enabled) =>
           getIt<SoundEffectsSetting>().set(enabled),
     ),
@@ -242,7 +242,7 @@ Future<void> setupServiceLocator({
     () => AudioAmplitudeService(),
   );
   getIt.registerLazySingleton<VoiceEffectsService>(() => VoiceEffectsService());
-  // Foley, haptics and the ambient beds (moonshot M8 rulings 10-12): they
+  // Foley, haptics and the ambient beds: they
   // follow the sound-effects setting (loaded below) and pause with the app.
   getIt.registerLazySingleton<SoundEffectsSetting>(
     SoundEffectsSetting.new,
@@ -272,7 +272,7 @@ Future<void> setupServiceLocator({
   getIt.registerLazySingleton<FrameTimingSource>(
     () => SchedulerFrameTimingSource(),
   );
-  // Moonshot M11: the thermal state through our own channel where the
+  // The thermal state through our own channel where the
   // native side implements it; elsewhere always nominal.
   getIt.registerLazySingleton<ThermalSource>(
     () =>
@@ -345,9 +345,9 @@ Future<void> setupServiceLocator({
       getIt<PropReactionService>(),
       getIt<SoundRepository>(),
       director: getIt<PerformanceDirector>(),
-      // Reduce motion turns a journey into a cross-fade cut (ruling 18).
+      // Reduce motion turns a journey into a cross-fade cut.
       reduceMotion: () => getIt<ReduceMotionSource>().value,
-      // the book journey's riffles and cover land (v15)
+      // the book journey's riffles and cover land
       foley: getIt<FoleyService>(),
     ),
   );
@@ -496,7 +496,7 @@ Future<void> setupServiceLocator({
       streamingCues: getIt<ChatStreamingService>().streamingCues,
       director: getIt<PerformanceDirector>(),
       moods: getIt<AppLifecycleService>().moodEvents,
-      // The current chat's persona sets the body language (M10 ruling 10).
+      // The current chat's persona sets the body language.
       personas: getIt<AppLifecycleService>().personaEvents,
       toolActivity: getIt<ChatStreamingService>().toolActivity,
       composer: getIt<ComposerActivityService>().activity,
@@ -537,7 +537,7 @@ Future<void> setupServiceLocator({
     ),
   );
   getIt<FacePerformer>();
-  // The camera director (moonshot M7): eager, so it sees every sentence from
+  // The camera director: eager, so it sees every sentence from
   // the start. Reduce motion is read here and kept current by the Home stage;
   // the talking phase comes from the Home stage too.
   getIt.registerLazySingleton<CameraDirector>(
@@ -559,7 +559,7 @@ Future<void> setupServiceLocator({
     dispose: (CameraFeed feed) => feed.dispose(),
   );
   getIt<CameraFeed>();
-  // The scene NPCs (moonshot M8): eager like the camera, so the feed hears
+  // The scene NPCs: eager like the camera, so the feed hears
   // every sentence, scene event and tier change from the start. The scene,
   // the talking phase, reduce motion and the pokes come from the Home stage.
   getIt.registerLazySingleton<NpcDirector>(
@@ -580,10 +580,10 @@ Future<void> setupServiceLocator({
     dispose: (NpcFeed feed) => feed.dispose(),
   );
   getIt<NpcFeed>();
-  // Reduce motion followed live by the services that are not widgets (M11
-  // ruling 18): the parallax reads 0, the idle ladder holds, the camera
-  // locks medium and the NPCs jump as soon as the switch flips. (The Home
-  // stage also pushes MediaQuery's flag to the camera and the NPCs.)
+  // Reduce motion followed live by the services that are not widgets: the
+  // parallax reads 0, the idle ladder holds, the camera locks medium and the
+  // NPCs jump as soon as the switch flips. (The Home stage also pushes
+  // MediaQuery's flag to the camera and the NPCs.)
   getIt<ReduceMotionSource>().addListener(() {
     final bool reduce = getIt<ReduceMotionSource>().value;
     getIt<ParallaxSource>().refresh();
@@ -608,7 +608,7 @@ Future<void> setupServiceLocator({
                 animation.sceneEvent == SceneEvent.flare,
           )
           .map((AvatarAnimation _) {}),
-      // M11 ruling 11: the wind bed follows the own-location report's wind
+      // The wind bed follows the own-location report's wind
       wind: getIt<WorldStateService>().wind,
       gusts: getIt<AvatarAnimationService>().animations
           .where(

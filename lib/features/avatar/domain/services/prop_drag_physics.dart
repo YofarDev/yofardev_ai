@@ -4,7 +4,7 @@ import '../../../../core/models/geometry.dart';
 
 import '../models/scene_drag.dart';
 
-/// What a drag asks the stage to do besides moving the art (M9 ruling 9).
+/// What a drag asks the stage to do besides moving the art.
 enum DragCue {
   /// A drag began: a selection click.
   start,
@@ -22,7 +22,7 @@ enum DragCue {
   flare,
 }
 
-/// The physics of one scene drag handle (contract v12, M9 ruling 8): pure
+/// The physics of one scene drag handle (contract v12): pure
 /// and frame-ticked. Every input carries its time (`t`, from one injected
 /// clock); [tick] advances the springs, the inertia and the fades. Points are
 /// artboard px in the handle's rest frame (its plane's parallax offset
@@ -195,7 +195,7 @@ abstract class PropDragPhysics {
     _halt();
   }
 
-  /// A screen reader's custom action on the handle (M11 ruling 17): one
+  /// A screen reader's custom action on the handle: one
   /// drag's worth, all at [t], so no velocity is measured (no fling). A
   /// pull goes all the way down and lets go (its threshold action, the
   /// spring back); a spin turns [accessibleSpinStep]; an aim steps

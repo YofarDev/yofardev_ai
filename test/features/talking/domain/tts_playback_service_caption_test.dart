@@ -27,7 +27,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       service.cancelAnimation();
 
-      // M2: the sentence's SpeechTimelineEvent sits between the two.
+      // The sentence's SpeechTimelineEvent sits between the two.
       expect(events[0], isA<SpeakingStartedEvent>());
       expect(events[1], isA<SpeechTimelineEvent>());
       expect(events[2], isA<CaptionEvent>());

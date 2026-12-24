@@ -12,7 +12,7 @@ import 'package:rive/rive.dart';
 import 'package:yofardev_ai/core/design/rive/rive_vm_binding.dart';
 import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contract.dart';
 
-/// The front weather's splashes, read from the real runtime (M12 ruling 6).
+/// The front weather's splashes, read from the real runtime.
 ///
 /// Every scene with a `SceneFront` ([AvatarRiveContract.sceneFrontScenes])
 /// gets its front drawn the way `RiveSceneView` draws it (the same artboard,
@@ -22,10 +22,10 @@ import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contra
 /// bottom band where the splashes land, the strong pixels (alpha > [_strong])
 /// that lie in a flat run of at least [_minRun] px: a splash ring's rim (0xA0
 /// over the mist). A streak (0x50) over the mist stays under the line, and
-/// where two streaks cross (forestCabin's sheet) the run stays short. Before
-/// M12 the splash keys pointed at another artboard's ease and the runtime
-/// dropped them: no grab of any front scene had one such pixel (M12 lane F:
-/// 0 of 30 in each; after the fix 19-25 of 30).
+/// where two streaks cross (forestCabin's sheet) the run stays short. Once,
+/// the splash keys pointed at another artboard's ease and the runtime
+/// dropped them: no grab of any front scene had one such pixel
+/// (0 of 30 in each; after the fix 19-25 of 30).
 ///
 ///     flutter test integration_test/front_splash_test.dart -d macos \
 ///       [--dart-define=OUT=<dir>] [--dart-define=FRONT_SCALE=1]

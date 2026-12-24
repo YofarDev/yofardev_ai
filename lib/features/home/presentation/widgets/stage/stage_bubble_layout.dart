@@ -24,7 +24,7 @@ typedef BubblePlan = ({BubbleSide side, double maxWidth});
 /// along its bottom edge (0..1, `SpeechBubbleBorder.tailAt`).
 typedef BubblePlacement = ({Rect rect, double tailAt});
 
-/// The speech bubble's geometry (moonshot M10 ruling 13), pure, in
+/// The speech bubble's geometry, pure, in
 /// stage-local px.
 ///
 /// The bubble sits beside the mouth on the side with more room, never over
@@ -168,7 +168,7 @@ abstract final class StageBubbleLayout {
   static const double _slack = 0.01;
 }
 
-/// A critically damped follow of the bubble's anchor (M10 ruling 13): about
+/// A critically damped follow of the bubble's anchor: about
 /// [frequency] Hz, no overshoot, and target moves under [deadband] dp are
 /// ignored, so per-frame noise never moves the bubble.
 class BubbleFollow {

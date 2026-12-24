@@ -12,7 +12,7 @@ import 'package:yofardev_ai/features/home/presentation/widgets/home_content_stac
 import '../../helpers/rive_test_assets.dart';
 import 'stage_harness.dart';
 
-/// M11 rulings 17, 18 and 20 on the whole Home stage: the screen-reader
+/// Accessibility on the whole Home stage: the screen-reader
 /// path (top chips, the stage node, the bottom chrome), the stage's actions
 /// reaching the tap's path, the More menu's rows and the picker's tiles in
 /// order, and reduce motion's cross-fade cut.

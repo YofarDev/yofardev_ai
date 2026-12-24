@@ -1,4 +1,4 @@
-// Face and speech traces for the art critic (moonshot M2/M3), driven by the
+// Face and speech traces for judging the animation, driven by the
 // real speech analyzer and FacePerformer at 60 fps. It runs under
 // `flutter test` (the performer reaches Flutter through the talking barrel);
 // arguments come from the environment and the JSON goes to FACE_OUT:

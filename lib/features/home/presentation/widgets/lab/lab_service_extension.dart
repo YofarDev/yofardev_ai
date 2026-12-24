@@ -81,7 +81,7 @@ developer.ServiceExtensionResponse _ok(
 const String _rainKey = 'rain';
 const String _fogKey = 'fog';
 
-/// The quality tier (M11): `low`, `high` or `ultra` forces it
+/// The quality tier: `low`, `high` or `ultra` forces it
 /// ([QualityTierService.forceTier]), `auto` back to the computed tier.
 /// The state also reports `tierEffective`, the tier in force.
 const String _tierKey = 'tier';
@@ -109,7 +109,7 @@ _Override<QualityTier> _tierParam(String? value, QualityTierService? quality) {
   );
 }
 
-/// The sky params (M9), also world state: `moonPhase` (-1 = the moon as
+/// The sky params, also world state: `moonPhase` (-1 = the moon as
 /// drawn before v12, 0..1 a phase, `null` back to the calendar), `festive`
 /// (0..1, `null` back to the calendar) and `date` (`YYYY-MM-DD` pins the
 /// clock's date and keeps its time of day, `null` unpins the clock).
@@ -117,7 +117,7 @@ const String _moonPhaseKey = 'moonPhase';
 const String _festiveKey = 'festive';
 const String _dateKey = 'date';
 
-/// The season and wind params (M11), world state too: `spring` and `autumn`
+/// The season and wind params, world state too: `spring` and `autumn`
 /// (0..1, `null` back to the calendar) and `wind` (0..1, `null` = unknown,
 /// as before any own-location weather report). A real report replaces a
 /// hand-set wind, as it does the rain.

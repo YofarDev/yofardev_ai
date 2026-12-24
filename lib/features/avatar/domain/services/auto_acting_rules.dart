@@ -1,12 +1,12 @@
 import '../../../../core/models/avatar_gesture.dart';
 import '../../../../core/models/performance/performance.dart';
 
-/// The auto gestures of [sentence] in a persona's body language (moonshot
-/// M10 ruling 9): the rules' gestures ([gesturesFor]) each swapped through
-/// [profile]'s bias, or, on a beat ([isBeat]), the persona's beat gesture.
-/// Deterministic: the swap is picked by the sentence's [index]. The normal
-/// profile returns [gesturesFor] unchanged. The gesture rate (how many of
-/// these fire) is the director's, not this function's.
+/// The auto gestures of [sentence] in a persona's body language: the rules'
+/// gestures ([gesturesFor]) each swapped through [profile]'s bias, or, on a
+/// beat ([isBeat]), the persona's beat gesture. Deterministic: the swap is
+/// picked by the sentence's [index]. The normal profile returns [gesturesFor]
+/// unchanged. The gesture rate (how many of these fire) is the director's, not
+/// this function's.
 List<AvatarGesture> personaGesturesFor(
   String sentence,
   BodyLanguageProfile profile,
@@ -37,7 +37,7 @@ bool isBeat(String sentence) {
 /// Auto requests lose to LLM cues and are rate-limited by the cooldown.
 ///
 /// In order: a question thinks; a list of [minListItems] or more items
-/// (ordinal words, numbered or bulleted items, M8 ruling 4) counts; a leading
+/// (ordinal words, numbered or bulleted items) counts; a leading
 /// yes nods; a leading no shakes the head.
 List<AvatarGesture> gesturesFor(String sentence) {
   final String text = sentence.trim().toLowerCase();

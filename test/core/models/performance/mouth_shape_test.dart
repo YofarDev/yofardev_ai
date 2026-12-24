@@ -37,7 +37,7 @@ void main() {
         MouthShape.forViseme(Viseme.aa),
         const MouthShape(jaw: 0.9, stretch: 0.15),
       );
-      // M3 (critique 5): f/v tucks the lower lip under the upper teeth with
+      // f/v tucks the lower lip under the upper teeth with
       // the lips a little wide; s keeps the teeth together, lip down
       expect(
         MouthShape.forViseme(Viseme.ff),
@@ -65,7 +65,7 @@ void main() {
         MouthShape.forViseme(Viseme.rr),
         const MouthShape(jaw: 0.2, pucker: 0.7),
       );
-      // ruling 16b: a rounded /u/ keeps a moderate jaw, fully rounded lips
+      // a rounded /u/ keeps a moderate jaw, fully rounded lips
       expect(
         MouthShape.forViseme(Viseme.ou),
         const MouthShape(jaw: 0.28, pucker: 1),

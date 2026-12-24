@@ -14,7 +14,7 @@ abstract final class SceneLights {
   static const double _ambientAmount = 0.35;
 
   /// How far the key and ambient colours lean toward [AppPalette.dayKey] /
-  /// [AppPalette.dayAmbient] at full daylight (M7 ruling 12).
+  /// [AppPalette.dayAmbient] at full daylight.
   static const double dayLean = 0.35;
 
   /// The rig of [scene] at the time of day [daylight] (0 night .. 1 day):

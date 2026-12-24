@@ -2,21 +2,21 @@ import 'dart:math' as math;
 
 import '../models/npc_intent.dart';
 
-/// The beach's gulls (moonshot M9 ruling 10): the second NPC slot's behaviour
+/// The beach's gulls: the second NPC slot's behaviour
 /// tree, pure. An injected clock value per call, inputs as arguments,
 /// output a [NpcIntent] for `npc2`, `npc2X` and `npc2Look`.
 ///
 /// They start `away` (off the right edge, `npc2X` 1). After [calmToLand] of
 /// calm they land (`move`, `npc2X` 1 → 0 over [landLength] facing left,
-/// `npc2Look` [landLook], then `idle`: they peck on the sand). Anything that startles them ([startle]: a `seagulls` or
-/// `bigWave` event, a poke of the `seagull` prop, the crab's react) or, while
-/// they stand there, rain ≥ [rainAway] or the avatar speaking with arousal ≥
-/// [excitedArousal] makes them `react` for [reactLength] and then fly off
-/// (`move`, `npc2X` 0 → 1 over [fleeLength] facing right, `npc2Look`
-/// [flyOffLook]) to `away`. The calm timer
-/// restarts at every disturbance, and rain ≥ [rainAway] or an excited avatar
-/// keep them away. Under reduce motion nothing flies: they appear and vanish
-/// (after [jumpLength] away on landing).
+/// `npc2Look` [landLook], then `idle`: they peck on the sand). Anything that
+/// startles them ([startle]: a `seagulls` or `bigWave` event, a poke of the
+/// `seagull` prop, the crab's react) or, while they stand there, rain ≥
+/// [rainAway] or the avatar speaking with arousal ≥ [excitedArousal] makes them
+/// `react` for [reactLength] and then fly off (`move`, `npc2X` 0 → 1 over
+/// [fleeLength] facing right, `npc2Look` [flyOffLook]) to `away`. The calm
+/// timer restarts at every disturbance, and rain ≥ [rainAway] or an excited
+/// avatar keep them away. Under reduce motion nothing flies: they appear and
+/// vanish (after [jumpLength] away on landing).
 class GullFlock {
   /// How long the landing flight takes, `npc2X` 1 → 0.
   static const Duration landLength = Duration(milliseconds: 2500);

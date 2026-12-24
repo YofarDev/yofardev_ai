@@ -18,7 +18,7 @@ Duration _settle(PropDragPhysics physics, Duration from) {
   return t;
 }
 
-/// M11 ruling 17: a screen reader's custom action on a scene's drag handle
+/// A screen reader's custom action on a scene's drag handle
 /// runs one drag's worth through the same physics and cues as a finger.
 void main() {
   group('pull: the threshold action, then the spring back', () {

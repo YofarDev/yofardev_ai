@@ -73,7 +73,7 @@ void main() {
     expect(prompt, isNot(contains('signature')));
   });
 
-  test('the ten scenes and their events are listed (M11)', () async {
+  test('the ten scenes and their events are listed', () async {
     when(() => settings.getBaseSystemPrompt('en')).thenAnswer(
       (_) async => r'$PERSONA scenes: $backgroundList events: $sceneEventList',
     );

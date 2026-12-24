@@ -58,7 +58,7 @@ class StageComposer extends StatefulWidget {
 
   /// The light impact when the mic starts or stops, on phones (null: none).
   /// Home routes it through `FoleyService.haptic`, so the sound-effects
-  /// setting and the system's haptics switch both gate it (M11 ruling 22).
+  /// setting and the system's haptics switch both gate it.
   final VoidCallback? onHaptic;
 
   static const double height = 56;

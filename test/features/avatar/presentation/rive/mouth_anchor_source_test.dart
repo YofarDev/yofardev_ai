@@ -5,7 +5,7 @@ import 'package:yofardev_ai/core/models/performance/performance.dart';
 import 'package:yofardev_ai/features/avatar/presentation/rive/mouth_anchor_source.dart';
 
 void main() {
-  group('reading cadence (M11 ruling 13)', () {
+  group('reading cadence', () {
     List<bool> takes(MouthAnchorSource source, int n) =>
         List<bool>.generate(n, (_) => source.takeReading());
 

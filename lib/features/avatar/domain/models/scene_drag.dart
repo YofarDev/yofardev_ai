@@ -3,7 +3,7 @@ import '../../../../core/models/geometry.dart';
 
 import '../../../../core/models/avatar_scene.dart';
 
-/// How a scene's drag handle answers the finger (contract v12, M9 ruling 8).
+/// How a scene's drag handle answers the finger (contract v12).
 enum DragKind {
   /// 1D down the cord, springs back on release; past [PullTuning.fire] it
   /// fires the scene's action once per pull.
@@ -26,7 +26,7 @@ enum DragKind {
 /// One `SceneVM` number a handle writes, with its contract default.
 typedef DragNumber = ({String name, double value});
 
-/// One row of `rive/CONTRACT.md`'s "Drag handles (v12)" table.
+/// One row of `rive/CONTRACT.md`'s "Drag handles" table.
 class SceneDragHandle {
   const SceneDragHandle({
     required this.id,
@@ -58,7 +58,7 @@ class SceneDragHandle {
 }
 
 /// The v12 / v14 drag handles, one per scene: the Dart mirror of the contract's
-/// "Drag handles (v12)" table (an equality test parses `rive/CONTRACT.md`),
+/// "Drag handles" table (an equality test parses `rive/CONTRACT.md`),
 /// and the geometry that places them on screen.
 abstract final class SceneDrags {
   /// The `Scene` artboard (contract: 1080×1920, drawn with `Fit.cover`).
@@ -153,7 +153,7 @@ abstract final class SceneDrags {
     (name: 'trailFade', value: 1),
   ];
 
-  /// The handle table, one per scene (CONTRACT.md "Drag handles (v12)").
+  /// The handle table, one per scene (CONTRACT.md "Drag handles").
   static const Map<AvatarScene, SceneDragHandle> handles =
       <AvatarScene, SceneDragHandle>{
         AvatarScene.livingRoom: SceneDragHandle(
@@ -209,7 +209,7 @@ abstract final class SceneDrags {
           plane: 3,
           numbers: <DragNumber>[(name: 'rope', value: 0)],
         ),
-        // v14 (M11 ruling 8): existing kinds only.
+        // Existing kinds only.
         AvatarScene.forestCabin: SceneDragHandle(
           id: 'pinwheel',
           kind: DragKind.spin,

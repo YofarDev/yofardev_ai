@@ -51,7 +51,7 @@ sealed class AvatarState with _$AvatarState {
     /// The prop held, from the director's intent (written to Rive `prop`).
     @Default(AvatarProp.none) AvatarProp prop,
 
-    /// The scene journey under way (M7), null when none.
+    /// The scene journey under way, null when none.
     JourneyState? journey,
 
     /// The scene the stage should decode ahead of a journey's cut.
@@ -65,7 +65,7 @@ sealed class AvatarState with _$AvatarState {
     /// It flips with [jacket] in the same state, so one jacket always shows.
     @Default(0.0) double journeyJacket,
 
-    /// The tablet's weather card, from the director's intent (v11).
+    /// The tablet's weather card, from the director's intent.
     @Default(TabletWeather.none) TabletWeather tabletWeather,
     @Default(0) int tabletTemp,
   }) = _AvatarState;

@@ -3,7 +3,7 @@ import 'package:yofardev_ai/core/models/performance/performance.dart';
 import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contract.dart';
 
 void main() {
-  group('TabletWeather.fromCondition (M8 ruling 14)', () {
+  group('TabletWeather.fromCondition', () {
     final Map<int, TabletWeather> table = <int, TabletWeather>{
       200: TabletWeather.storm,
       232: TabletWeather.storm,

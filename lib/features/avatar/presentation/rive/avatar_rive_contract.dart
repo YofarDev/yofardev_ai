@@ -295,7 +295,7 @@ abstract final class AvatarRiveContract {
   static const String eventGestureDone = 'gesture_done';
   static const String eventPresenceDone = 'presence_done';
 
-  /// v11: a sound belongs to this frame (footfall, cloth, latch, paper).
+  /// A sound belongs to this frame (footfall, cloth, latch, paper).
   static const String eventFoley = 'foley';
   static const String avatarEventKindProperty = 'kind';
   static const String foleyStep = 'step';
@@ -394,14 +394,14 @@ abstract final class AvatarRiveContract {
 
   /// Contract v14 `SceneVM`: the device's quality tier (enum [tierValues],
   /// default [tierDefault] = the v13 look), written by the app on every scene
-  /// load and tier change (M11 ruling 13); an older file without it ignores
+  /// load and tier change; an older file without it ignores
   /// the write.
   static const String scenePropTier = 'tier';
   static const List<String> tierValues = <String>['low', 'high', 'ultra'];
   static const String tierDefault = 'ultra';
 
   /// Contract v14 `SceneVM`: seasonal dressing (0..1, default 0 = the v13
-  /// look), written from the local date (M11 ruling 9). forestCabin,
+  /// look), written from the local date. forestCabin,
   /// campfire, livingRoom and trainCompartment bind them; the others declare
   /// and ignore them.
   static const String scenePropSpring = 'spring';
@@ -474,13 +474,13 @@ abstract final class AvatarRiveContract {
   /// mountainHut `rope` (pull): 0..1.
   static const String scenePropRope = 'rope';
 
-  /// forestCabin `pinwheel` (spin, v14): 0..1 = one turn (wraps).
+  /// forestCabin `pinwheel` (spin): 0..1 = one turn (wraps).
   static const String scenePropPinwheel = 'pinwheel';
 
-  /// trainCompartment `chain` (pull, v14): 0..1.
+  /// trainCompartment `chain` (pull): 0..1.
   static const String scenePropChain = 'chain';
 
-  /// library `ladder` (aim, v14): −1..1, the ladder along its rail.
+  /// library `ladder` (aim): −1..1, the ladder along its rail.
   static const String scenePropLadder = 'ladder';
 
   /// Every v12 drag number, by scene (the numbers a scene declares for its
@@ -570,7 +570,7 @@ abstract final class AvatarRiveContract {
   static String sceneAssetPath(String sceneId) =>
       '$scenesAssetDir/$sceneId.riv';
 
-  /// Scene posters (v12): one `<sceneId>.webp` per scene, rendered from the
+  /// Scene posters: one `<sceneId>.webp` per scene, rendered from the
   /// scene's rest pose, [posterWidth]×[posterHeight], at most
   /// [posterMaxBytes] each.
   static const String postersAssetDir = 'assets/rive/posters';
@@ -599,10 +599,10 @@ abstract final class AvatarRiveContract {
   /// the spine hinge.
   static const String journeyPropOpen = 'open';
 
-  /// v15: the book's riffle and its pop-up vignette (0..1, book only).
+  /// The book's riffle and its pop-up vignette (0..1, book only).
   static const String journeyPropUnfold = 'unfold';
 
-  /// v15: the pop-up vignette and medallion of [scene] (0..1; exactly one
+  /// The pop-up vignette and medallion of [scene] (0..1; exactly one
   /// nonzero while the book shows). The exit side shows the destination, the
   /// arrival side the origin.
   static String journeyDestProp(AvatarScene scene) =>
@@ -611,10 +611,10 @@ abstract final class AvatarRiveContract {
   /// The rocket's height off the ground (0..1, 1 = out of frame).
   static const String journeyPropLift = 'lift';
 
-  /// v11: the jacket on the book's ribbon (0..1, book only).
+  /// The jacket on the book's ribbon (0..1, book only).
   static const String journeyPropJacket = 'jacket';
 
-  /// v11: the ribbon's hook, the avatar's `grab` contact (artboard space).
+  /// The ribbon's hook, the avatar's `grab` contact (artboard space).
   static const double journeyHookX = 628;
   static const double journeyHookY = 560;
 
@@ -623,7 +623,7 @@ abstract final class AvatarRiveContract {
   static const String journeyPropLightKey = 'lightKey';
   static const String journeyPropLightAmbient = 'lightAmbient';
 
-  /// v15: the vignette's light, in the OTHER scene's rig — the destination's
+  /// The vignette's light, in the OTHER scene's rig — the destination's
   /// before the cut, the origin's from it (the vignette, hero and medallion
   /// glow; the book's own rim/shade keeps [journeyPropLightKey] and
   /// [journeyPropLightAmbient]).

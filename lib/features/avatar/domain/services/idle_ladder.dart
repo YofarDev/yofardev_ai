@@ -8,7 +8,7 @@ import '../../../../core/services/power/power_saver_source.dart';
 /// tablet now and then); 3 after 10 min (the tablet stays out). Any
 /// [onActivity] (typing, speech, a tool, a tap) starts over at 0. Battery
 /// saver or reduce motion hold the ladder at 0. The persona's idle style
-/// stretches or shortens every threshold ([thresholdScale], M10 ruling 9).
+/// stretches or shortens every threshold ([thresholdScale]).
 ///
 /// The clock is injected; a periodic timer calls [tick] once a second, and
 /// tests call [tick] themselves.

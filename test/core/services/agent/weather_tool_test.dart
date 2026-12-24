@@ -96,35 +96,32 @@ void main() {
     expect(await run(tool, <String, dynamic>{}), 'ok');
   });
 
-  test(
-    'Tokyo in fog reaches the tablet, never the world (M8 rulings 13-14)',
-    () async {
-      final WorldStateService world = WorldStateService();
-      final TabletWeatherSource tablet = TabletWeatherSource();
-      final List<TabletWeatherReading> readings = <TabletWeatherReading>[];
-      tablet.readings.listen(readings.add);
-      final WeatherTool tool = WeatherTool(
-        onOwnLocationReport: world.applyWeather,
-        onReport: tablet.report,
-        fetch: (String location, String key) async => (
-          json: '{}',
-          report: WeatherReport(
-            conditionId: location == 'current' ? 701 : 741,
-            temperatureC: location == 'current' ? 9 : 14.6,
-          ),
+  test('Tokyo in fog reaches the tablet, never the world', () async {
+    final WorldStateService world = WorldStateService();
+    final TabletWeatherSource tablet = TabletWeatherSource();
+    final List<TabletWeatherReading> readings = <TabletWeatherReading>[];
+    tablet.readings.listen(readings.add);
+    final WeatherTool tool = WeatherTool(
+      onOwnLocationReport: world.applyWeather,
+      onReport: tablet.report,
+      fetch: (String location, String key) async => (
+        json: '{}',
+        report: WeatherReport(
+          conditionId: location == 'current' ? 701 : 741,
+          temperatureC: location == 'current' ? 9 : 14.6,
         ),
-      );
-      await run(tool, <String, dynamic>{'location': 'Tokyo'});
-      await Future<void>.delayed(Duration.zero);
-      expect(world.fog.value, 0);
-      expect(world.rain.value, 0);
-      expect(readings.single.glyph, TabletWeather.fog);
-      expect(readings.single.roundedTemp, 15);
-      // the user's own place moves the world
-      await run(tool, <String, dynamic>{});
-      expect(world.fog.value, 0.5);
-      world.dispose();
-      await tablet.dispose();
-    },
-  );
+      ),
+    );
+    await run(tool, <String, dynamic>{'location': 'Tokyo'});
+    await Future<void>.delayed(Duration.zero);
+    expect(world.fog.value, 0);
+    expect(world.rain.value, 0);
+    expect(readings.single.glyph, TabletWeather.fog);
+    expect(readings.single.roundedTemp, 15);
+    // the user's own place moves the world
+    await run(tool, <String, dynamic>{});
+    expect(world.fog.value, 0.5);
+    world.dispose();
+    await tablet.dispose();
+  });
 }

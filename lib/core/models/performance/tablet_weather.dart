@@ -9,7 +9,7 @@ enum TabletWeather {
   storm,
   fog;
 
-  /// The glyph of an OpenWeather condition id (M8 ruling 14): 2xx storm,
+  /// The glyph of an OpenWeather condition id: 2xx storm,
   /// 3xx / 5xx rain, 6xx snow, 7xx fog, 800 clear, 80x clouds; anything else
   /// keeps the generic card.
   static TabletWeather fromCondition(int id) {

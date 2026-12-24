@@ -44,7 +44,7 @@ void main() {
       expect(emotionForMood(AvatarMood.happy).valence, greaterThan(0));
     });
 
-    test('happy keeps the upper lid off the iris (critic M3 round 2)', () {
+    test('happy keeps the upper lid off the iris', () {
       // lidTighten also lowers the upper lid: at 0.5 it hid a third of the
       // iris; the smile's lower-lid crescent comes from cheekRaise
       final ActionUnits au = actionUnitsForMood(AvatarMood.happy);
@@ -52,7 +52,7 @@ void main() {
       expect(au.cheekRaise, 0.6);
     });
 
-    test('angry reads as anger, not a sulk (critic M3 round 3)', () {
+    test('angry reads as anger, not a sulk', () {
       // narrowed eyes, a narrow pressed mouth, the corners only a little
       // down (not the sad arch), the nose wrinkled, the brows lowered
       final ActionUnits au = actionUnitsForMood(AvatarMood.angry);

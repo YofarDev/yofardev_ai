@@ -2,7 +2,7 @@ import '../avatar_gesture.dart';
 import '../chat.dart';
 import 'avatar_prop.dart';
 
-/// Offsets a persona adds to the avatar's rest pose (moonshot M10 ruling 9),
+/// Offsets a persona adds to the avatar's rest pose,
 /// in the contract's units: `lean` −0.15..0.2 (the contract's `lean` is
 /// 0..1, so a lean back only shows against the listening lean), `pitch`
 /// −0.25..0.1 (+ = chin up) and `roll` −0.1..0.1 (+ = toward the viewer's
@@ -96,7 +96,7 @@ class GestureSwap {
   String toString() => 'GestureSwap(from: $from, to: $to)';
 }
 
-/// A persona's body language (moonshot M10 ruling 9): pure const data the
+/// A persona's body language: pure const data the
 /// performance layer applies through the director, the face performer and
 /// the idle ladder. [normal] is the identity: today's behaviour exactly.
 ///
@@ -109,7 +109,7 @@ class GestureSwap {
 ///   brow beats and the intensity of the face's accents (clamped as before);
 /// - [idle]: the idle ladder's pace, the glances' period and the idle prop.
 ///
-/// Keyed gesture clips keep their amplitude (ruling 9): it lives in the
+/// Keyed gesture clips keep their amplitude: it lives in the
 /// procedural channels and in the choice of gesture.
 class BodyLanguageProfile {
   const BodyLanguageProfile({
@@ -192,7 +192,7 @@ class BodyLanguageProfile {
       'idle: $idle)';
 }
 
-/// One profile per persona. Ranges (ruling 9): rate 0.5–1.6, lean
+/// One profile per persona. Ranges: rate 0.5–1.6, lean
 /// −0.15–0.2, pitch −0.25–0.1, roll −0.1–0.1, motion 0.6–1.4, ladder and
 /// glance scales 0.7–1.4.
 const Map<ChatPersona, BodyLanguageProfile> _profiles =

@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/models/performance/performance.dart';
 
 void main() {
-  test('ruling 14 frame budgets', () {
+  test('frame budgets', () {
     expect(QualityTier.low.frameBudgetMs, 16.7);
     expect(QualityTier.high.frameBudgetMs, 11.1);
     expect(QualityTier.ultra.frameBudgetMs, 8.3);
@@ -19,7 +19,7 @@ void main() {
     expect(QualityTier.lowest(<QualityTier>[]), QualityTier.ultra);
   });
 
-  test('ruling 13 gates: low drops the front, parallax, creep and tints', () {
+  test('low drops the front, parallax, creep and tints', () {
     for (final QualityTier tier in QualityTier.values) {
       final bool rich = tier != QualityTier.low;
       expect(tier.allowsSceneFront, rich, reason: tier.name);

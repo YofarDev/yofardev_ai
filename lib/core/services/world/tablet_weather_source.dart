@@ -3,9 +3,9 @@ import 'dart:async';
 import '../../models/performance/tablet_weather.dart';
 import '../../models/weather_report.dart';
 
-/// Hands every successful weather lookup, for any city, to the performance
-/// (M8 ruling 14): the director turns it into the tablet's weather card. The
-/// world's rain and fog never come from here (own-location reports only).
+/// Hands every successful weather lookup, for any city, to the performance: the
+/// director turns it into the tablet's weather card. The world's rain and fog
+/// never come from here (own-location reports only).
 ///
 /// Nothing leaves the device: it relays the report the weather tool already
 /// fetched.

@@ -156,7 +156,7 @@ class AvatarPassage {
       'plane $planeX, window $window)';
 }
 
-/// The avatar goes INTO each threshold (v17 staging): a pure function of the
+/// The avatar goes INTO each threshold: a pure function of the
 /// family, the passage's progress `u` (0: on stage, 1: inside) and the
 /// avatar's walk position x (`Root` x, [PresenceWalk]). The progress runs on
 /// the beat's own clock over most of the walk ([exitWindow] /

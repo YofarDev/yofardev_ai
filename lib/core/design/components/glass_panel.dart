@@ -23,7 +23,7 @@ import '../tokens/app_tokens.dart';
 /// (use it for a few large surfaces, never for list items).
 ///
 /// With the system's high-contrast setting on (`MediaQuery.highContrastOf`,
-/// M11 ruling 23: the closest flag Flutter exposes to iOS "reduce
+/// The closest flag Flutter exposes to iOS "reduce
 /// transparency") the panel is solid: the opaque surface colour, a full
 /// opacity outline and no blur, whatever [level] and [blur] say.
 class GlassPanel extends StatelessWidget {

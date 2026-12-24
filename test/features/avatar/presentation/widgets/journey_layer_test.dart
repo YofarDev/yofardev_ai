@@ -270,7 +270,7 @@ void main() {
         reason: scene.name,
       );
     }
-    // its porthole shows the far scene's light (v16)
+    // its porthole shows the far scene's light
     expect(
       sink.colors[AvatarRiveContract.journeyPropVignetteKey],
       SceneLights.at(AvatarScene.beach, 0).keyColor,

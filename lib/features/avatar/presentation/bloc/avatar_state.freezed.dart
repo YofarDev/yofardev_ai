@@ -17,13 +17,13 @@ mixin _$AvatarState {
 
  AvatarStatus get status; AvatarStatusAnimation get statusAnimation; double get baseOriginalWidth; double get baseOriginalHeight; double get scaleFactor; Avatar get avatar; AvatarConfig get avatarConfig; AvatarSpecials get previousSpecialsState; BackgroundTransition get backgroundTransition; AvatarMood get mood; AvatarScene get scene; ({AvatarGesture gesture, int seq,}) get gestureEvent; ({SceneEvent sceneEvent, int seq,}) get sceneEvent; AvatarSpecials get presence;/// Where the head should look, from the director's gaze.
  HeadTarget get headTarget;/// The prop held, from the director's intent (written to Rive `prop`).
- AvatarProp get prop;/// The scene journey under way (M7), null when none.
+ AvatarProp get prop;/// The scene journey under way, null when none.
  JourneyState? get journey;/// The scene the stage should decode ahead of a journey's cut.
  AvatarScene? get preloadScene;/// The avatar holds the storybook jacket (contract v11 `jacket`): true
 /// from a book journey's grab contact to its hang contact.
  bool get jacket;/// The jacket on the journey book's ribbon (`JourneyVM.jacket`, 0..1).
 /// It flips with [jacket] in the same state, so one jacket always shows.
- double get journeyJacket;/// The tablet's weather card, from the director's intent (v11).
+ double get journeyJacket;/// The tablet's weather card, from the director's intent.
  TabletWeather get tabletWeather; int get tabletTemp;
 /// Create a copy of AvatarState
 /// with the given fields replaced by the non-null parameter values.
@@ -275,7 +275,7 @@ class _AvatarState extends AvatarState {
 @override@JsonKey() final  HeadTarget headTarget;
 /// The prop held, from the director's intent (written to Rive `prop`).
 @override@JsonKey() final  AvatarProp prop;
-/// The scene journey under way (M7), null when none.
+/// The scene journey under way, null when none.
 @override final  JourneyState? journey;
 /// The scene the stage should decode ahead of a journey's cut.
 @override final  AvatarScene? preloadScene;
@@ -285,7 +285,7 @@ class _AvatarState extends AvatarState {
 /// The jacket on the journey book's ribbon (`JourneyVM.jacket`, 0..1).
 /// It flips with [jacket] in the same state, so one jacket always shows.
 @override@JsonKey() final  double journeyJacket;
-/// The tablet's weather card, from the director's intent (v11).
+/// The tablet's weather card, from the director's intent.
 @override@JsonKey() final  TabletWeather tabletWeather;
 @override@JsonKey() final  int tabletTemp;
 

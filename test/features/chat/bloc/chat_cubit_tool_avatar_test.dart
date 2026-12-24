@@ -164,7 +164,7 @@ void main() {
         model: 'test-model',
       ),
     );
-    llm = FakeLlmService.forTest(delegate);
+    llm = FakeLlmService(realService: delegate);
 
     titles = _MockChatTitleService();
     when(() => titles.shouldGenerateTitle(any())).thenReturn(false);

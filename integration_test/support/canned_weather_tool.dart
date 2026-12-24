@@ -4,10 +4,10 @@ import 'package:yofardev_ai/core/models/function_info.dart';
 import 'package:yofardev_ai/core/models/weather_report.dart';
 import 'package:yofardev_ai/core/services/agent/agent_tool.dart';
 
-/// `getCurrentWeather` with a canned Tokyo answer after [delay] (M6 ruling
-/// 3): the storyboard's tool runs long enough for the tablet to come out and
-/// the eyes to scan it, and the real tool (the owner's OpenWeather key, the
-/// network) is never called.
+/// `getCurrentWeather` with a canned Tokyo answer after [delay]: the
+/// storyboard's tool runs long enough for the tablet to come out and the eyes
+/// to scan it, and the real tool (the owner's OpenWeather key, the network) is
+/// never called.
 class CannedWeatherTool extends AgentTool {
   CannedWeatherTool({
     this.delay = const Duration(milliseconds: 2500),
@@ -16,7 +16,7 @@ class CannedWeatherTool extends AgentTool {
 
   final Duration delay;
 
-  /// M8: hears the canned report like the real tool's `onReport` (any city),
+  /// Hears the canned report like the real tool's `onReport` (any city),
   /// so the tablet's weather card shows Tokyo's light rain at 18 °C.
   final void Function(WeatherReport report)? onReport;
 

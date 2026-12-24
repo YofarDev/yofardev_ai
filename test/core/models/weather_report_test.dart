@@ -98,7 +98,7 @@ void main() {
     });
   });
 
-  group('temperature (M8 tablet card)', () {
+  group('temperature (tablet card)', () {
     test('main.temp is parsed in °C', () {
       final WeatherReport r = WeatherReport.fromOpenWeather(<String, dynamic>{
         'weather': <dynamic>[
@@ -126,7 +126,7 @@ void main() {
     });
   });
 
-  group('fogIntensity per condition (M8 ruling 13)', () {
+  group('fogIntensity per condition', () {
     final Map<int, double> table = <int, double>{
       701: 0.5,
       711: 0.3,
@@ -187,7 +187,7 @@ void main() {
     });
   });
 
-  group('wind (M11 ruling 11)', () {
+  group('wind', () {
     Map<String, dynamic> body(Map<String, dynamic> extra) => <String, dynamic>{
       'weather': <Map<String, dynamic>>[
         <String, dynamic>{'id': 803},

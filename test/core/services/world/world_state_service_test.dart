@@ -41,7 +41,7 @@ void main() {
     expect(calls, 2);
   });
 
-  group('fog (M8 ruling 13)', () {
+  group('fog', () {
     test('defaults to 0; setFog clamps and ignores NaN', () {
       expect(world.fog.value, 0);
       world.setFog(0.4);

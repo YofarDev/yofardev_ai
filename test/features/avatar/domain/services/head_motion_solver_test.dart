@@ -953,7 +953,7 @@ void main() {
     });
   });
 
-  group('HeadMotionSolver follows the face (M3 critic round 2)', () {
+  group('HeadMotionSolver follows the face', () {
     HeadMotionSolver still() => HeadMotionSolver(
       params: const HeadMotionParams(driftYaw: 0, driftPitch: 0, nodDepth: 0),
     );
@@ -965,19 +965,24 @@ void main() {
       return 0.6 * 0.5 * math.log((1 + x) / (1 - x)) / 2.85;
     }
 
-    test('the face follow-through reads: 1.5x the head gain, the roll in full '
-        '(critic M3 round 3)', () {
-      const HeadMotionParams p = HeadMotionParams();
-      expect(p.faceHairGain, closeTo(1.5 * p.hairGain, 1e-9));
-      expect(p.faceHairGain, 2.85);
-      expect(p.faceHairRoll, 1.0);
-      // a 0.1 nod offsets the fringe 1.5x as far as round 2 did (before the
-      // soft limit bends it)
-      final HeadMotionSolver solver = still();
-      solver.followFace(const FaceFrame(nodPitch: -0.1));
-      final HeadPose first = solver.step(const Duration(milliseconds: 1));
-      expect(first.hairLagPitch, closeTo(0.6 * _tanh(2.85 * 0.1 / 0.6), 2e-3));
-    });
+    test(
+      'the face follow-through reads: 1.5x the head gain, the roll in full',
+      () {
+        const HeadMotionParams p = HeadMotionParams();
+        expect(p.faceHairGain, closeTo(1.5 * p.hairGain, 1e-9));
+        expect(p.faceHairGain, 2.85);
+        expect(p.faceHairRoll, 1.0);
+        // a 0.1 nod offsets the fringe 1.5x as far as round 2 did (before the
+        // soft limit bends it)
+        final HeadMotionSolver solver = still();
+        solver.followFace(const FaceFrame(nodPitch: -0.1));
+        final HeadPose first = solver.step(const Duration(milliseconds: 1));
+        expect(
+          first.hairLagPitch,
+          closeTo(0.6 * _tanh(2.85 * 0.1 / 0.6), 2e-3),
+        );
+      },
+    );
 
     test('a nod drives the hair: 12 % overshoot, settled by 250 ms', () {
       final HeadMotionSolver solver = still();

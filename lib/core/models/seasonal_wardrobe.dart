@@ -1,6 +1,6 @@
 import 'avatar_config.dart';
 
-/// The avatar's December outfit (moonshot M9 ruling 13, M10 ruling 5).
+/// The avatar's December outfit.
 ///
 /// From 1 to 31 December a chat whose stored outfit is the default (hat
 /// `noHat`, top `pinkHoodie`, costume `none`, and no tint on either) is

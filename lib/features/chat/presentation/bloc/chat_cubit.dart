@@ -147,7 +147,7 @@ class ChatCubit extends Cubit<ChatState> {
 
   /// Announces the current chat's persona whenever another chat becomes
   /// current (or its persona changes): the avatar's body language follows
-  /// it through [AppLifecycleService] (M10 ruling 10), like the mood.
+  /// it through [AppLifecycleService], like the mood.
   @override
   void onChange(Change<ChatState> change) {
     super.onChange(change);

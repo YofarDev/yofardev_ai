@@ -79,7 +79,7 @@ class LabConfig {
   /// leaves the scene to the live source.
   final Offset? parallax;
 
-  /// The camera framing of the stage, cut to by hand (moonshot M7).
+  /// The camera framing of the stage, cut to by hand.
   final Shot shot;
 
   /// A hand-set scene NPC pose (contract v11 `npc`, `npcX`, `npcLook`); null

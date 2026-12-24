@@ -43,14 +43,14 @@ import './stage/stage_top_bar.dart';
 /// - the [StatusGlow] behind the composer, shaped by the talking phase;
 /// - at the bottom, above the keyboard or the system bar: the running-tool
 ///   chip, the live caption and the [StageComposer];
-/// - the speech bubble beside the avatar's mouth ([StageCaptionBubble], M10),
+/// - the speech bubble beside the avatar's mouth ([StageCaptionBubble]),
 ///   which carries the live caption whenever it can.
 ///
 /// [speech] and [composerActivity] go to the composer; [onStartDemo] to the
 /// More menu. [parallax] feeds the scene's depth planes, and hears the
 /// pointer's position over the stage (hover, on desktop and web).
 ///
-/// [quality] (M11 rulings 12–13) gates the stage per tier (the scene, the
+/// [quality] gates the stage per tier (the scene, the
 /// avatar, the bubble and the mouth anchor's cadence follow its tier), starts
 /// the benchmark when the first scene shows and lets the drift watch sample
 /// while the stage is on screen with the app resumed.
@@ -244,7 +244,7 @@ class _HomeContentStackState extends State<HomeContentStack>
   Widget build(BuildContext context) {
     // No MediaQuery read here: the keyboard and the safe area only move the
     // chrome (the slots below), never the Rive views.
-    // Screen-reader order (M11 ruling 20): the top chips, the stage, then
+    // Screen-reader order: the top chips, the stage, then
     // the bottom chrome (tool chip, caption, composer).
     final Widget stack = Stack(
       fit: StackFit.expand,
@@ -299,7 +299,7 @@ class _HomeContentStackState extends State<HomeContentStack>
           voiceEngine: widget.voiceEngine,
           llm: widget.llm,
         ),
-        // Low tier: the mouth is read once per sentence (M11 ruling 13).
+        // Low tier: the mouth is read once per sentence.
         BlocListener<CaptionCubit, CaptionState>(
           listenWhen: (CaptionState previous, CaptionState current) =>
               previous.seq != current.seq,
@@ -337,7 +337,7 @@ void tapProp(
   cubit.onPropTapped(cubit.state.scene, propId);
 }
 
-/// Reduce motion (M11 ruling 18): a journey is a cross-fade cut. While a
+/// Reduce motion: a journey is a cross-fade cut. While a
 /// reduced journey has the stage faded out ([JourneyState.fadedOut]) the
 /// stage fades to the background colour over [JourneyTiming.reducedFade]
 /// and back once the new scene shows. Under the chrome; it never takes a
@@ -411,7 +411,7 @@ class _CameraStageState extends State<_CameraStage> {
           listener: (BuildContext context, TalkingState state) =>
               camera.setPhase(state.phase),
         ),
-        // A journey holds the camera wide (M7 ruling 3.2).
+        // A journey holds the camera wide.
         BlocListener<AvatarCubit, AvatarState>(
           listenWhen: (AvatarState previous, AvatarState current) =>
               (previous.journey == null) != (current.journey == null),
@@ -429,7 +429,7 @@ class _CameraStageState extends State<_CameraStage> {
 }
 
 /// Feeds the [npc] director and the ambient [beds] what only the widget tree
-/// knows (M8): the scene on screen (a journey changes it at its cut, where
+/// knows: the scene on screen (a journey changes it at its cut, where
 /// the beds cross-fade), and for the NPC the talking phase and the user's
 /// reduce-motion setting. With neither it is [child] itself.
 class _StageFeeds extends StatefulWidget {
@@ -565,7 +565,7 @@ class _RiveStage extends StatelessWidget {
           festive: world?.festive,
           spring: world?.spring,
           autumn: world?.autumn,
-          // M9 drags: none while a journey runs; their haptics and sounds
+          // Drags: none while a journey runs; their haptics and sounds
           // follow the sound-effects setting like the foley.
           dragController: dragController,
           dragsEnabled: avatarState.journey == null,
@@ -585,7 +585,7 @@ class _RiveStage extends StatelessWidget {
             foley: foley,
             npc: npc,
           ),
-          // M7 journeys: the destination decodes during the walk-off, and
+          // Journeys: the destination decodes during the walk-off, and
           // the cut waits for it on screen.
           preload: avatarState.preloadScene,
           onSceneShown: (AvatarScene scene) {
@@ -593,7 +593,7 @@ class _RiveStage extends StatelessWidget {
             onStageShown?.call();
           },
           tier: tier,
-          // The avatar, between the scene and its front weather (v9).
+          // The avatar, between the scene and its front weather.
           // Narrow scope: only the avatar view depends on the whole
           // TalkingState (mouth + phase); a mouth change must not rebuild
           // the scene view, the glow or the chrome.
@@ -724,7 +724,7 @@ class _BottomChrome extends StatelessWidget {
       padding.left + AppSpace.lg,
       padding.top + AppSpace.sm + AppIconButton.hitSize + AppSpace.sm,
       padding.right + AppSpace.lg,
-      // the tool chip wraps to two lines under large text (M11 ruling 19)
+      // the tool chip wraps to two lines under large text
       bottom +
           toolChipReserve *
               math.max(1.0, MediaQuery.textScalerOf(context).scale(1)),

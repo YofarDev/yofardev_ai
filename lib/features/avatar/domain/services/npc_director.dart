@@ -76,8 +76,7 @@ class _Move {
   bool done(DateTime now) => progress(now) >= 1;
 }
 
-/// The behaviour trees of the scene NPCs (moonshot M8 ruling 9, M9 ruling 11,
-/// M11 ruling 7),
+/// The behaviour trees of the scene NPCs,
 /// one per scene, pure: an injected clock and [math.Random], inputs through
 /// setters (fed by `NpcFeed` and the Home stage), output [intent].
 ///
@@ -136,7 +135,7 @@ class _Move {
 ///   notice [mentionNoticeLength]; the avatar speaking with arousal ≥
 ///   [wakeArousal] → notice; each wakes it. Awake, it idles with a scurry to a
 ///   random `npcX` every [mouseScurryMinGap] to [mouseScurryMaxGap] (the only
-///   use of its move cycle; M11 interpretation); after [calmToSleep] of calm
+///   use of its move cycle); after [calmToSleep] of calm
 ///   it scurries back to the shelf and sleeps.
 ///
 /// - **gulls** (beach only, the second slot, [gullIntent]; see [GullFlock]):
@@ -146,9 +145,9 @@ class _Move {
 ///   rain ≥ [GullFlock.rainAway] → react, then fly off to away.
 ///
 /// **Low tier** ([QualityTier.low]): nothing runs, the NPC holds
-/// [NpcIntent.rest] and the gulls stay away. **Reduce motion**: no `move` (a position changes only
-/// while the NPC is away, for [jumpLength]), no `react` (notice instead),
-/// no drift.
+/// [NpcIntent.rest] and the gulls stay away. **Reduce motion**: no `move` (a
+/// position changes only while the NPC is away, for [jumpLength]), no `react`
+/// (notice instead), no drift.
 ///
 /// "Toward the avatar" ([lookToAvatar]) depends on which side of the
 /// centre-standing avatar the NPC is: every v10 spot is right of it (look
@@ -173,8 +172,8 @@ class NpcDirector {
     _update();
   }
 
-  // — timings and thresholds (ruling 9) —
-  // walk lengths from the scene art (M8 execution ruling 37): the cat
+  // — timings and thresholds —
+  // walk lengths from the scene art: the cat
   // walks its whole path at about 0.13 npcX/s with no foot slide, the crab
   // scuttles at about 0.45/s
   static const Duration reactLength = Duration(milliseconds: 1600);
@@ -191,7 +190,7 @@ class NpcDirector {
   static const Duration driftMaxGap = Duration(seconds: 14);
   static const Duration jumpLength = Duration(milliseconds: 400);
 
-  // M9 ruling 11, rates measured from the built art (rive/tools/scene_npc.py):
+  // Rates measured from the built art (rive/tools/scene_npc.py):
   // the fish swims its ~28 px bowl at 0.5 npcX/s, the pigeon walks at
   // 0.354 npcX/s (whole path ~2.8 s) and the dog trots at 1.042 npcX/s (whole
   // path ~0.96 s), all without foot slide. Partial moves take distance / rate.
@@ -219,11 +218,11 @@ class NpcDirector {
   /// The whole path, 0 → 1 (~0.87 s).
   static final Duration dogTrotLength = travelTime(1, dogTrotRate);
 
-  // M11 ruling 7. The squirrel's and the ladybug's rates are measured from
+  // The squirrel's and the ladybug's rates are measured from
   // the built art (`scene_forest_cabin.squirrel_run_speed()` 0.1767 npcX/s,
   // `scene_train.ladybug_walk_speed()` 0.1735 npcX/s: no foot slide); the
-  // mouse's is an estimate until `scene_library` gives a stride (re-measure
-  // as M9 did for the fish, pigeon and dog).
+  // mouse's is an estimate until `scene_library` gives a stride (then
+  // measure it like the fish, the pigeon and the dog).
   static const Duration squirrelReactLength = Duration(milliseconds: 800);
   static const double squirrelRunRate = 0.177;
 

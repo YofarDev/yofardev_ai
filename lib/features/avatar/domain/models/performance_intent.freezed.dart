@@ -20,10 +20,10 @@ mixin _$PerformanceIntent {
  double get lean;/// Increments once per backchannel nod the user's typing earns.
  int get nodSerial;/// The latest typed-punctuation reaction and its counter.
  PresenceReaction? get reaction; int get reactionSerial;/// Idle ladder stage, 0 (active) to 3 (long idle).
- int get idleStage;/// The tablet's weather card (M8 ruling 14): the looked-up city's glyph
+ int get idleStage;/// The tablet's weather card: the looked-up city's glyph
 /// and rounded °C while the tablet is out for a weather lookup, else
 /// `none` / 0 (the generic card).
- TabletWeather get tabletWeather; int get tabletTemp;/// The current chat persona's body language (M10 ruling 9): its posture
+ TabletWeather get tabletWeather; int get tabletTemp;/// The current chat persona's body language: its posture
 /// and motion scale drive the face performer. It changes only between
 /// sentences.
  BodyLanguageProfile get body;
@@ -280,12 +280,12 @@ class _PerformanceIntent implements PerformanceIntent {
 @override@JsonKey() final  int reactionSerial;
 /// Idle ladder stage, 0 (active) to 3 (long idle).
 @override@JsonKey() final  int idleStage;
-/// The tablet's weather card (M8 ruling 14): the looked-up city's glyph
+/// The tablet's weather card: the looked-up city's glyph
 /// and rounded °C while the tablet is out for a weather lookup, else
 /// `none` / 0 (the generic card).
 @override@JsonKey() final  TabletWeather tabletWeather;
 @override@JsonKey() final  int tabletTemp;
-/// The current chat persona's body language (M10 ruling 9): its posture
+/// The current chat persona's body language: its posture
 /// and motion scale drive the face performer. It changes only between
 /// sentences.
 @override@JsonKey() final  BodyLanguageProfile body;

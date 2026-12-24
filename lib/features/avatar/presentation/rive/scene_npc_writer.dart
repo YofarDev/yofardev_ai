@@ -31,8 +31,8 @@ class _SlotMemo {
 
 /// Writes [NpcIntent]s to `SceneVM`: `npc` (enum), `npcX` and `npcLook`
 /// (numbers, written when they moved by more than [epsilon]) for the scene's
-/// NPC (contract v11) and the same three as `npc2*` for its second slot (v12:
-/// the beach's gulls).
+/// NPC (contract v11) and the same three as `npc2*` for its second slot (the
+/// beach's gulls).
 class SceneNpcWriter {
   SceneNpcWriter({
     required void Function(String name, List<String> values, String value)

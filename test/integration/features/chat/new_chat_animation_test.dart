@@ -22,7 +22,6 @@ import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
 import 'package:yofardev_ai/features/chat/presentation/bloc/chat_state.dart';
 import 'package:yofardev_ai/core/models/app_lifecycle_event.dart';
 import 'package:yofardev_ai/features/chat/domain/services/chat_streaming_service.dart';
-import 'package:yofardev_ai/core/services/llm/llm_service.dart';
 import 'package:yofardev_ai/core/services/llm/llm_service_interface.dart';
 import 'package:yofardev_ai/core/services/llm/llm_stream_chunk.dart';
 import 'package:yofardev_ai/core/services/prompt_datasource.dart';
@@ -38,6 +37,7 @@ import 'package:yofardev_ai/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
 import 'package:yofardev_ai/features/sound/domain/tts_queue_item.dart';
 import 'package:yofardev_ai/core/l10n/app_localization_delegates.dart';
+import '../../../helpers/unconfigured_llm_service.dart';
 
 // Mock repositories
 class MockChatRepository extends Mock implements ChatRepository {}
@@ -269,11 +269,11 @@ void main() {
         avatarAnimationService: avatarAnimationService,
         chatTitleService: ChatTitleService(
           chatRepository: mockChatRepository,
-          llmService: LlmService(),
+          llmService: unconfiguredLlmService(),
         ),
         chatStreamingService: createMockChatStreamingService(
           chatRepository: mockChatRepository,
-          llmService: LlmService(),
+          llmService: unconfiguredLlmService(),
           streamProcessor: MockStreamProcessorService(),
           promptDatasource: mockPromptDatasource,
           interruptionService: mockInterruptionService,

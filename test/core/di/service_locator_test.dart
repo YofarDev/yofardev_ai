@@ -114,7 +114,7 @@ void main() {
     expect(getIt<CaptionCubit>(), isNotNull);
     // fgen:route-cubits
 
-    // M11 ruling 18: reduce motion is followed live by the services that
+    // Reduce motion is followed live by the services that
     // are not widgets (the camera locks medium the moment it flips).
     final TestWidgetsFlutterBinding binding =
         TestWidgetsFlutterBinding.ensureInitialized();

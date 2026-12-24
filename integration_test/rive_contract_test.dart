@@ -43,11 +43,11 @@ Offset _off(Vec2 v) => Offset(v.x, v.y);
 /// read back after setting it) and the scenes' `propId`s are found by
 /// tapping a grid over each real scene.
 ///
-/// v12 (M9): the drag handles run on the real runtime: one real drag per
+/// The drag handles run on the real runtime: one real drag per
 /// handle through a real `RiveSceneView` and `PropDragController`, the
 /// numbers read back from the file's view model; the avatar's translucent
-/// hit test over the scene; the café wipe's holes in the mist in a rendered frame.
-/// These run with the window's frames fully live, in real time.
+/// hit test over the scene; the café wipe's holes in the mist in a rendered
+/// frame. These run with the window's frames fully live, in real time.
 void main() {
   final IntegrationTestWidgetsFlutterBinding binding =
       IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -544,7 +544,7 @@ void main() {
           reason: 'SceneVM.event trigger missing in $sceneId',
         );
 
-        // v7: parallax numbers (default 0, range -1..1) and the light rig.
+        // Parallax numbers (default 0, range -1..1) and the light rig.
         for (final String name in <String>[
           AvatarRiveContract.scenePropParallaxX,
           AvatarRiveContract.scenePropParallaxY,
@@ -561,7 +561,7 @@ void main() {
           }
           n.value = 0;
         }
-        // v8: steady rain intensity, 0..1, default 0.
+        // Steady rain intensity, 0..1, default 0.
         expect(
           names,
           contains(AvatarRiveContract.scenePropRain),
@@ -576,7 +576,7 @@ void main() {
           expect(rain.value, v, reason: '$sceneId rain');
         }
         rain.value = 0;
-        // v10: the time of day, 0..1, default 0.
+        // The time of day, 0..1, default 0.
         for (final String name in <String>[
           AvatarRiveContract.scenePropDaylight,
           AvatarRiveContract.scenePropDusk,
@@ -593,7 +593,7 @@ void main() {
         for (final String name in AvatarRiveContract.sceneLightProps) {
           expect(names, contains(name), reason: 'SceneVM.$name in $sceneId');
         }
-        // v11: fog (0..1) and the NPC (npc enum, npcX 0..1, npcLook -1..1),
+        // Fog (0..1) and the NPC (npc enum, npcX 0..1, npcLook -1..1),
         // all at the v10 look by default.
         final Map<String, List<double>> v11Numbers = <String, List<double>>{
           AvatarRiveContract.scenePropFog: <double>[0, 1],
@@ -621,7 +621,7 @@ void main() {
         }
         npc.value = 'rest';
 
-        // v12: the second NPC slot (default away; only the beach draws it),
+        // The second NPC slot (default away; only the beach draws it),
         // the moon phase (default -1: the moon as drawn before v12) and the
         // December dressing.
         final ViewModelInstanceEnum? npc2 = vmi.enumerator(
@@ -658,13 +658,13 @@ void main() {
               AvatarRiveContract.festiveMax,
             ],
           ),
-          // v13: every scene declares night (the beach binds it)
+          // Every scene declares night (the beach binds it)
           AvatarRiveContract.scenePropNight: (
             rest: 0,
             range: <double>[0, 0.5, 1],
           ),
         };
-        // v14: the seasons, 0..1, default 0 (every scene declares them).
+        // The seasons, 0..1, default 0 (every scene declares them).
         v12Numbers[AvatarRiveContract.scenePropSpring] = (
           rest: 0,
           range: <double>[0, 0.5, 1],
@@ -673,7 +673,7 @@ void main() {
           rest: 0,
           range: <double>[0, 0.5, 1],
         );
-        // v14: the quality tier, default ultra (the v13 look).
+        // The quality tier, default ultra (the v13 look).
         final ViewModelInstanceEnum? tier = vmi.enumerator(
           AvatarRiveContract.scenePropTier,
         );
@@ -752,7 +752,7 @@ void main() {
           );
         }
 
-        // v9: the front artboard exactly where the contract says.
+        // The front artboard exactly where the contract says.
         final Artboard? front = file.artboard(
           AvatarRiveContract.sceneFrontArtboard,
         );
@@ -786,7 +786,7 @@ void main() {
               reason: '$sceneId SceneFront $name',
             );
           }
-          // v14: the front's own view-model instance carries the tier too
+          // The front's own view-model instance carries the tier too
           // (the app writes it there; its splash halves are tier-gated).
           expect(
             frontVmi.enumerator(AvatarRiveContract.scenePropTier)?.value,
@@ -841,12 +841,12 @@ void main() {
         AvatarRiveContract.journeyPropRocket,
         AvatarRiveContract.journeyPropOpen,
         AvatarRiveContract.journeyPropLift,
-        // v15: the book's riffle and pop-up vignette
+        // The book's riffle and pop-up vignette
         AvatarRiveContract.journeyPropUnfold,
-        // v15: exactly one destination vignette and medallion at a time
+        // Exactly one destination vignette and medallion at a time
         for (final AvatarScene scene in AvatarScene.values)
           AvatarRiveContract.journeyDestProp(scene),
-        // v11: the jacket on the book's ribbon
+        // The jacket on the book's ribbon
         AvatarRiveContract.journeyPropJacket,
       ];
       expect(propNames, hasLength(18));
@@ -861,7 +861,7 @@ void main() {
       for (final String name in <String>[
         AvatarRiveContract.journeyPropLightKey,
         AvatarRiveContract.journeyPropLightAmbient,
-        // v15: the vignette glows in the other scene's light
+        // The vignette glows in the other scene's light
         AvatarRiveContract.journeyPropVignetteKey,
         AvatarRiveContract.journeyPropVignetteAmbient,
       ]) {
@@ -1288,7 +1288,7 @@ void main() {
       final int n = stage.drags
           .readNumber(AvatarRiveContract.scenePropTrailN)!
           .round();
-      // M10: each dot is a hole in the mist (an isHole path under the
+      // Each dot is a hole in the mist (an isHole path under the
       // clockwise fill rule, rive/tools/scene_cafe.py `wipe_holes`); where
       // the runtime cuts it the view behind the glass shows, brighter or
       // darker than the mist: the pixel moves. A runtime that ignored the
@@ -1320,7 +1320,7 @@ void main() {
   });
 }
 
-/// The test range of a v12 drag number (contract "Drag handles (v12)").
+/// The test range of a v12 drag number (contract "Drag handles").
 List<double> _dragRange(String name) {
   if (name.startsWith('trailX')) {
     return <double>[0, SceneDrags.artboard.width];

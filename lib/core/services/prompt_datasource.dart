@@ -96,8 +96,8 @@ class PromptDatasource {
 
     systemPrompt = systemPrompt.replaceAll(r'$PERSONA', personaStr);
 
-    // In December the user sees the default outfit as the December one (M9
-    // ruling 13): the LLM is told, so it can play along.
+    // In December the user sees the default outfit as the December one: the LLM
+    // is told, so it can play along.
     final String seasonalNote = decemberWardrobePromptNote(_now());
     return seasonalNote.isEmpty
         ? systemPrompt

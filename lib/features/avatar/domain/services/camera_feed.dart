@@ -7,19 +7,20 @@ import '../models/avatar_animation.dart';
 import '../models/performance_intent.dart';
 import 'camera_director.dart';
 
-/// Feeds the [CameraDirector] from the streams the avatar already lives on
-/// (moonshot M7 task 3), so no cubit and no widget reports to it:
+/// Feeds the [CameraDirector] from the streams the avatar already lives on,
+/// so no cubit and no widget reports to it:
 ///
 /// - TTS playback: `SpeakingStartedEvent` starts speaking; an interrupted
 ///   `SpeakingStoppedEvent` stops it at once; the end of a sentence
 ///   (`AnimationCompletedEvent`, a plain `SpeakingStoppedEvent`) stops it
-///   only after [replyGap] without another sentence, so a reply of several sentences stays one reply for the
-///   director's sentence count; `CaptionEvent` is a sentence start, with the
-///   [emotion]'s intensity, `max(|valence|, arousal) x intensity`;
+///   only after [replyGap] without another sentence, so a reply of several
+///   sentences stays one reply for the director's sentence count;
+///   `CaptionEvent` is a sentence start, with the [emotion]'s intensity,
+///   `max(|valence|, arousal) x intensity`;
 /// - the performance director's intents: the prop, and the listening lean
 ///   (the user typing) as composing;
 /// - the animation service: scene events pull the camera back;
-/// - the quality tier (M11: low has no slow push-in).
+/// - the quality tier (low has no slow push-in).
 ///
 /// The talking phase and reduce motion come from the widget layer (see
 /// `HomeContentStack`). The camera director stays owned by the composition

@@ -38,7 +38,7 @@ class SettingsLocalDatasource {
   // Avatar quality tier probe
   static const String _qualityTierKey = 'quality_tier';
 
-  /// The benchmark version the stored tier came from (M11: 2; absent = an
+  /// The benchmark version the stored tier came from (2; absent = an
   /// older one).
   static const String _qualityTierBenchKey = 'quality_tier_bench';
 

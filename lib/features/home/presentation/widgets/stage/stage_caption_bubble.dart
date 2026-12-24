@@ -16,7 +16,7 @@ import '../../../../talking/talking.dart';
 import './stage_bubble_layout.dart';
 import './stage_caption.dart';
 
-/// Why the classic caption shows instead of the bubble (M10 ruling 14).
+/// Why the classic caption shows instead of the bubble.
 enum CaptionFallback {
   /// A screen reader is on: the classic caption is one stable live region.
   screenReader,
@@ -43,7 +43,7 @@ enum CaptionFallback {
   noRoom,
 }
 
-/// The live caption in the world (moonshot M10 rulings 13–14): while the
+/// The live caption in the world: while the
 /// avatar speaks a sentence with captions on, a glass speech bubble beside
 /// the mouth, its tail pointing at it.
 ///
@@ -62,7 +62,7 @@ enum CaptionFallback {
 /// goes to the classic caption. Reduce motion: placed once per sentence a
 /// [StageBubbleLayout.driftMargin] further off the face, never follows
 /// (one jump only if the face still comes under it), a plain
-/// [AppMotion.fast] fade. The low quality [tier] (M11 ruling 13) places it
+/// [AppMotion.fast] fade. The low quality [tier] places it
 /// the same way.
 ///
 /// [shown] is true while the bubble stands in for the classic

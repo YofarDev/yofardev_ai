@@ -176,7 +176,7 @@ void main() {
     });
   });
 
-  group('drags (M9 ruling 9)', () {
+  group('drags', () {
     test('the bell rings bell_0; a drag click keeps its haptic to itself', () {
       fakeAsync((FakeAsync async) {
         final FoleyService foley = build(async);

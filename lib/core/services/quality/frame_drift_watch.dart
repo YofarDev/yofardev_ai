@@ -18,7 +18,7 @@ enum DriftWindow {
   overBudget,
 }
 
-/// Watches for sustained frame drift on the stage (moonshot M11 ruling 12):
+/// Watches for sustained frame drift on the stage:
 /// while [active] (Home shown, the app resumed), it samples the
 /// [FrameTimingSource] in [window]s; each window's P95 of
 /// `max(build, raster)` is compared with the current [tier]'s
@@ -55,7 +55,7 @@ class FrameDriftWatch {
   /// Over-budget windows in a row that make a drift.
   final int windowsToDrop;
 
-  /// How far over its budget a window's P95 must be (ruling 12: 1.25).
+  /// How far over its budget a window's P95 must be (1.25).
   final double overBudgetFactor;
 
   /// Fewer frames per second than this: an idle window.

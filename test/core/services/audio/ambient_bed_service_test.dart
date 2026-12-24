@@ -307,7 +307,7 @@ void main() {
     });
   });
 
-  group('wind bed (M11 ruling 11)', () {
+  group('wind bed', () {
     test('forestCabin: 0.044 × 0.5 without a report, × (0.5 + 0.5 × wind) '
         'with one', () {
       fakeAsync((FakeAsync async) {

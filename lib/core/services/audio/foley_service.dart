@@ -51,7 +51,7 @@ class AudioPlayersFoleyPlayer implements FoleyPlayer {
   }
 }
 
-/// The two haptics of a scene drag (moonshot M9 ruling 9).
+/// The two haptics of a scene drag.
 enum DragHaptic {
   /// A drag's start and its steps.
   selection,
@@ -61,7 +61,7 @@ enum DragHaptic {
 }
 
 /// [HapticsSink] over Flutter's [HapticFeedback]: the only haptic path in
-/// `lib/` (M11 ruling 22; `test/haptics_path_test.dart` bans any other).
+/// `lib/` (`test/haptics_path_test.dart` bans any other).
 ///
 /// The system's haptics switch wins: on Android [HapticFeedback] runs
 /// `View.performHapticFeedback` without `FLAG_IGNORE_GLOBAL_SETTING`, so
@@ -81,7 +81,7 @@ class SystemHaptics implements HapticsSink {
   void lightImpact() => unawaited(HapticFeedback.lightImpact());
 }
 
-/// Foley and haptics from the avatar's Rive events (moonshot M8 ruling 10).
+/// Foley and haptics from the avatar's Rive events.
 ///
 /// [play] takes a `foley` event's `kind` (`step`, `cloth`, `click`, `paper`)
 /// and plays the next of its generated variants ([variants], round robin;
@@ -89,8 +89,8 @@ class SystemHaptics implements HapticsSink {
 /// [volume] ([stepVolume] for footfalls); a kind repeating within [minGap]
 /// is dropped (a looping clip can never spam it); `click` also fires a light
 /// impact. [propTap] fires a selection click (scene props, the avatar's head
-/// and body). [haptic] is a scene drag's haptic (M9 ruling 9), at least
-/// [dragHapticGap] apart. `bell` (M9) is the mountain hut's bell, rung by its
+/// and body). [haptic] is a scene drag's haptic, at least
+/// [dragHapticGap] apart. `bell` is the mountain hut's bell, rung by its
 /// rope.
 ///
 /// Silent, and without haptics, while [enabled] (the sound-effects setting)

@@ -28,8 +28,8 @@ void main() {
     when(
       () => repository.setAvatarBackground(any(), any()),
     ).thenAnswer((_) async => Result<void>.ok(null));
-    controller = DemoController()..reset();
-    llm = FakeLlmService.forTest(_MockLlmService());
+    controller = DemoController();
+    llm = FakeLlmService(realService: _MockLlmService());
     service = DemoService(
       repository: repository,
       demoController: controller,

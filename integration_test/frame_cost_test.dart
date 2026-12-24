@@ -18,7 +18,7 @@ import 'package:yofardev_ai/core/services/world/world_state_service.dart';
 import 'package:yofardev_ai/features/avatar/avatar.dart';
 
 /// Frame cost per scene × quality tier, the tilt signs and the battery drain,
-/// on a device, an emulator or the Mac (M5 Task 10, M11 rulings 14–16). It is
+/// on a device, an emulator or the Mac. It is
 /// NOT part of `flutter test` or `scripts/fverify.sh`; the owner's steps are
 /// in `rive/review/m11/device/README.md`.
 ///
@@ -43,15 +43,15 @@ import 'package:yofardev_ai/features/avatar/avatar.dart';
 ///
 /// Each pass reports frames, P50 / P95 / P99 of build, raster and
 /// max(build, raster), the share of frames whose max(build, raster) is over
-/// the tier's budget ([QualityTier.frameBudgetMs]) and `pass` (ruling 14: P95
-/// of max(build, raster) ≤ the budget and ≤ 5 % over it), plus M6's
-/// mid-tier rule (`m6_pass`: ≤ 1 % over 16.6 ms, build and raster P95 ≤ 14 ms).
+/// the tier's budget ([QualityTier.frameBudgetMs]) and `pass` (P95
+/// of max(build, raster) ≤ the budget and ≤ 5 % over it), plus the
+/// mid-tier phone rule (`m6_pass`: ≤ 1 % over 16.6 ms, build and raster P95 ≤ 14 ms).
 ///
 /// Tilt (`--dart-define=PHASE=tilt`): prints the parallax offset twice a
 /// second for 60 s while the device is tilted from outside (`adb -s <serial>
 /// emu sensor set acceleration x:y:z`).
 ///
-/// Battery (`--dart-define=PHASE=battery`, ruling 16): the campfire at one
+/// Battery (`--dart-define=PHASE=battery`): the campfire at one
 /// forced tier (`TIER`, default high) for `MINUTES` (default 30), printing
 /// `BATTERY {json}` each minute (battery level, its state, the thermal level,
 /// the tier in force). Unplug the device first.
@@ -71,7 +71,7 @@ const String _batteryTier = String.fromEnvironment(
 );
 const int _minutes = int.fromEnvironment('MINUTES', defaultValue: 30);
 
-/// The share of frames over budget a pass may have (ruling 14).
+/// The share of frames over budget a pass may have.
 const double _maxOverShare = 0.05;
 
 void main() {
@@ -154,7 +154,7 @@ void main() {
         results['${scene.name}_rain1'] = wet;
       }
       for (final QualityTier tier in tiers) {
-        // REPS > 1 alternates dry and rain passes (M12 lane F: the emulator's
+        // REPS > 1 alternates dry and rain passes (the emulator's
         // pass-to-pass noise is several ms; compare medians, same run).
         for (int rep = 0; rep < _reps; rep++) {
           final String r = _reps > 1 ? '_r$rep' : '';
@@ -164,7 +164,7 @@ void main() {
           dry['${tier.name}$r'] = await _measure('${scene.name}$r', tier);
           if (front) {
             // At rain 1 the front weather is drawn over the avatar too
-            // (contract v9), except on low (ruling 13).
+            // (contract v9), except on low.
             world.setRain(1);
             await _settle(tester, const Duration(seconds: 2));
             wet['${tier.name}$r'] = await _measure(
@@ -228,13 +228,13 @@ Future<Map<String, Object?>> _measure(String label, QualityTier tier) async {
   final double budget = tier.frameBudgetMs;
   final double worstP95 = FrameStats.p95Ms(worst);
   final double overShare = FrameStats.shareOver(worst, budget);
-  // M6's mid-tier rule (ruling 14 keeps it for the owner's phone).
+  // The mid-tier phone rule: 60 fps with room to spare.
   final double over166 = FrameStats.shareOver(worst, 16.6);
   final double buildP95 = FrameStats.p95Ms(build);
   final double rasterP95 = FrameStats.p95Ms(raster);
   // A pass that drew fewer than 20 frames a second measured nothing (macOS
   // stops drawing an occluded window; the stage always animates): invalid,
-  // never a pass (M11 Task 10).
+  // never a pass.
   final bool valid = frames.length >= _seconds * 20;
   final Map<String, Object?> result = <String, Object?>{
     'frames': frames.length,

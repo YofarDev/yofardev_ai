@@ -55,7 +55,7 @@ void main() {
       expect(gesturesFor('yes, really?'), <AvatarGesture>[AvatarGesture.think]);
     });
 
-    group('count for lists of three or more (M8 ruling 4)', () {
+    group('count for lists of three or more', () {
       test('ordinal words (English and French)', () {
         expect(
           gesturesFor('First the eggs, second the flour, third the milk.'),

@@ -4,8 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../utils/logger.dart';
 
-/// The device's thermal state, normalized across platforms (moonshot M11
-/// ruling 12).
+/// The device's thermal state, normalized across platforms.
 ///
 /// Android `PowerManager` thermal status: none → [nominal], light →
 /// [light], moderate → [moderate], severe → [severe], critical, emergency

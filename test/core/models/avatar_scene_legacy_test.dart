@@ -3,7 +3,7 @@ import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
 
 /// Old v3 photo-background names must map to the nearest scene **when
-/// read** — stored chat data is never rewritten (design decision, §2).
+/// read** — stored chat data is never rewritten.
 void main() {
   group('legacy background → scene mapping', () {
     test('indoor backgrounds map to livingRoom', () {
@@ -64,7 +64,7 @@ void main() {
       }
     });
 
-    test('cafés and restaurants map to cafe (M9)', () {
+    test('cafés and restaurants map to cafe', () {
       for (final String name in <String>['restaurant', 'parisianCafe']) {
         expect(
           sceneFromStoredBackground(name),
@@ -74,7 +74,7 @@ void main() {
       }
     });
 
-    test('night-city backgrounds map to rooftop (M9)', () {
+    test('night-city backgrounds map to rooftop', () {
       for (final String name in <String>[
         'cityscrape',
         'balconyViewOfCityByNight',
@@ -87,14 +87,14 @@ void main() {
       }
     });
 
-    test('snowyMountain maps to mountainHut (M9)', () {
+    test('snowyMountain maps to mountainHut', () {
       expect(
         sceneFromStoredBackground('snowyMountain'),
         AvatarScene.mountainHut,
       );
     });
 
-    test('library maps to library, forest to forestCabin (M11 ruling 5)', () {
+    test('library maps to library, forest to forestCabin', () {
       expect(sceneFromStoredBackground('library'), AvatarScene.library);
       expect(maybeSceneFromStoredBackground('library'), AvatarScene.library);
       expect(sceneFromStoredBackground('forest'), AvatarScene.forestCabin);

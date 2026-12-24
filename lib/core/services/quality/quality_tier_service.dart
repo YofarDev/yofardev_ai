@@ -13,7 +13,7 @@ import 'frame_stats.dart';
 import 'frame_timing_source.dart';
 import 'thermal_source.dart';
 
-/// The thermal cap on the tier (moonshot M11 ruling 12), strictest last.
+/// The thermal cap on the tier, strictest last.
 enum ThermalCap {
   /// Nominal or light: no cap.
   none,
@@ -38,7 +38,7 @@ enum ThermalCap {
   };
 }
 
-/// The quality tier in force (moonshot M11 ruling 12):
+/// The quality tier in force:
 ///
 ///     effective = min(benchmark, thermal cap, battery cap, drift cap)
 ///
@@ -46,7 +46,7 @@ enum ThermalCap {
 /// frame-cost harness) wins over everything. [current] is the effective tier
 /// and [changes] / [tier] emit only when it changes.
 ///
-/// - **Benchmark** (the M0 probe, [probe]): a 3 s `FrameTiming` window, P95
+/// - **Benchmark** ([probe]): a 3 s `FrameTiming` window, P95
 ///   of `max(build, raster)`, the fps validity rule; ultra ≤ 3.3 ms, high ≤
 ///   6.6 ms, else low. Run once per [benchVersion]: started when the stage
 ///   first shows a scene ([notifyStageShown]), or [stageFallback] after the

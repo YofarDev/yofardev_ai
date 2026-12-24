@@ -37,7 +37,7 @@ enum AvatarSpecials { onScreen, outOfScreen, leaveAndComeBack }
 enum AvatarCostume { none, batman, robocop, soubrette, singularity }
 
 /// A colour variant of the top or the hat (contract v13 `topTint` /
-/// `hatTint`, M10 ruling 5): the garment keeps its shading, the tint gives
+/// `hatTint`): the garment keeps its shading, the tint gives
 /// its hue. `none` is the garment as drawn. Values are only ever appended
 /// (stored chats keep their names); the colours live in `WardrobeTints`
 /// (`core/design/tokens/wardrobe_tints.dart`).

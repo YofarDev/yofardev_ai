@@ -42,12 +42,12 @@ String sceneName(AppLocalizations l10n, AvatarScene scene) => switch (scene) {
 
 /// A glass bottom sheet with one tile per scene: its poster and localized
 /// name, the scene on screen marked. Three columns, two from a text scale of
-/// [largeTextScale] (M11 ruling 19: the names wrap to two lines).
+/// [largeTextScale] (the names wrap to two lines).
 ///
 /// For a screen reader every tile is a button with the scene's name, the
-/// scene on screen selected with a "current scene" hint (M11 ruling 20). Picking another scene emits
-/// [sceneChangeRequest] through [lifecycle] and closes the sheet; every tile
-/// is disabled while a journey runs. Needs an [AvatarCubit] above it (see
+/// scene on screen selected with a "current scene" hint. Picking another scene
+/// emits [sceneChangeRequest] through [lifecycle] and closes the sheet; every
+/// tile is disabled while a journey runs. Needs an [AvatarCubit] above it (see
 /// [show]).
 class ScenePickerSheet extends StatelessWidget {
   const ScenePickerSheet({super.key, required this.lifecycle, this.onPicked});

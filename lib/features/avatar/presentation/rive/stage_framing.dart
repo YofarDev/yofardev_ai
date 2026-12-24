@@ -6,7 +6,7 @@ import '../../../../core/models/performance/shot.dart';
 /// A camera framing of the stage: `p' = zoom * p + translate` (stage px).
 typedef StageFrame = ({double zoom, Offset translate});
 
-/// Where a [Shot] puts the stage (moonshot M7 ruling 2), as pure geometry.
+/// Where a [Shot] puts the stage, as pure geometry.
 ///
 /// A shot is a rect of the `Avatar` artboard (800 x 1000, the bust: head top
 /// near y 140, the hoodie cut by the bottom edge). The avatar view draws the

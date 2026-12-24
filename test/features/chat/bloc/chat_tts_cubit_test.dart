@@ -682,7 +682,7 @@ void main() {
       test(
         'the analysis may use the breath before speaking: one ready during the pre-roll is used',
         () async {
-          // M6: the in-app capture showed the first sentence (no previous
+          // The in-app capture showed the first sentence (no previous
           // sentence to overlap with) always fell back to amplitudes,
           // because the wait's clock started with the 350 ms breath.
           await cubit.close();

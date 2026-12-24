@@ -15,7 +15,7 @@ import 'package:yofardev_ai/features/home/presentation/widgets/stage/stage_top_b
 import '../../helpers/rive_test_assets.dart';
 import 'stage_harness.dart';
 
-/// M11 ruling 19: at text scale 1.0, 1.5 and 2.0 the top chips, the More
+/// At text scale 1.0, 1.5 and 2.0 the top chips, the More
 /// menu, the scene picker (two columns from 1.5, names on up to two lines),
 /// the running-tool chip and the composer lay out without overflow, in
 /// English and French, on a 390×844 phone and a small 360×640 one.

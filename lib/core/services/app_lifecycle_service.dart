@@ -51,7 +51,7 @@ class AppLifecycleService {
   Stream<AvatarMood> get moodEvents => _moodController.stream;
 
   /// The persona of the current chat, announced whenever the current chat
-  /// changes (M10 ruling 10): the avatar's body language follows it.
+  /// changes: the avatar's body language follows it.
   Stream<ChatPersona> get personaEvents => _personaController.stream;
 
   /// Emit event when a new chat entry is created.

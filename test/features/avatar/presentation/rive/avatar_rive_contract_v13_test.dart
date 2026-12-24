@@ -5,7 +5,7 @@ import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contract.dart';
 import 'package:yofardev_ai/features/avatar/presentation/widgets/rive/mouth_anchor_reader.dart';
 
-/// Contract v13 (moonshot M10): the Dart mirror equals `rive/CONTRACT.md`.
+/// Contract v13: the Dart mirror equals `rive/CONTRACT.md`.
 void main() {
   late String contract;
   late List<String> lines;

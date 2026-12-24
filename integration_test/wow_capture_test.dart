@@ -53,8 +53,7 @@ import 'support/frame_grabber.dart';
 import 'support/phonon_capture_synthesizer.dart';
 import 'support/say_tts_synthesizer.dart';
 
-/// The wows played by the real app (moonshot M6 Task 6, rulings 1–7; M7–M9
-/// added runs). macOS only; NOT part of `flutter test` or
+/// The wows played by the real app. macOS only; NOT part of `flutter test` or
 /// `scripts/fverify.sh`:
 ///
 ///     flutter test integration_test/wow_capture_test.dart -d macos \
@@ -74,17 +73,16 @@ import 'support/say_tts_synthesizer.dart';
 /// and the gates. CAPTURE=false grabs nothing and records `FrameTiming`
 /// instead.
 ///
-/// M9 (ruling 20): `scene` starts in `SCENE` at a pinned evening, pokes its
+/// `scene` starts in `SCENE` at a pinned evening, pokes its
 /// NPC through the director, drags its handle with synthesised pointer
 /// gestures on the real scene view, then speaks one short reply (the beach
 /// first waits for the gulls to land and startles them); `pairs` runs every
-/// ordered scene pair (M11: all 90 of the ten scenes, derived from
+/// ordered scene pair (all 90 of the ten scenes, derived from
 /// `AvatarScene.values`) as one Eulerian circuit from the living room (sparse
-/// frames); `tour7` chains the seven M9 scenes on a pinned December night at
-/// a full moon. M11: `scene` covers the three v14 scenes too
-/// (`SCENE=forestCabin|trainCompartment|library`).
+/// frames); `tour7` chains seven scenes on a pinned December night at
+/// a full moon.
 ///
-/// M10 (ruling 20; several user turns each, frames every 100 ms):
+/// Several user turns each, frames every 100 ms:
 /// `wardrobe` dresses the avatar through `change_avatar` tool rounds in the
 /// living room at noon (a blue hoodie, a red beanie, the four costumes, each
 /// with its signature move, back to normal) and reads the tints, the costume
@@ -95,7 +93,8 @@ import 'support/say_tts_synthesizer.dart';
 /// scale 1.6) and samples the speech bubble, the classic caption, the mouth
 /// anchor and the shot.
 ///
-/// Output: `~/Library/Caches/fr.yofardev.yofardevAi/wow/<wow>[_<scene>][_timing]/`,
+/// Output:
+/// `~/Library/Caches/fr.yofardev.yofardevAi/wow/<wow>[_<scene>][_timing]/`,
 /// printed as `WOW_DIR <path>`.
 const String _wow = String.fromEnvironment('WOW', defaultValue: 'wow1');
 const String _sceneArg = String.fromEnvironment(
@@ -104,12 +103,12 @@ const String _sceneArg = String.fromEnvironment(
 );
 const bool _capture = bool.fromEnvironment('CAPTURE', defaultValue: true);
 
-/// M12 (rulings 11–12): `TIER=ultra|high|low` forces the quality tier for the
+/// `TIER=ultra|high|low` forces the quality tier for the
 /// run (`QualityTierService.forceTier`); empty (the default) leaves the app's
-/// own tier, as before M12. A tier other than ultra suffixes the run name.
+/// own tier. A tier other than ultra suffixes the run name.
 const String _tierArg = String.fromEnvironment('TIER');
 
-/// Showcase (2026-11-02): `VOICE=phonon` swaps `say` for the app's real voice
+/// Showcase: `VOICE=phonon` swaps `say` for the app's real voice
 /// (the bundled Phonon engine through the capture synthesizer, which keeps a
 /// copy of each WAV for the mux). `PXR` is the frame grab's pixel ratio
 /// (1 = as before; the simulator capture grabs at 3 = the device's backing
@@ -144,7 +143,7 @@ const bool _front = bool.fromEnvironment('FRONT');
 /// hoodie), so the character looks the same in every shot of the film.
 const bool _filmOutfit = bool.fromEnvironment('FILM_OUTFIT');
 
-/// M9 `scene`: what the run says and pokes in one scene.
+/// `scene`: what the run says and pokes in one scene.
 class _SceneRun {
   const _SceneRun({
     required this.npcProp,
@@ -158,7 +157,7 @@ class _SceneRun {
   final String reply;
 }
 
-/// M10: one user turn of a multi-turn run (its own scripted responses), and
+/// One user turn of a multi-turn run (its own scripted responses), and
 /// how the app is set before it.
 class _Turn {
   const _Turn({
@@ -207,11 +206,11 @@ class _Script {
     this.captionsOn = false,
   });
 
-  /// M10: user turns played one after another ([responses] is all of
+  /// User turns played one after another ([responses] is all of
   /// theirs, in order); empty: the single [user] line.
   final List<_Turn> turns;
 
-  /// M10 `caption`: captions are switched on before the run.
+  /// `caption`: captions are switched on before the run.
   final bool captionsOn;
 
   final AvatarScene scene;
@@ -219,27 +218,27 @@ class _Script {
   final String user;
   final List<FakeLlmResponse> responses;
 
-  /// The local time the world clock is pinned to (M7: Wow #3 at sunset);
+  /// The local time the world clock is pinned to (Wow #3 at sunset);
   /// null leaves the real clock.
   final ({int hour, int minute})? clock;
 
-  /// M9 `tour7`: a whole local date and time (the moon phase and December
+  /// `tour7`: a whole local date and time (the moon phase and December
   /// follow the date); wins over [clock].
   final DateTime? pinnedAt;
 
-  /// M7 `tour`: scene journeys driven one after another, no speech.
+  /// `tour`: scene journeys driven one after another, no speech.
   final List<AvatarScene> tour;
 
-  /// M8 `npc`: the scene prop poked (as a tap would) before the user types.
+  /// `npc`: the scene prop poked (as a tap would) before the user types.
   final String? poke;
 
-  /// M9 `scene`: the NPC poke, the drag and the reply of one scene.
+  /// `scene`: the NPC poke, the drag and the reply of one scene.
   final _SceneRun? sceneRun;
 
-  /// How often a frame is grabbed (M9 `pairs`: sparse).
+  /// How often a frame is grabbed (`pairs`: sparse).
   final Duration frameInterval;
 
-  /// M9 `tour7`: the chat's stored outfit is the default one (no hat, the
+  /// `tour7`: the chat's stored outfit is the default one (no hat, the
   /// pink hoodie, no costume), so December shows it in its festive outfit.
   final bool defaultOutfit;
 }
@@ -248,10 +247,10 @@ String _answer(String text, String mood, {String? background}) => jsonEncode(
   <String, String>{'text': text, 'mood': mood, 'background': ?background},
 );
 
-/// The pinned sun (M7 Wow #3): sunset at 18:00 local, sunrise 07:30.
+/// The pinned sun: sunset at 18:00 local, sunrise 07:30.
 const ({int hour, int minute}) _sunset = (hour: 18, minute: 0);
 
-/// M9 `scene`: one per scene (the NPC's prop, a short exchange).
+/// `scene`: one per scene (the NPC's prop, a short exchange).
 const Map<AvatarScene, _SceneRun> _sceneRuns = <AvatarScene, _SceneRun>{
   AvatarScene.livingRoom: _SceneRun(
     npcProp: 'cat',
@@ -288,7 +287,7 @@ const Map<AvatarScene, _SceneRun> _sceneRuns = <AvatarScene, _SceneRun>{
     user: 'It is snowing again.',
     reply: 'Perfect night to stay by the stove with the dog.',
   ),
-  // M11 (ruling 7): the three v14 scenes.
+  // The three v14 scenes.
   AvatarScene.forestCabin: _SceneRun(
     npcProp: 'squirrel',
     user: 'What a lovely porch.',
@@ -306,7 +305,7 @@ const Map<AvatarScene, _SceneRun> _sceneRuns = <AvatarScene, _SceneRun>{
   ),
 };
 
-/// M9 `pairs`: an Eulerian circuit of the complete directed graph on
+/// `pairs`: an Eulerian circuit of the complete directed graph on
 /// [nodes] from [start] (every ordered pair once; in-degree = out-degree, so
 /// it exists). Hierholzer, deterministic. The destinations, in order.
 List<AvatarScene> _eulerCircuit(List<AvatarScene> nodes, AvatarScene start) {
@@ -345,11 +344,11 @@ _Script _sceneScript(AvatarScene scene) {
   );
 }
 
-/// M10: a fixed noon in October (daylight; never December, whose festive
+/// A fixed noon in October (daylight; never December, whose festive
 /// outfit rule would dress the default outfit).
 final DateTime _m10Noon = DateTime(2026, 10, 31, 12);
 
-/// M10: a turn's scripted responses (a `change_avatar` round first when
+/// A turn's scripted responses (a `change_avatar` round first when
 /// [avatarArgs] is given, then the spoken answer).
 List<FakeLlmResponse> _turnResponses(
   String reply, {
@@ -366,7 +365,7 @@ List<FakeLlmResponse> _turnResponses(
   FakeLlmResponse(jsonBody: _answer(reply, mood)),
 ];
 
-/// M10: a multi-turn script (its responses are all of its turns').
+/// A multi-turn script (its responses are all of its turns').
 _Script _turnScript(
   List<_Turn> turns, {
   bool defaultOutfit = false,
@@ -383,7 +382,7 @@ _Script _turnScript(
   responses: <FakeLlmResponse>[for (final _Turn t in turns) ...t.responses],
 );
 
-/// M10 `wardrobe`: the tints, then each costume (its signature after the
+/// `wardrobe`: the tints, then each costume (its signature after the
 /// walk back), then back to the plain hoodie (the red beanie stays).
 _Script _wardrobeScript() {
   _Turn costume(String name, String user, String reply) => _Turn(
@@ -427,7 +426,7 @@ _Script _wardrobeScript() {
   ]);
 }
 
-/// M10 `persona`: one reply with a yes, a list, an exclamation and a
+/// `persona`: one reply with a yes, a list, an exclamation and a
 /// question (every auto rule fires), spoken by three personas.
 const String _personaReply =
     'Yes, I have a plan for your week. '
@@ -449,7 +448,7 @@ _Script _personaScript() => _turnScript(<_Turn>[
     ),
 ]);
 
-/// M10 `caption`: four sentences, short to long (the last one the longest a
+/// `caption`: four sentences, short to long (the last one the longest a
 /// bubble takes), three passes.
 const String _captionReply =
     'Good morning! '
@@ -478,8 +477,8 @@ _Script _captionScript() => _turnScript(captionsOn: true, <_Turn>[
 ]);
 
 final Map<String, _Script> _scripts = <String, _Script>{
-  // Campfire at night, raining (world sync is M7–M9: the harness sets it;
-  // M12 ruling 11: the clock is pinned to the night).
+  // Campfire at night, raining (the harness sets the weather and pins the
+  // clock to the night).
   'wow1': _Script(
     scene: AvatarScene.campfire,
     rain: 1,
@@ -520,7 +519,7 @@ final Map<String, _Script> _scripts = <String, _Script>{
       ),
     ],
   ),
-  // M7 Wow #3 (v15): changing scene is a journey (living room → beach, the book),
+  // Changing scene is a journey (living room → beach, the book),
   // landing at the user's local sunset (the harness pins the clock).
   'wow3': _Script(
     scene: AvatarScene.livingRoom,
@@ -538,7 +537,7 @@ final Map<String, _Script> _scripts = <String, _Script>{
       ),
     ],
   ),
-  // M8: the living-room cat's behaviour tree: poked, named, then a sad reply
+  // The living-room cat's behaviour tree: poked, named, then a sad reply
   // (it walks to the rug by the avatar).
   'npc': _Script(
     scene: AvatarScene.livingRoom,
@@ -555,7 +554,7 @@ final Map<String, _Script> _scripts = <String, _Script>{
       ),
     ],
   ),
-  // M7 (v15): one journey per threshold family, no speech (book, path,
+  // One journey per threshold family, no speech (book, path,
   // rocket, portal), in the morning.
   'tour': _Script(
     scene: AvatarScene.livingRoom,
@@ -570,9 +569,9 @@ final Map<String, _Script> _scripts = <String, _Script>{
       AvatarScene.livingRoom,
     ],
   ),
-  // M9: one scene (SCENE): its NPC, its drag, a short reply.
+  // One scene (SCENE): its NPC, its drag, a short reply.
   'scene': _sceneScript(AvatarScene.values.byName(_sceneArg)),
-  // M9 / M11: every ordered pair (90 over the ten scenes) back to back, no
+  // Every ordered pair (90 over the ten scenes) back to back, no
   // speech, sparse frames.
   'pairs': _Script(
     scene: AvatarScene.livingRoom,
@@ -583,7 +582,7 @@ final Map<String, _Script> _scripts = <String, _Script>{
     tour: _eulerCircuit(AvatarScene.values, AvatarScene.livingRoom),
     frameInterval: const Duration(milliseconds: 500),
   ),
-  // M9: the seven scenes in one chain on Christmas Eve at 22:00 (a near-full
+  // The seven scenes in one chain on Christmas Eve at 22:00 (a near-full
   // moon, December: festive dressing and the December outfit).
   'tour7': _Script(
     scene: AvatarScene.livingRoom,
@@ -602,7 +601,7 @@ final Map<String, _Script> _scripts = <String, _Script>{
       AvatarScene.livingRoom,
     ],
   ),
-  // M10: the wardrobe (tints, the four signatures), three personas, the
+  // The wardrobe (tints, the four signatures), three personas, the
   // speech bubble (default, reduce motion, large text).
   'wardrobe': _wardrobeScript(),
   'persona': _personaScript(),
@@ -836,7 +835,7 @@ _Script _scriptAt(_Script script) => _Script(
   frameInterval: const Duration(milliseconds: 33),
 );
 
-/// M10: `change_avatar` for the harness's tool list (which replaces the
+/// `change_avatar` for the harness's tool list (which replaces the
 /// app's): the real [AvatarTool], built on first use (the lifecycle service
 /// it talks to exists only once the service locator ran).
 class _AvatarToolProxy extends AgentTool {
@@ -861,7 +860,7 @@ class _AvatarToolProxy extends AgentTool {
   ) => _tool.execute(args, configValues);
 }
 
-/// M10: how visible [element] is: the product of the opacities above it
+/// How visible [element] is: the product of the opacities above it
 /// (`Opacity` widgets and `FadeTransition`s), 0..1.
 double _opacityOf(Element element) {
   double opacity = 1;
@@ -877,7 +876,7 @@ double _opacityOf(Element element) {
   return opacity;
 }
 
-/// M10 `caption`: what the stage's caption shows now: the bubble (most
+/// `caption`: what the stage's caption shows now: the bubble (most
 /// visible copy, its rect on screen) and the classic line, each visible at
 /// an opacity of at least 0.5.
 Map<String, Object?> _captionSample() {
@@ -917,7 +916,7 @@ Map<String, Object?> _captionSample() {
   };
 }
 
-/// Refuses every connection and counts the attempts (ruling 2). Creating a
+/// Refuses every connection and counts the attempts. Creating a
 /// client is fine (the app makes one at startup); opening a socket is not.
 class _NoNetwork extends HttpOverrides {
   int attempts = 0;
@@ -936,7 +935,7 @@ class _NoNetwork extends HttpOverrides {
   }
 }
 
-/// Plays like the app's foley player and logs what played (M8 ruling 18),
+/// Plays like the app's foley player and logs what played,
 /// so the capture can gate the footsteps and mix them into the MP4.
 class _LoggingFoleyPlayer implements FoleyPlayer {
   _LoggingFoleyPlayer(this.log);
@@ -954,7 +953,7 @@ class _LoggingFoleyPlayer implements FoleyPlayer {
   Future<void> dispose() => _player.dispose();
 }
 
-/// Passes the haptics on and logs them (M9: the drag haptics are gated).
+/// Passes the haptics on and logs them (the drag haptics are gated).
 class _LoggingHaptics implements HapticsSink {
   _LoggingHaptics(this.log);
 
@@ -1017,7 +1016,7 @@ List<Offset> _dragPath(SceneDragHandle handle) {
       line(Offset(0, h * 0.5), 10);
       line(Offset(w, h), 10);
     case DragKind.spin:
-      // a fling toward the frame's centre (M11: the pinwheel sits by the
+      // a fling toward the frame's centre (the pinwheel sits by the
       // right edge, so it is flung left)
       final double toward = handle.rect.center.x > SceneDrags.artboard.width / 2
           ? -1
@@ -1069,7 +1068,7 @@ void main() {
       // runs on success; both are idempotent).
       addTearDown(() {
         HttpOverrides.global = null;
-        FakeLlmService().deactivate();
+        getIt<FakeLlmService>().deactivate();
       });
 
       final Directory root = Directory(
@@ -1115,7 +1114,7 @@ void main() {
             onReport: (WeatherReport r) =>
                 getIt<TabletWeatherSource>().report(r),
           ),
-          // M10 wardrobe: the real change_avatar
+          // `wardrobe`: the real change_avatar
           _AvatarToolProxy(),
           // film: the newspaper beat
           CannedNewsTool(),
@@ -1127,7 +1126,7 @@ void main() {
       await tester.pumpWidget(const App());
       if (Platform.isMacOS && _winPos.isNotEmpty) {
         // Keep the window visible: macOS stops rendering covered windows and
-        // the grabs freeze (M12 execution notes). Park it on the second
+        // the grabs freeze. Park it on the second
         // display's free corner, where nothing covers it.
         final List<String> xy = _winPos
             .replaceAll('{', '')
@@ -1216,9 +1215,9 @@ void main() {
       await _settle(tester, const Duration(seconds: 4));
       expect(avatar.state.scene, script.scene);
 
-      FakeLlmService().activate(script.responses, title: 'Wow');
+      getIt<FakeLlmService>().activate(script.responses, title: 'Wow');
 
-      // The scene view's drag controller (M9): read from the drag surface
+      // The scene view's drag controller: read from the drag surface
       // (Home's scene view owns it; re-found now and then).
       PropDragController? drags;
       int dragLookups = 0;
@@ -1283,9 +1282,9 @@ void main() {
                 break;
             }
           });
-      // M9: every scene event played (a drag's action, a journey's)
+      // Every scene event played (a drag's action, a journey's)
       int sceneEventSeq = avatar.state.sceneEvent.seq;
-      // M10: every gesture sent to the avatar file (its `gesture` trigger)
+      // Every gesture sent to the avatar file (its `gesture` trigger)
       int gestureSeq = avatar.state.gestureEvent.seq;
       int lastSignature = -1;
       final StreamSubscription<AvatarState> sceneEvents = avatar.stream.listen((
@@ -1309,7 +1308,7 @@ void main() {
           });
         }
       });
-      // M10: the avatar file read back (the live avatar view's state), and
+      // The avatar file read back (the live avatar view's state), and
       // its `gesture_done` / `presence_done` events, polled per sample
       AvatarFileReadBack? avatarFile;
       int avatarLookups = 0;
@@ -1387,7 +1386,7 @@ void main() {
           'tuck': face.lipTuck,
           'scene': avatar.state.scene.name,
           'rain': world.rain.value,
-          // M7: the journey, the camera and the clock
+          // The journey, the camera and the clock
           'journey': avatar.state.journey?.phase.name,
           'family': avatar.state.journey?.family.name,
           'presence': avatar.state.presence.name,
@@ -1397,7 +1396,7 @@ void main() {
           'shotSerial': camera.shot.value.serial,
           'daylight': world.daylight.value,
           'dusk': world.dusk.value,
-          // M8: the jacket, the tablet card, the scene's NPC
+          // The jacket, the tablet card, the scene's NPC
           'jacket': avatar.state.jacket,
           'journeyJacket': avatar.state.journeyJacket,
           'tabletWeather': intent.tabletWeather.name,
@@ -1405,7 +1404,7 @@ void main() {
           'npc': npc.intent.value.npc.name,
           'npcX': npc.intent.value.npcX,
           'npcLook': npc.intent.value.npcLook,
-          // M9: the gulls, the file on screen, its drag, the sky, December
+          // The gulls, the file on screen, its drag, the sky, December
           'npc2': npc.gullIntent.value.npc.name,
           'npc2X': npc.gullIntent.value.npcX,
           'npc2Look': npc.gullIntent.value.npcLook,
@@ -1424,7 +1423,7 @@ void main() {
           'festiveRead': d?.readNumber('festive'),
           'hat': shown.hat.name,
           'top': shown.top.name,
-          // M10: the wardrobe and the persona's body, as written and as the
+          // The wardrobe and the persona's body, as written and as the
           // avatar file holds them
           'costume': shown.costume.name,
           'topTint': shown.topTint.name,
@@ -1481,7 +1480,7 @@ void main() {
       // establishing shot, then the user types (composer activity → lean)
       await _settle(tester, const Duration(seconds: 2));
       if (script.tour.isNotEmpty) {
-        // M7 tour (M9 pairs, tour7): one journey after another, each to its
+        // `tour`, `pairs`, `tour7`: one journey after another, each to its
         // end
         for (final AvatarScene to in script.tour) {
           log('journey', <String, Object?>{
@@ -1535,7 +1534,7 @@ void main() {
         await _settle(tester, const Duration(seconds: 3));
       }
       final Finder field = find.byType(TextField);
-      // M10: the user turns, one after another, each to its end
+      // The user turns, one after another, each to its end
       bool reducedMotion = false;
       double textScale = 1;
       addTearDown(() {
@@ -1581,7 +1580,7 @@ void main() {
           'signature': turn.signature,
         });
         final int remainingAfter =
-            FakeLlmService().remainingResponses - turn.responses.length;
+            getIt<FakeLlmService>().remainingResponses - turn.responses.length;
         log('typing', <String, Object?>{'turn': k});
         // the previous send unfocused the field: a tap focuses it again (a
         // fresh text input connection for the typed text)
@@ -1608,7 +1607,7 @@ void main() {
           await Future<void>.delayed(const Duration(milliseconds: 100));
           final int now = clock.elapsedMilliseconds;
           final bool ready =
-              FakeLlmService().remainingResponses <= remainingAfter &&
+              getIt<FakeLlmService>().remainingResponses <= remainingAfter &&
               lastStart >= turnStart &&
               !speaking &&
               avatar.state.journey == null &&
@@ -1650,7 +1649,7 @@ void main() {
       while (clock.elapsedMilliseconds < deadline) {
         await tester.pump();
         await Future<void>.delayed(const Duration(milliseconds: 100));
-        final bool consumed = FakeLlmService().remainingResponses == 0;
+        final bool consumed = getIt<FakeLlmService>().remainingResponses == 0;
         // film: a sentence can take seconds to synthesise after a journey;
         // wait longer for silence before calling the reply done
         final int quiet = _filmOutfit ? 5000 : 1800;
@@ -1750,7 +1749,7 @@ void main() {
       );
       if (_capture && script.rain > 0) {
         // the front layer's proof: the same pose wet, then dry, both in the
-        // wide shot (M7: the camera pulls back 2.5 s after the reply, in 1.5 s)
+        // wide shot (the camera pulls back 2.5 s after the reply, in 1.5 s)
         final int wideBy = clock.elapsedMilliseconds + 8000;
         while (camera.shot.value.shot != Shot.wide &&
             clock.elapsedMilliseconds < wideBy) {
@@ -1787,7 +1786,7 @@ void main() {
         (Map<String, Object?> a, Map<String, Object?> b) =>
             (a['ms']! as int).compareTo(b['ms']! as int),
       );
-      FakeLlmService().deactivate();
+      getIt<FakeLlmService>().deactivate();
       HttpOverrides.global = null;
 
       File('${root.path}/timeline.json').writeAsStringSync(
@@ -1836,7 +1835,7 @@ void _printLiveness(Directory root, FrameGrabber grabber) {
   print('LIVENESS distinct ${seen.length} of 5');
 }
 
-/// M9 `scene`: drags the scene's handle with a synthesised touch on the real
+/// `scene`: drags the scene's handle with a synthesised touch on the real
 /// scene view (the in-app drag proof): from a start point inside the handle
 /// that hits the scene's drag surface, along the kind's path in real time
 /// (~16 ms a step; the controller's velocities run on the wall clock), then

@@ -294,7 +294,7 @@ void main() {
       expect(haptics, <DragHaptic>[DragHaptic.selection, DragHaptic.impact]);
     });
 
-    test('the train\'s chain blows the whistle (M11 ruling 8)', () {
+    test('the train\'s chain blows the whistle', () {
       attach(AvatarScene.trainCompartment);
       pull(c.handle!, 70);
       expect(sounds, <String>['click']);
@@ -488,7 +488,7 @@ void main() {
     });
   });
 
-  group('the screen-reader action (M11 ruling 17)', () {
+  group('the screen-reader action', () {
     test('without a handle on screen it does nothing', () {
       expect(c.performAccessibilityAction(), isFalse);
     });

@@ -5,9 +5,9 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../../core/models/performance/performance.dart';
 
-/// Where the avatar's mouth is (contract v13 `MouthAnchor`, moonshot M10
-/// ruling 12), in avatar-artboard px (the `Avatar` artboard's top-left at
-/// 0, 0), for the speech bubble drawn beside it. Rive-free.
+/// Where the avatar's mouth is (contract v13 `MouthAnchor`), in avatar-artboard
+/// px (the `Avatar` artboard's top-left at 0, 0), for the speech bubble drawn
+/// beside it. Rive-free.
 ///
 /// The avatar view reports the anchor's world translation once per frame,
 /// right after its state machine advances ([report]); [anchor] is null when
@@ -19,7 +19,7 @@ import '../../../../core/models/performance/performance.dart';
 /// several readings in one frame publish the last one. Moves below [epsilon]
 /// are dropped: per-frame float noise is no movement.
 ///
-/// The reading cadence follows the quality [tier] (M11 ruling 13): the avatar
+/// The reading cadence follows the quality [tier]: the avatar
 /// view asks [takeReading] after each advance; ultra reads every advance,
 /// high every 2nd, low only once after each [requestReading] (the stage
 /// calls it at every sentence start) and once after [clear] (a fresh file).

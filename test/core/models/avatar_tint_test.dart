@@ -3,12 +3,12 @@ import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
 
-/// M10 rulings 5 and 7: tints are new fields with defaults; every avatar
+/// Tints are newer fields with defaults; every avatar
 /// stored before v13 loads unchanged, with both tints `none`.
 void main() {
-  /// Every stored avatar shape M9 wrote (the legacy `top` = hat, `bottom` =
+  /// Every stored avatar shape from before the tints (the legacy `top` = hat, `bottom` =
   /// top key swap), with and without a costume, with legacy backgrounds.
-  final List<({Map<String, dynamic> map, Avatar expected})> m9Fixtures =
+  final List<({Map<String, dynamic> map, Avatar expected})> oldFixtures =
       <({Map<String, dynamic> map, Avatar expected})>[
         (
           map: <String, dynamic>{
@@ -103,10 +103,10 @@ void main() {
         ),
       ];
 
-  group('old chats (M9 stored shapes)', () {
-    test('every M9 shape loads unchanged with both tints none', () {
+  group('old chats (stored without tints)', () {
+    test('every old shape loads unchanged with both tints none', () {
       for (final ({Map<String, dynamic> map, Avatar expected}) f
-          in m9Fixtures) {
+          in oldFixtures) {
         final Avatar loaded = Avatar.fromMap(f.map);
         expect(loaded, f.expected, reason: '${f.map}');
         expect(loaded.topTint, AvatarTint.none);
@@ -114,15 +114,15 @@ void main() {
       }
     });
 
-    test('an M9 chat map loads through Chat.fromMap', () {
+    test('an old chat map loads through Chat.fromMap', () {
       final Chat chat = Chat.fromMap(<String, dynamic>{
         'id': 'c1',
         'entries': <dynamic>[],
-        'avatar': m9Fixtures[3].map,
+        'avatar': oldFixtures[3].map,
         'language': 'fr',
         'persona': 'normal',
       });
-      expect(chat.avatar, m9Fixtures[3].expected);
+      expect(chat.avatar, oldFixtures[3].expected);
     });
 
     test('the stored map keeps its legacy keys and gains the tints', () {
@@ -135,15 +135,15 @@ void main() {
       expect(map['bottom'], 'tshirt');
       expect(map['topTint'], 'teal');
       expect(map['hatTint'], 'none');
-      // the M9 keys are all still there, unchanged
-      for (final String key in m9Fixtures.first.map.keys) {
+      // the older keys are all still there, unchanged
+      for (final String key in oldFixtures.first.map.keys) {
         expect(map.containsKey(key), isTrue, reason: key);
       }
     });
 
-    test('round trip: an M9 shape stored again reads back the same', () {
+    test('round trip: an old shape stored again reads back the same', () {
       for (final ({Map<String, dynamic> map, Avatar expected}) f
-          in m9Fixtures) {
+          in oldFixtures) {
         final Avatar once = Avatar.fromMap(f.map);
         expect(Avatar.fromMap(once.toMap()), once);
       }
@@ -163,7 +163,7 @@ void main() {
 
     test('an unknown or malformed tint reads none', () {
       final Map<String, dynamic> map = <String, dynamic>{
-        ...m9Fixtures.first.map,
+        ...oldFixtures.first.map,
         'topTint': 'chartreuse',
         'hatTint': 42,
       };

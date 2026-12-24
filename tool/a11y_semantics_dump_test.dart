@@ -1,4 +1,4 @@
-// M11 ruling 20 evidence: the semantics tree a screen reader walks on Home
+// The semantics tree a screen reader walks on Home
 // (the stage in livingRoom and in forestCabin) and on the scene picker,
 // dumped with `debugDumpSemanticsTree` in traversal order into
 // `rive/review/m11/a11y/`.
