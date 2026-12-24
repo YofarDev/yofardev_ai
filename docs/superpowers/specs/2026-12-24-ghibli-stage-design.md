@@ -56,28 +56,28 @@ Light per place (lit, shade, rim, rim strength):
 | Rooftop | FFD0B4 | 7F9BE0 | FFB46A | 0.75 |
 | Living room, lamp on | F8DCCA | 8496C0 | FFB468 | 0.72 |
 | Living room, lamp off | 8290C8 | BCC2E0 | 5C88D8 | 0.62 |
-| Train, daylight | from the painting, light from the right | | | |
-| Train, curtains drawn | softer, warm | | | |
-| Train, tunnel | the ceiling lamp, dim | | | |
+| Train, daylight | FFF6EE | F4E8E2 | FFFFFF | 0.45 |
+| Train, curtains drawn | E8CCB2 | C8ACA2 | FFE2B8 | 0.20 |
+| Train, tunnel | B29A86 | 9690A6 | FFD9A0 | 0.12 |
 
 A change of place is a cross-fade: `w1` goes to 1 for the hut and the rooftop, `w2`
-for the rooftop, `w3` for the living room, all eased at 6 per second. On the way to
+for the rooftop, `w3` for the living room, `w4` for the train, all eased at 6 per second. On the way to
 the living room `w1` and `w2` stay where they are, and on the way out they are set at
-once: the place underneath never changes in view. Colours and
+once: the place underneath never changes in view. The train does the same over all of them. Colours and
 `rimA` go from the fire's to the hut's by `w1`, then to the rooftop's by `w2`,
-then to the living room's by `w3`.
+then to the living room's by `w3`, then to the train's by `w4`.
 `bgRefuge` = `w1` (0 once `w2` > 0.99), `bgToits` = `w2`, `fire` x (1 - `w2`) x
-(1 - `w3`), `bgSalon` = `lumiereGauche` = `w3`.
+(1 - `w3`) x (1 - `w4`), `bgSalon` = `w3`, `lumiereGauche` = `w3` x (1 - `w4`), `bgTrain` = `w4`.
 
 `cadre` = -min(80, max(0, (832 - visible) / 2 x 0.62)) x (1 - bgRefuge) x (1 -
-bgToits) x (1 - bgSalon), where `visible` is the width of the artboard on screen.
+bgToits) x (1 - bgSalon) x (1 - bgTrain), where `visible` is the width of the artboard on screen.
 
 ## Dart
 
 - **Life** (`avatar/domain/services/stage_life/`, pure Dart): `StageLife.step(dt,
   place, acting)` returns a `StageLifeFrame` with all the values, triggers and
   sounds. Inside: the fire, then the owl, then the living room
-  (only while it shows), then the avatar's idle life (the
+  and the train (only while they show), then the avatar's idle life (the
   order matters: they react to one another), then the acting over the idle life,
   then the place. `StageActing` is what the performance asks: while it speaks,
   or holds the head somewhere, it takes over smoothly from the idle life; breath,
@@ -96,8 +96,9 @@ bgToits) x (1 - bgSalon), where `visible` is the width of the artboard on screen
   offered only those five.
 - **Sounds**: beds `bed_fire.wav` (0.080) and `bed_crickets.wav` (0.12) at the
   campfire, the fire alone at the hut (x 0.6), wind on the rooftop, `bed_city.wav`
-  (0.036) in the living room, all halved while the voice speaks; one-shots `owl_0`
-  (0.45), `embers_0`, `embers_1` (0.8), `lamp_0`, `purr_0` (0.6). The beds
+  (0.036) in the living room, `bed_train.wav` (0.045) in the train, cross-faded with
+  `bed_tunnel.wav` (0.050) inside the tunnel, all halved while the voice speaks; one-shots `owl_0`
+  (0.45), `embers_0`, `embers_1` (0.8), `lamp_0`, `purr_0`, `curtain_0` (0.6). The beds
   are quiet on purpose, like the old ones: they never compete with the voice. No
   rain: the new places do not draw it.
 

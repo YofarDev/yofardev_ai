@@ -1565,6 +1565,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading…'**
   String get commonLoading;
+
+  /// No description provided for @stagePropCurtain.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull the curtain'**
+  String get stagePropCurtain;
 }
 
 class _AppLocalizationsDelegate

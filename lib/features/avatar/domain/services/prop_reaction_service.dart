@@ -120,6 +120,8 @@ class PropReactionService {
         ),
         'forestCabin/woodpile': PropReaction(gesture: AvatarGesture.thumbsUp),
         // trainCompartment
+        // the curtain's sound comes from the stage
+        'trainCompartment/curtain': PropReaction(),
         'trainCompartment/window': PropReaction(gesture: AvatarGesture.think),
         'trainCompartment/lamp': PropReaction(soundEffect: SoundEffects.whoosh),
         'trainCompartment/suitcase': PropReaction(gesture: AvatarGesture.shrug),

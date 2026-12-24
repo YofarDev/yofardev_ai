@@ -70,6 +70,7 @@ void main() {
         AvatarScene.mountainHut,
         AvatarScene.rooftop,
         AvatarScene.livingRoom,
+        AvatarScene.trainCompartment,
       ]);
       expect(AvatarScene.defaultScene, AvatarScene.campfire);
     });

@@ -68,7 +68,7 @@ void main() {
     scene: scene,
   );
 
-  testWidgets('shows the four drawn scenes with their English names', (
+  testWidgets('shows the five drawn scenes with their English names', (
     WidgetTester tester,
   ) async {
     await openSheet(tester);
@@ -78,6 +78,7 @@ void main() {
       'Mountain hut',
       'Rooftop',
       'Living room',
+      'Train compartment',
     ]) {
       expect(find.text(name), findsOneWidget, reason: name);
     }
@@ -88,7 +89,7 @@ void main() {
         reason: scene.name,
       );
     }
-    // two rows of two
+    // a row of three, a row of two
     final Set<double> rows = <double>{
       for (final AvatarScene scene in AvatarScene.drawn)
         tester
@@ -109,6 +110,7 @@ void main() {
       'Refuge',
       'Toit-terrasse',
       'Salon',
+      'Compartiment de train',
     ]) {
       expect(find.text(name), findsOneWidget, reason: name);
     }

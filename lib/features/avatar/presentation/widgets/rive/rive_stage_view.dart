@@ -45,6 +45,7 @@ class RiveStageView extends StatefulWidget {
     this.onGestureDone,
     this.onPresenceDone,
     this.onSound,
+    this.onTunnel,
     this.life,
     this.riveFactory,
   });
@@ -64,6 +65,12 @@ class RiveStageView extends StatefulWidget {
   /// not move sideways).
   static const Rect lampZone = Rect.fromLTRB(62, 535, 216, 795);
   static const Rect catZone = Rect.fromLTRB(577, 655, 756, 778);
+
+  /// The train's curtains, in artboard px: tied on each side of the window, or
+  /// drawn across it.
+  static const Rect leftCurtainZone = Rect.fromLTRB(100, 120, 225, 755);
+  static const Rect rightCurtainZone = Rect.fromLTRB(590, 120, 715, 755);
+  static const Rect closedCurtainZone = Rect.fromLTRB(100, 120, 715, 755);
 
   /// The avatar's tap zones, in artboard px.
   static const Rect headZone = Rect.fromLTRB(323, 535, 521, 802);
@@ -118,7 +125,7 @@ class RiveStageView extends StatefulWidget {
   /// The scene's place is fully on screen (also after a failed load).
   final ValueChanged<AvatarScene>? onSceneShown;
 
-  /// `fire`, `owl`, `lamp` or `cat`.
+  /// `fire`, `owl`, `lamp`, `cat` or `curtain`.
   final ValueChanged<String>? onPropTapped;
 
   /// `head` or `body`.
@@ -126,8 +133,11 @@ class RiveStageView extends StatefulWidget {
   final VoidCallback? onGestureDone;
   final ValueChanged<String>? onPresenceDone;
 
-  /// `owl`, `embers`, `lamp` or `purr`.
+  /// `owl`, `embers`, `lamp`, `purr` or `curtain`.
   final ValueChanged<String>? onSound;
+
+  /// The train goes into its tunnel (true) or is out of it.
+  final ValueChanged<bool>? onTunnel;
 
   /// Tests: a seeded life.
   final StageLife? life;
@@ -178,6 +188,7 @@ class RiveStageViewState extends State<RiveStageView>
   int _gestureSeq = 0;
   int _sceneSeq = 0;
   AvatarScene? _shown;
+  bool _tunnel = false;
 
   Offset? _down;
   Offset? _rubbedAt;
@@ -209,6 +220,7 @@ class RiveStageViewState extends State<RiveStageView>
     AvatarScene.mountainHut => StagePlace.mountainHut,
     AvatarScene.rooftop => StagePlace.rooftop,
     AvatarScene.livingRoom => StagePlace.livingRoom,
+    AvatarScene.trainCompartment => StagePlace.trainCompartment,
     _ => StagePlace.campfire,
   };
 
@@ -450,7 +462,8 @@ class RiveStageViewState extends State<RiveStageView>
     _indoors =
         (1 - (frame.numbers['bgRefuge'] ?? 0)) *
         (1 - (frame.numbers['bgToits'] ?? 0)) *
-        (1 - (frame.numbers['bgSalon'] ?? 0));
+        (1 - (frame.numbers['bgSalon'] ?? 0)) *
+        (1 - (frame.numbers['bgTrain'] ?? 0));
     _writeCadre(vm);
     frame.colors.forEach((String name, int argb) {
       final _Colour? colour = _colours.putIfAbsent(name, () {
@@ -506,7 +519,12 @@ class RiveStageViewState extends State<RiveStageView>
         StageSound.embers0 || StageSound.embers1 => 'embers',
         StageSound.lamp => 'lamp',
         StageSound.purr => 'purr',
+        StageSound.curtain => 'curtain',
       });
+    }
+    if (_life.inTunnel != _tunnel) {
+      _tunnel = _life.inTunnel;
+      widget.onTunnel?.call(_tunnel);
     }
     if (_life.gestureDone) {
       widget.onGestureDone?.call();
@@ -541,6 +559,19 @@ class RiveStageViewState extends State<RiveStageView>
           return 'lamp';
         }
         return RiveStageView.catZone.contains(p) ? 'cat' : null;
+      case StagePlace.trainCompartment:
+        final Offset p = RiveStageView.toArtboard(local, _size);
+        if (!_life.curtainOpen) {
+          // Drawn, they hang behind the avatar.
+          return RiveStageView.closedCurtainZone.contains(p) &&
+                  _zoneAt(local) == null
+              ? 'curtain'
+              : null;
+        }
+        return RiveStageView.leftCurtainZone.contains(p) ||
+                RiveStageView.rightCurtainZone.contains(p)
+            ? 'curtain'
+            : null;
       case StagePlace.mountainHut || StagePlace.rooftop:
         return null;
     }
@@ -556,6 +587,11 @@ class RiveStageViewState extends State<RiveStageView>
 
   bool _claims(Offset local, Size size) =>
       _propAt(local) != null || _zoneAt(local) != null;
+
+  /// Sends the train into its tunnel now (debug builds and tests: in the app it
+  /// comes by itself).
+  @visibleForTesting
+  void startTunnel() => _life.startTunnel();
 
   /// Moves [prop] as a tap on it would, without reporting a tap (a screen
   /// reader's action). Ignored where the place does not have it.

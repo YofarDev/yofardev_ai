@@ -22,13 +22,15 @@ enum AvatarScene {
     AvatarScene.mountainHut,
     AvatarScene.rooftop,
     AvatarScene.livingRoom,
+    AvatarScene.trainCompartment,
   ];
 
   /// What the stage shows for this scene: itself when drawn, else the
   /// campfire. Stored data is never rewritten.
   AvatarScene get onStage => drawn.contains(this) ? this : AvatarScene.campfire;
 
-  /// The scene events the drawn stage can play.
+  /// The scene events the drawn stage can play (none in the train: its tunnel
+  /// comes by itself).
   List<SceneEvent> get drawnEvents => switch (this) {
     AvatarScene.campfire => const <SceneEvent>[
       SceneEvent.flare,

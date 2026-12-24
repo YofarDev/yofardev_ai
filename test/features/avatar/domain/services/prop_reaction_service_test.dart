@@ -102,6 +102,15 @@ void main() {
     expect(cat.soundEffect, isNull);
   });
 
+  test('the train: the stage plays the curtain itself', () {
+    final PropReaction curtain = service.reactionForProp(
+      AvatarScene.trainCompartment,
+      'curtain',
+    )!;
+    expect(curtain.soundEffect, isNull);
+    expect(curtain.gesture, isNull);
+  });
+
   group('PropReactionService avatar zones', () {
     test('head and body both react', () {
       expect(service.reactionForZone('head'), isNotNull);

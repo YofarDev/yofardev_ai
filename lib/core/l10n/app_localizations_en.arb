@@ -490,5 +490,6 @@
   "functionCallingToggle": "Toggle function calling",
   "pickerPickFromGallery": "Pick from gallery",
   "pickerTakePhoto": "Take a photo",
-  "commonLoading": "Loading…"
+  "commonLoading": "Loading…",
+  "stagePropCurtain": "Pull the curtain"
 }

@@ -6,6 +6,7 @@ import 'fire_life.dart';
 import 'living_room_life.dart';
 import 'owl_life.dart';
 import 'stage_life_frame.dart';
+import 'train_life.dart';
 
 /// What the performance asks of the avatar this frame (all -1..1, but
 /// [viseme] and [speaking]). It takes over from the idle life while
@@ -48,7 +49,7 @@ class StageActing {
 // Cross-fade of a place, and how close to its end it counts as done.
 const double _fadeSpeed = 6, _fadeDone = .005;
 // Light of the hut and of the rooftop (the campfire's comes from the fire, the
-// living room's from its lamp).
+// living room's from its lamp, the train's from its window).
 const int _hutLit = 0xFFFFC1A6, _hutShade = 0xFF6B9FF8, _hutRim = 0xFFFFB060;
 const int _roofLit = 0xFFFFD0B4, _roofShade = 0xFF7F9BE0;
 const int _roofRim = 0xFFFFB46A;
@@ -94,9 +95,9 @@ class _Offset {
   }
 }
 
-/// The whole stage's life: the fire, the owl, the living room, the avatar's
-/// idle life, the place on screen and what the performance asks. One [step]
-/// per frame gives every value to write.
+/// The whole stage's life: the fire, the owl, the living room, the train, the
+/// avatar's idle life, the place on screen and what the performance asks. One
+/// [step] per frame gives every value to write.
 class StageLife {
   StageLife({int? seed}) : this._(math.Random(seed));
 
@@ -107,11 +108,13 @@ class StageLife {
         OwlLife(seeds.nextInt(1 << 30)),
       ],
       _avatar = AvatarLife(seeds.nextInt(1 << 30)),
-      _room = LivingRoomLife(seeds.nextInt(1 << 30));
+      _room = LivingRoomLife(seeds.nextInt(1 << 30)),
+      _train = TrainLife(seeds.nextInt(1 << 30));
 
   final List<StageLifePart> _campfire;
   final AvatarLife _avatar;
   final LivingRoomLife _room;
+  final TrainLife _train;
   final StageLifeFrame _frame = StageLifeFrame();
 
   /// Reduced motion: no wind in the hair, small idle head moves, a steady
@@ -121,7 +124,7 @@ class StageLife {
   // ---- place
   StagePlace _place = StagePlace.campfire;
   StagePlace? _settled = StagePlace.campfire;
-  double _w1 = 0, _w2 = 0, _w3 = 0;
+  double _w1 = 0, _w2 = 0, _w3 = 0, _w4 = 0;
 
   // ---- the fire's light, smoothed under reduced motion
   bool _lightKnown = false;
@@ -168,6 +171,12 @@ class StageLife {
         ..calm = reduceMotion
         ..advance(_frame);
     }
+    if (place == StagePlace.trainCompartment || _w4 > 0) {
+      if (_w4 == 0) _train.board();
+      _train
+        ..calm = reduceMotion
+        ..advance(_frame);
+    }
     _avatar.advance(_frame);
     _frame.end();
     _steadyFire(step);
@@ -185,6 +194,7 @@ class StageLife {
   static StagePlace _placeOf(StageTouch touch) => switch (touch) {
     StageTouch.fire || StageTouch.owl => StagePlace.campfire,
     StageTouch.lamp || StageTouch.cat => StagePlace.livingRoom,
+    StageTouch.curtain => StagePlace.trainCompartment,
   };
 
   /// Whether the living room's lamp is lit.
@@ -197,6 +207,21 @@ class StageLife {
       _room.lampOn = on;
     } else if (_room.lampOn != on) {
       touch(StageTouch.lamp);
+    }
+  }
+
+  /// Whether the train's curtains are open.
+  bool get curtainOpen => _train.curtainOpen;
+
+  /// Whether the train is in its tunnel (its sound is closed in).
+  bool get inTunnel => _place == StagePlace.trainCompartment && _train.inTunnel;
+
+  /// Sends the train into the tunnel now, not when its time comes (tests and
+  /// debug builds: no touch does it). Ignored in another place and under
+  /// reduced motion.
+  void startTunnel() {
+    if (_place == StagePlace.trainCompartment && !reduceMotion) {
+      _train.startTunnel();
     }
   }
 
@@ -233,10 +258,11 @@ class StageLife {
     _w1 = _hutWeight(place);
     _w2 = _roofWeight(place);
     _w3 = place == StagePlace.livingRoom ? 1 : 0;
+    _w4 = place == StagePlace.trainCompartment ? 1 : 0;
   }
 
   // The rooftop is drawn over the hut, the hut over the campfire. The living
-  // room covers all three.
+  // room covers all three, the train covers everything.
   static double _hutWeight(StagePlace place) =>
       place == StagePlace.mountainHut || place == StagePlace.rooftop ? 1 : 0;
   static double _roofWeight(StagePlace place) =>
@@ -415,19 +441,24 @@ class StageLife {
   void _show(double dt, StagePlace place) {
     _place = place;
     final bool room = place == StagePlace.livingRoom;
-    // On the way to the living room, what it covers stays as it is.
-    final double t1 = room ? _w1 : _hutWeight(place);
-    final double t2 = room ? _w2 : _roofWeight(place);
-    final double t3 = room ? 1 : 0;
+    final bool train = place == StagePlace.trainCompartment;
+    // On the way to the living room or the train, what it covers stays as it
+    // is.
+    final double t1 = room || train ? _w1 : _hutWeight(place);
+    final double t2 = room || train ? _w2 : _roofWeight(place);
+    final double t3 = train ? _w3 : (room ? 1 : 0);
+    final double t4 = train ? 1 : 0;
     // On the way out, the next place is already there underneath.
-    final bool hidden = _w3 == 1;
+    final bool hidden = _w3 == 1 || _w4 == 1;
     _w1 = hidden ? t1 : glide(_w1, t1, _fadeSpeed, dt);
     _w2 = hidden ? t2 : glide(_w2, t2, _fadeSpeed, dt);
-    _w3 = glide(_w3, t3, _fadeSpeed, dt);
+    _w3 = _w4 == 1 ? t3 : glide(_w3, t3, _fadeSpeed, dt);
+    _w4 = glide(_w4, t4, _fadeSpeed, dt);
     if (reduceMotion ||
         ((_w1 - t1).abs() < _fadeDone &&
             (_w2 - t2).abs() < _fadeDone &&
-            (_w3 - t3).abs() < _fadeDone)) {
+            (_w3 - t3).abs() < _fadeDone &&
+            (_w4 - t4).abs() < _fadeDone)) {
       jumpTo(place);
     } else {
       _settled = null;
@@ -435,22 +466,33 @@ class StageLife {
 
     final Map<String, double> n = _frame.numbers;
     final Map<String, int> c = _frame.colors;
-    int light(int fire, int hut, int roof, int room) =>
-        mixColor(mixColor(mixColor(fire, hut, _w1), roof, _w2), room, _w3);
-    c['cLit'] = light(c['cLit']!, _hutLit, _roofLit, _room.lit);
-    c['cShade'] = light(c['cShade']!, _hutShade, _roofShade, _room.shade);
-    c['cRim'] = light(c['cRim']!, _hutRim, _roofRim, _room.rim);
+    int light(int fire, int hut, int roof, int room, int train) => mixColor(
+      mixColor(mixColor(mixColor(fire, hut, _w1), roof, _w2), room, _w3),
+      train,
+      _w4,
+    );
+    c['cLit'] = light(c['cLit']!, _hutLit, _roofLit, _room.lit, _train.lit);
+    c['cShade'] = light(
+      c['cShade']!,
+      _hutShade,
+      _roofShade,
+      _room.shade,
+      _train.shade,
+    );
+    c['cRim'] = light(c['cRim']!, _hutRim, _roofRim, _room.rim, _train.rim);
     final double hutRim = n['rimA']! + (_hutRimStrength - n['rimA']!) * _w1;
     final double roofRim = hutRim + (_roofRimStrength - hutRim) * _w2;
-    n['rimA'] = roofRim + (_room.rimStrength - roofRim) * _w3;
-    n['fire'] = n['fire']! * (1 - _w2) * (1 - _w3);
+    final double roomRim = roofRim + (_room.rimStrength - roofRim) * _w3;
+    n['rimA'] = roomRim + (_train.rimStrength - roomRim) * _w4;
+    n['fire'] = n['fire']! * (1 - _w2) * (1 - _w3) * (1 - _w4);
     // What is fully covered is not drawn.
-    n['bgFeu'] = _w3 == 1 ? 0 : 1;
+    n['bgFeu'] = _w3 == 1 || _w4 == 1 ? 0 : 1;
     n['bgRefuge'] = _w2 > .99 ? 0 : _w1;
     n['bgToits'] = _w2;
     n['bgSalon'] = _w3;
+    n['bgTrain'] = _w4;
     // The lamp stands on the other side of the avatar than the fire.
-    n['lumiereGauche'] = _w3;
+    n['lumiereGauche'] = _w3 * (1 - _w4);
     n['zoom'] = 1;
     n['camX'] = 416;
     n['camY'] = 624;

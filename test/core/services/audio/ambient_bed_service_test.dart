@@ -161,7 +161,7 @@ void main() {
       expect(service.rainVolumeNow, closeTo(0.05, 1e-9));
       expect(service.crackleVolumeNow, 0);
       for (final AvatarScene scene in <AvatarScene>[
-        AvatarScene.trainCompartment,
+        AvatarScene.cafe,
         AvatarScene.library,
       ]) {
         service.setScene(scene);
@@ -344,6 +344,48 @@ void main() {
         service.setScene(scene);
         async.elapse(const Duration(seconds: 1));
         expect(service.cityPlaying, isFalse, reason: scene.name);
+      }
+      service.dispose();
+    });
+  });
+
+  test('the train rolls in its compartment only and closes in in the '
+      'tunnel', () {
+    fakeAsync((FakeAsync async) {
+      final AmbientBedService service = build(
+        async,
+        scene: AvatarScene.trainCompartment,
+      );
+      async.elapse(const Duration(seconds: 1));
+      expect(service.trainVolumeNow, closeTo(0.045, 1e-9));
+      expect(service.tunnelPlaying, isFalse);
+      expect(bed('train').log.first, 'start foley/bed_train.wav');
+      service.setTunnel(true);
+      async.elapse(const Duration(milliseconds: 400));
+      expect(service.trainVolumeNow, closeTo(0.0225, 0.003));
+      expect(service.tunnelVolumeNow, closeTo(0.025, 0.003));
+      async.elapse(const Duration(seconds: 1));
+      expect(service.trainPlaying, isFalse);
+      expect(service.tunnelVolumeNow, closeTo(0.050, 1e-9));
+      service.setSpeaking(true);
+      async.elapse(const Duration(seconds: 1));
+      expect(service.tunnelVolumeNow, closeTo(0.025, 1e-9));
+      service
+        ..setSpeaking(false)
+        ..setTunnel(false);
+      async.elapse(const Duration(seconds: 1));
+      expect(service.trainVolumeNow, closeTo(0.045, 1e-9));
+      expect(service.tunnelPlaying, isFalse);
+      for (final AvatarScene scene in AvatarScene.values) {
+        if (scene == AvatarScene.trainCompartment) {
+          continue;
+        }
+        service
+          ..setScene(scene)
+          ..setTunnel(true);
+        async.elapse(const Duration(seconds: 1));
+        expect(service.trainPlaying, isFalse, reason: scene.name);
+        expect(service.tunnelPlaying, isFalse, reason: scene.name);
       }
       service.dispose();
     });

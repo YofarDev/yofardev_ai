@@ -5,9 +5,20 @@ import 'package:yofardev_ai/features/avatar/domain/services/stage_life/fire_life
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/living_room_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/owl_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/train_life.dart';
 
 const double _dt = 1 / 60;
 const int _fiveMinutes = 5 * 60 * 60;
+
+/// The train's landscape, from the farthest strip to the nearest.
+const List<String> _strips = <String>[
+  'trainCiel',
+  'trainNuages',
+  'trainCote',
+  'trainViaduc',
+  'trainRive',
+  'trainPoteaux',
+];
 
 /// Runs [part] for [frames] frames, calling [check] after each.
 StageLifeFrame _run(
@@ -158,6 +169,161 @@ void main() {
     expect(f.numbers['salonChatTete'], lessThan(.01));
     stroke();
     expect(purrs, 2);
+  });
+
+  test('the train stays in range for five minutes', () {
+    final Map<String, (double, double)> ranges = <String, (double, double)>{
+      for (final String strip in _strips) strip: (0, 1),
+      'trainRideau': (0, 4),
+      'trainJour': (0, 1),
+      'trainTunnel': (0, 1),
+      'trainNoir': (0, 1),
+      'trainSecousse': (0, 1),
+    };
+    for (final bool calm in <bool>[false, true]) {
+      String? bad;
+      int frames = 0;
+      _run(
+        TrainLife(3)..calm = calm,
+        check: (StageLifeFrame f) {
+          bad ??= _outOfRange(f, ranges);
+          if (++frames % 600 == 0) f.touches.add(StageTouch.curtain);
+        },
+      );
+      expect(bad, isNull, reason: 'calm: $calm');
+    }
+  });
+
+  test('the landscape: the nearer the faster, and it loops', () {
+    // px each strip goes by in a second, its length from the drawing
+    const Map<String, double> lengths = <String, double>{
+      'trainCiel': 462,
+      'trainNuages': 846,
+      'trainCote': 1382,
+      'trainViaduc': 1230,
+      'trainRive': 2196,
+      'trainPoteaux': 900,
+    };
+    double speed(String strip, {required bool calm}) {
+      final TrainLife train = TrainLife(3)..calm = calm;
+      final StageLifeFrame f = _run(train, frames: 1);
+      final double from = f.numbers[strip]!;
+      final double to = _run(train, frame: f, frames: 60).numbers[strip]!;
+      return (to - from) % 1 * lengths[strip]!;
+    }
+
+    double last = 0;
+    for (final String strip in _strips) {
+      final double now = speed(strip, calm: false);
+      expect(now, greaterThan(last), reason: strip);
+      expect(speed(strip, calm: true), closeTo(now * .08, .01));
+      last = now;
+    }
+  });
+
+  test('a touch closes the curtains drawing by drawing, another one opens '
+      'them', () {
+    final TrainLife train = TrainLife(3);
+    final StageLifeFrame f = _run(train, frames: 30);
+    final int day = train.lit;
+    expect(f.numbers['trainRideau'], 0);
+    final List<StageSound> sounds = <StageSound>[];
+    List<double> pull() {
+      final List<double> seen = <double>[];
+      f.touches.add(StageTouch.curtain);
+      f.dt = _dt;
+      train.advance(f);
+      sounds.addAll(f.sounds);
+      f.end();
+      _run(
+        train,
+        frame: f,
+        frames: 120,
+        check: (StageLifeFrame f) {
+          final double now = f.numbers['trainRideau']!;
+          if (seen.isEmpty || seen.last != now) seen.add(now);
+        },
+      );
+      return seen;
+    }
+
+    expect(pull(), <double>[0, 1, 2, 3, 4]);
+    expect(train.curtainOpen, isFalse);
+    expect(f.numbers['trainJour'], lessThan(.01));
+    expect(train.lit, isNot(day));
+    expect(pull(), <double>[4, 3, 2, 1, 0]);
+    expect(train.curtainOpen, isTrue);
+    expect(f.numbers['trainJour'], greaterThan(.8));
+    expect(sounds, <StageSound>[StageSound.curtain, StageSound.curtain]);
+  });
+
+  test('the tunnel is rare, comes by itself and passes in ten seconds', () {
+    for (int seed = 0; seed < 5; seed++) {
+      final TrainLife train = TrainLife(seed);
+      final List<double> starts = <double>[], ends = <double>[];
+      bool before = false;
+      _run(
+        train,
+        frames: 3 * _fiveMinutes,
+        check: (StageLifeFrame f) {
+          final bool now = f.numbers['trainTunnel']! > 0;
+          if (now != before) (now ? starts : ends).add(f.t);
+          before = now;
+        },
+      );
+      expect(starts.first, inInclusiveRange(50, 111), reason: 'seed $seed');
+      expect(starts.length, inInclusiveRange(3, 6), reason: 'seed $seed');
+      for (int i = 0; i < ends.length; i++) {
+        expect(ends[i] - starts[i], closeTo(9.9, .1));
+        if (i > 0) expect(starts[i] - ends[i - 1], inInclusiveRange(150, 331));
+      }
+    }
+  });
+
+  test('the tunnel darkens without a flash, then the day comes back', () {
+    final TrainLife train = TrainLife(3);
+    final StageLifeFrame f = _run(train, frames: 30);
+    final int day = train.lit;
+    train.startTunnel();
+    double last = 0, step = 0, dark = 0;
+    int night = day, inside = 0;
+    _run(
+      train,
+      frame: f,
+      frames: 15 * 60,
+      check: (StageLifeFrame f) {
+        final double now = f.numbers['trainNoir']!;
+        if ((now - last).abs() > step) step = (now - last).abs();
+        if (now > dark) (dark, night) = (now, train.lit);
+        if (train.inTunnel) inside++;
+        last = now;
+      },
+    );
+    expect(dark, greaterThan(.95));
+    // half a second at least from day to dark
+    expect(step, lessThan(1 / 30));
+    expect(inside / 60, closeTo(7, .1));
+    expect(night & 0xFF, lessThan((day & 0xFF) * .7));
+    expect(train.inTunnel, isFalse);
+    expect(f.numbers['trainNoir'], lessThan(.01));
+    expect(f.numbers['trainTunnel'], 0);
+    expect(f.numbers['trainJour'], greaterThan(.8));
+  });
+
+  test('reduced motion: no tunnel, nothing shakes; one under way stops', () {
+    final TrainLife train = TrainLife(3)..startTunnel();
+    final StageLifeFrame f = _run(train, frames: 180);
+    expect(train.inTunnel, isTrue);
+    train.calm = true;
+    _run(
+      train,
+      frame: f,
+      check: (StageLifeFrame f) {
+        expect(f.numbers['trainTunnel'], 0);
+        expect(f.numbers['trainSecousse'], 0);
+      },
+    );
+    expect(f.numbers['trainNoir'], 0);
   });
 
   test('the avatar stays in range for five minutes', () {

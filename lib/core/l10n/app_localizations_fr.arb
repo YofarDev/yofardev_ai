@@ -244,5 +244,6 @@
   "functionCallingToggle": "Basculer l'appel de fonctions",
   "pickerPickFromGallery": "Choisir dans la galerie",
   "pickerTakePhoto": "Prendre une photo",
-  "commonLoading": "Chargement…"
+  "commonLoading": "Chargement…",
+  "stagePropCurtain": "Tirer le rideau"
 }

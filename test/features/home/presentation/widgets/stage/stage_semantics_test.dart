@@ -151,7 +151,7 @@ void main() {
   });
 
   testWidgets('every scene: two actions at the campfire and in the living '
-      'room, none in another drawing, in both languages', (
+      'room, one in the train, none in another drawing, in both languages', (
     WidgetTester tester,
   ) async {
     for (final Locale locale in const <Locale>[Locale('en'), Locale('fr')]) {
@@ -163,6 +163,7 @@ void main() {
           StageSemantics.actionLabels(l10n, scene),
           hasLength(switch (scene.onStage) {
             AvatarScene.campfire || AvatarScene.livingRoom => 2,
+            AvatarScene.trainCompartment => 1,
             _ => 0,
           }),
           reason: '${scene.name} (${locale.languageCode})',

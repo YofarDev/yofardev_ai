@@ -15,10 +15,15 @@ that rigs them into a myotion scene. Rebuild with `./build.sh` (needs `uv` and
   layers `rig/assets/salon-*.webp` and `salon_boites.json`; `salon_light_prep.py`
   makes the light from the left (`light_gauche.json`) from `ref/gauche-doux.png`. Run
   by hand: `build.sh` reads their output, `modules/50_salon.py` rigs it.
+- `train_prep.py` (`uv run train_prep.py`) cuts the train's painting (`ref/train.webp`)
+  and its landscape and curtain drawings (`ref/train-*.webp`) into
+  `rig/assets/train-*.webp` and `train_boites.json`; `modules/60_train.py` rigs them.
+  Each strip of landscape is one drawing repeated, moved by a 0..1 phase: it loops on
+  the length written in `train_life.dart`, so change both together.
 - `boxes.json`, `light.json`, `ciel_boites.json`: where each layer sits, and the
   shape of the light.
-- `sounds/sons.py`, `sounds/salon.py`: how the sounds of the campfire and of the
-  living room in `assets/foley/` were mixed. The
+- `sounds/sons.py`, `sounds/salon.py`, `sounds/train.py`: how the sounds of the
+  campfire, the living room and the train in `assets/foley/` were mixed. The
   raw recordings are not kept here.
 
 What the app writes: `docs/superpowers/specs/2026-12-24-ghibli-stage-design.md`.
