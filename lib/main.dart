@@ -15,19 +15,27 @@ Future<void> main() async {
   await setupServiceLocator();
   await bootstrapApp();
   if (PlatformUtils.isDesktop()) {
-    await windowManager.ensureInitialized();
-    final Display primaryDisplay = await screenRetriever.getPrimaryDisplay();
-    final double displayHeight = primaryDisplay.size.height * 0.8;
-    final WindowOptions windowOptions = WindowOptions(
-      size: Size(displayHeight * 9 / 16, displayHeight),
-      title: "Yofardev AI",
-      center: true,
-      skipTaskbar: false,
-    );
-    windowManager.waitUntilReadyToShow(windowOptions, () async {
-      await windowManager.show();
-      await windowManager.focus();
-    });
+    final Window? window = WindowManager.instance.getCurrent();
+    if (window != null) {
+      final Display? primaryDisplay = DisplayManager.instance.getPrimary();
+      if (primaryDisplay != null) {
+        try {
+          final double displayHeight =
+              primaryDisplay.size.toSize().height * 0.8;
+          window.setSize(
+            Size(displayHeight * 9 / 16, displayHeight).toNative(),
+            false,
+          );
+        } finally {
+          primaryDisplay.dispose();
+        }
+      }
+      window.title = "Yofardev AI";
+      window.isVisibleInTaskbar = true;
+      window.center();
+      window.show();
+      window.focus();
+    }
   }
   if (PlatformUtils.isMobile()) {
     await Alarm.init();

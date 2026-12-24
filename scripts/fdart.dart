@@ -83,7 +83,12 @@ class FdartException implements Exception {
 // --- Shared helpers -----------------------------------------------------------
 
 /// The folders that hold an app's Dart code, in the order they are analyzed.
-const List<String> searchableFolders = <String>['lib', 'test', 'integration_test', 'test_driver'];
+const List<String> searchableFolders = <String>[
+  'lib',
+  'test',
+  'integration_test',
+  'test_driver',
+];
 
 /// An app: its root folder and Dart package name.
 class AppContext {
@@ -108,7 +113,9 @@ class AppContext {
         return AppContext._(dir.path, name.group(1)!);
       }
       if (dir.parent.path == dir.path) {
-        throw FdartException('No pubspec.yaml above ${p.absolute(from ?? '.')}.');
+        throw FdartException(
+          'No pubspec.yaml above ${p.absolute(from ?? '.')}.',
+        );
       }
       dir = dir.parent;
     }
@@ -123,7 +130,9 @@ class AppContext {
   /// Opens an analysis context over the given folders (relative to the root).
   AnalysisContextCollection openCollection(List<String> folders) {
     if (!File(path('.dart_tool/package_config.json')).existsSync()) {
-      throw FdartException('.dart_tool/package_config.json is missing: run `flutter pub get`.');
+      throw FdartException(
+        '.dart_tool/package_config.json is missing: run `flutter pub get`.',
+      );
     }
     return AnalysisContextCollection(
       includedPaths: <String>[
@@ -140,7 +149,9 @@ Map<String, String> readL10nYaml(String root) {
   final Map<String, String> out = <String, String>{};
   if (!file.existsSync()) return out;
   for (final String line in file.readAsLinesSync()) {
-    final RegExpMatch? m = RegExp(r'^([A-Za-z0-9_-]+):\s*(.*)$').firstMatch(line);
+    final RegExpMatch? m = RegExp(
+      r'^([A-Za-z0-9_-]+):\s*(.*)$',
+    ).firstMatch(line);
     if (m == null) continue;
     String value = m.group(2)!.trim();
     if (value.startsWith('"') || value.startsWith("'")) {
@@ -156,7 +167,11 @@ Map<String, String> readL10nYaml(String root) {
   return out;
 }
 
-Map<String, Object?> _location(ResolvedUnitResult unit, String root, int offset) {
+Map<String, Object?> _location(
+  ResolvedUnitResult unit,
+  String root,
+  int offset,
+) {
   final CharacterLocation location = unit.lineInfo.getLocation(offset);
   return <String, Object?>{
     'file': p.relative(unit.path, from: root).replaceAll(r'\', '/'),
@@ -169,7 +184,9 @@ Map<String, Object?> _location(ResolvedUnitResult unit, String root, int offset)
 // --- l10n-refs ----------------------------------------------------------------
 
 Future<int> _l10nRefs(List<String> args) async {
-  final List<String> positional = args.where((String a) => !a.startsWith('--')).toList();
+  final List<String> positional = args
+      .where((String a) => !a.startsWith('--'))
+      .toList();
   if (positional.length != 1) {
     stderr.writeln('fdart: l10n-refs takes exactly one key.');
     return 64;
@@ -182,7 +199,8 @@ Future<int> _l10nRefs(List<String> args) async {
   // The target class is identified by its library URI and its name, both from
   // l10n.yaml. A class with the same name in another library never matches.
   final String outputDir = l10n['output-dir'] ?? l10n['arb-dir'] ?? 'lib/l10n';
-  final String outputFile = l10n['output-localization-file'] ?? 'app_localizations.dart';
+  final String outputFile =
+      l10n['output-localization-file'] ?? 'app_localizations.dart';
   final String outputClass = l10n['output-class'] ?? 'AppLocalizations';
   final String generatedPath = app.path(p.join(outputDir, outputFile));
   final String generatedDir = app.path(outputDir);
@@ -192,7 +210,8 @@ Future<int> _l10nRefs(List<String> args) async {
   bool isGenerated(String file) =>
       p.dirname(file) == generatedDir &&
       (p.basename(file) == outputFile ||
-          (p.basename(file).startsWith('${generatedStem}_') && file.endsWith('.dart')));
+          (p.basename(file).startsWith('${generatedStem}_') &&
+              file.endsWith('.dart')));
   final String libPrefix = '${app.path('lib')}${p.separator}';
   final String targetUri = generatedPath.startsWith(libPrefix)
       ? 'package:${app.packageName}/${p.relative(generatedPath, from: app.path('lib')).replaceAll(r'\', '/')}'
@@ -203,7 +222,9 @@ Future<int> _l10nRefs(List<String> args) async {
     );
   }
 
-  final AnalysisContextCollection collection = app.openCollection(searchFolders);
+  final AnalysisContextCollection collection = app.openCollection(
+    searchFolders,
+  );
   try {
     final _TargetMatcher matcher = _TargetMatcher(targetUri, outputClass);
 
@@ -214,15 +235,17 @@ Future<int> _l10nRefs(List<String> args) async {
         .contextFor(generatedPath)
         .currentSession
         .getLibraryByUri(targetUri);
-    final ClassElement? targetClass =
-        library is LibraryElementResult ? library.element.getClass(outputClass) : null;
+    final ClassElement? targetClass = library is LibraryElementResult
+        ? library.element.getClass(outputClass)
+        : null;
     if (targetClass == null) {
       throw FdartException(
         'the generated class $outputClass was not found in $targetUri: '
         'run ./scripts/fcodegen.sh --l10n first.',
       );
     }
-    if (targetClass.getGetter(key) == null && targetClass.getMethod(key) == null) {
+    if (targetClass.getGetter(key) == null &&
+        targetClass.getMethod(key) == null) {
       throw FdartException(
         '$outputClass has no getter or method "$key": the generated code is out of '
         'date with the ARB files. Run ./scripts/fcodegen.sh --l10n first.',
@@ -232,17 +255,20 @@ Future<int> _l10nRefs(List<String> args) async {
     final List<Map<String, Object?>> manual = <Map<String, Object?>>[];
 
     for (final AnalysisContext context in collection.contexts) {
-      final List<String> files = context.contextRoot
-          .analyzedFiles()
-          .where((String f) => f.endsWith('.dart'))
-          .where((String f) => !isGenerated(f))
-          .where(
-            (String f) => searchFolders.any((String d) => p.isWithin(app.path(d), f)),
-          )
-          .toList()
-        ..sort();
+      final List<String> files =
+          context.contextRoot
+              .analyzedFiles()
+              .where((String f) => f.endsWith('.dart'))
+              .where((String f) => !isGenerated(f))
+              .where(
+                (String f) =>
+                    searchFolders.any((String d) => p.isWithin(app.path(d), f)),
+              )
+              .toList()
+            ..sort();
       for (final String file in files) {
-        final SomeResolvedUnitResult result = await context.currentSession.getResolvedUnit(file);
+        final SomeResolvedUnitResult result = await context.currentSession
+            .getResolvedUnit(file);
         if (result is! ResolvedUnitResult) continue;
         final _RefVisitor visitor = _RefVisitor(key, matcher, result, app.root);
         result.unit.accept(visitor);
@@ -278,7 +304,8 @@ class _TargetMatcher {
       e.name == className && e.library.uri.toString() == uri;
 
   bool isTargetOrSubtype(InterfaceElement e) =>
-      _isTargetClass(e) || e.allSupertypes.any((InterfaceType t) => _isTargetClass(t.element));
+      _isTargetClass(e) ||
+      e.allSupertypes.any((InterfaceType t) => _isTargetClass(t.element));
 
   bool isTargetMember(Element? element) {
     if (element == null) return false;
@@ -322,7 +349,8 @@ class _RefVisitor extends RecursiveAstVisitor<void> {
   /// that extends or implements the localization class (a test double).
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
-    if (node.name.lexeme == key && matcher.isTargetMember(node.declaredFragment?.element)) {
+    if (node.name.lexeme == key &&
+        matcher.isTargetMember(node.declaredFragment?.element)) {
       _addToken(node.name);
     }
     super.visitMethodDeclaration(node);
@@ -331,7 +359,8 @@ class _RefVisitor extends RecursiveAstVisitor<void> {
   /// `final String key = ...;` in such a class.
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
-    if (node.name.lexeme == key && matcher.isTargetMember(node.declaredFragment?.element)) {
+    if (node.name.lexeme == key &&
+        matcher.isTargetMember(node.declaredFragment?.element)) {
       _addToken(node.name);
     }
     super.visitVariableDeclaration(node);
@@ -408,7 +437,9 @@ class _ApiFile {
 }
 
 Future<int> _api(List<String> args) async {
-  final List<String> positional = args.where((String a) => !a.startsWith('--')).toList();
+  final List<String> positional = args
+      .where((String a) => !a.startsWith('--'))
+      .toList();
   if (positional.length != 1) {
     stderr.writeln('fdart: api takes exactly one feature name.');
     return 64;
@@ -417,16 +448,24 @@ Future<int> _api(List<String> args) async {
   final AppContext app = AppContext.discover();
   final Directory featuresDir = Directory(app.path('lib/features'));
   final List<String> known = featuresDir.existsSync()
-      ? (featuresDir.listSync().whereType<Directory>().map((Directory d) => p.basename(d.path)).toList()
+      ? (featuresDir
+            .listSync()
+            .whereType<Directory>()
+            .map((Directory d) => p.basename(d.path))
+            .toList()
           ..sort())
       : <String>[];
   if (!known.contains(feature)) {
-    stderr.writeln("fdart: unknown feature '$feature'. Features: ${known.join(' ')}");
+    stderr.writeln(
+      "fdart: unknown feature '$feature'. Features: ${known.join(' ')}",
+    );
     return 2;
   }
   final String barrel = app.path('lib/features/$feature/$feature.dart');
   if (!File(barrel).existsSync()) {
-    stdout.writeln('no barrel: nothing in $feature is public outside the feature');
+    stdout.writeln(
+      'no barrel: nothing in $feature is public outside the feature',
+    );
     return 0;
   }
 
@@ -435,9 +474,12 @@ Future<int> _api(List<String> args) async {
   void collect(String path, List<Combinator> chain, List<String> stack) {
     if (stack.contains(path)) return; // a cycle of exports ends here
     final _ApiFile entry = files.putIfAbsent(path, () => _ApiFile(path));
-    final String signature = chain.map((Combinator c) => c.toSource()).join(',');
+    final String signature = chain
+        .map((Combinator c) => c.toSource())
+        .join(',');
     if (entry.chains.any(
-      (List<Combinator> c) => c.map((Combinator x) => x.toSource()).join(',') == signature,
+      (List<Combinator> c) =>
+          c.map((Combinator x) => x.toSource()).join(',') == signature,
     )) {
       return;
     }
@@ -449,10 +491,16 @@ Future<int> _api(List<String> args) async {
       final String? target = _resolveExport(d.uri.stringValue, path, app);
       if (target == null) continue;
       if (!File(target).existsSync()) {
-        notes.add('// ${p.relative(path, from: app.root)}: export ${d.uri.stringValue} not found');
+        notes.add(
+          '// ${p.relative(path, from: app.root)}: export ${d.uri.stringValue} not found',
+        );
         continue;
       }
-      collect(target, <Combinator>[...chain, ...d.combinators], <String>[...stack, path]);
+      collect(
+        target,
+        <Combinator>[...chain, ...d.combinators],
+        <String>[...stack, path],
+      );
     }
   }
 
@@ -460,7 +508,8 @@ Future<int> _api(List<String> args) async {
 
   final List<String> blocks = <String>[];
   int shown = 0;
-  final List<String> paths = files.keys.where((String f) => f != barrel).toList()..sort();
+  final List<String> paths =
+      files.keys.where((String f) => f != barrel).toList()..sort();
   for (final String path in paths) {
     final String rel = p.relative(path, from: app.root).replaceAll(r'\', '/');
     if (_isApiGenerated(path) || path.endsWith('_module.dart')) continue;
@@ -489,7 +538,9 @@ Future<int> _api(List<String> args) async {
 }
 
 bool _isApiGenerated(String path) =>
-    path.endsWith('.g.dart') || path.endsWith('.freezed.dart') || path.contains('/generated/');
+    path.endsWith('.g.dart') ||
+    path.endsWith('.freezed.dart') ||
+    path.contains('/generated/');
 
 /// Parses [path]; null when it has syntax errors.
 CompilationUnit? _parseApiFile(String path) {
@@ -520,7 +571,8 @@ bool _isVisibleForTesting(List<Annotation> metadata) =>
     metadata.any((Annotation a) => a.name.name == 'visibleForTesting');
 
 bool _isModuleFunction(String name) =>
-    RegExp(r'^register\w+Feature$').hasMatch(name) || RegExp(r'^\w+Routes$').hasMatch(name);
+    RegExp(r'^register\w+Feature$').hasMatch(name) ||
+    RegExp(r'^\w+Routes$').hasMatch(name);
 
 String _joinApi(Iterable<String?> parts) =>
     parts.where((String? s) => s != null && s.isNotEmpty).join(' ');
@@ -530,13 +582,17 @@ List<String> _apiDeclarations(CompilationUnit unit, _ApiFile file) {
   for (final CompilationUnitMember member in unit.declarations) {
     if (member is ClassDeclaration) {
       final String name = member.namePart.typeName.lexeme;
-      if (name.startsWith('_') || !file.allows(name) || _isVisibleForTesting(member.metadata)) {
+      if (name.startsWith('_') ||
+          !file.allows(name) ||
+          _isVisibleForTesting(member.metadata)) {
         continue;
       }
       out.add(_apiClass(member));
     } else if (member is EnumDeclaration) {
       final String name = member.namePart.typeName.lexeme;
-      if (name.startsWith('_') || !file.allows(name) || _isVisibleForTesting(member.metadata)) {
+      if (name.startsWith('_') ||
+          !file.allows(name) ||
+          _isVisibleForTesting(member.metadata)) {
         continue;
       }
       final String values = member.body.constants
@@ -560,11 +616,15 @@ List<String> _apiDeclarations(CompilationUnit unit, _ApiFile file) {
       out.addAll(_apiVariables(member.variables, allows: file.allows));
     } else if (member is TypeAlias) {
       final String name = member.name.lexeme;
-      if (name.startsWith('_') || !file.allows(name) || _isVisibleForTesting(member.metadata)) {
+      if (name.startsWith('_') ||
+          !file.allows(name) ||
+          _isVisibleForTesting(member.metadata)) {
         continue;
       }
       if (member is GenericTypeAlias) {
-        out.add('typedef $name${member.typeParameters?.toSource() ?? ''} = ${member.type.toSource()};');
+        out.add(
+          'typedef $name${member.typeParameters?.toSource() ?? ''} = ${member.type.toSource()};',
+        );
       } else if (member is FunctionTypeAlias) {
         out.add(
           'typedef ${_apiSignature(member.returnType, null, name, member.typeParameters, member.parameters)};',
@@ -572,7 +632,9 @@ List<String> _apiDeclarations(CompilationUnit unit, _ApiFile file) {
       }
     } else if (member is MixinDeclaration) {
       final String name = member.name.lexeme;
-      if (name.startsWith('_') || !file.allows(name) || _isVisibleForTesting(member.metadata)) {
+      if (name.startsWith('_') ||
+          !file.allows(name) ||
+          _isVisibleForTesting(member.metadata)) {
         continue;
       }
       final String header = _joinApi(<String?>[
@@ -600,7 +662,9 @@ List<String> _apiDeclarations(CompilationUnit unit, _ApiFile file) {
       out.add(_apiBlock(header, _apiMembers(member.body.members, name)));
     } else if (member is ExtensionTypeDeclaration) {
       final String name = member.namePart.typeName.lexeme;
-      if (name.startsWith('_') || !file.allows(name) || _isVisibleForTesting(member.metadata)) {
+      if (name.startsWith('_') ||
+          !file.allows(name) ||
+          _isVisibleForTesting(member.metadata)) {
         continue;
       }
       final String header = _joinApi(<String?>[
@@ -627,12 +691,14 @@ List<String> _apiVariables(
   final String type = list.type?.toSource() ?? (keyword.isEmpty ? 'var' : '');
   return <String>[
     for (final VariableDeclaration v in list.variables)
-      if (!v.name.lexeme.startsWith('_') && (allows == null || allows(v.name.lexeme)))
+      if (!v.name.lexeme.startsWith('_') &&
+          (allows == null || allows(v.name.lexeme)))
         '${_joinApi(<String?>[isStatic ? 'static' : null, keyword, type, v.name.lexeme])};',
   ];
 }
 
-String _apiBlock(String header, List<String> lines, {String tag = ''}) => lines.isEmpty
+String _apiBlock(String header, List<String> lines, {String tag = ''}) =>
+    lines.isEmpty
     ? '$header {}$tag'
     : '$header {$tag\n${lines.map((String l) => '  $l').join('\n')}\n}';
 
@@ -681,7 +747,11 @@ String _apiClass(ClassDeclaration node) {
 }
 
 /// The public members of a class, mixin or extension, without bodies.
-List<String> _apiMembers(List<ClassMember> members, String className, {bool freezed = false}) {
+List<String> _apiMembers(
+  List<ClassMember> members,
+  String className, {
+  bool freezed = false,
+}) {
   final List<String> lines = <String>[];
   for (final ClassMember m in members) {
     if (_isVisibleForTesting(m.metadata)) continue;
@@ -690,7 +760,9 @@ List<String> _apiMembers(List<ClassMember> members, String className, {bool free
     } else if (m is ConstructorDeclaration) {
       final String? ctorName = m.name?.lexeme;
       if (ctorName != null && ctorName.startsWith('_')) continue;
-      if (freezed && m.factoryKeyword != null && m.redirectedConstructor != null) {
+      if (freezed &&
+          m.factoryKeyword != null &&
+          m.redirectedConstructor != null) {
         // Freezed: the unnamed redirecting factory declares the fields; named
         // ones are union cases (not shown in the MVP).
         if (ctorName == null) {
@@ -712,7 +784,9 @@ List<String> _apiMembers(List<ClassMember> members, String className, {bool free
       final String name = m.name.lexeme;
       if (name.startsWith('_')) continue;
       if (name == 'toString' || name == '==' || name == 'hashCode') continue;
-      final String kind = m.isGetter ? 'get' : (m.isSetter ? 'set' : (m.isOperator ? 'operator' : ''));
+      final String kind = m.isGetter
+          ? 'get'
+          : (m.isSetter ? 'set' : (m.isOperator ? 'operator' : ''));
       final String head = _joinApi(<String?>[
         m.isStatic ? 'static' : null,
         m.returnType?.toSource(),
@@ -789,7 +863,8 @@ class _FcFacts {
   final List<Map<String, Object?>> routesUses = <Map<String, Object?>>[];
   final Set<String> routePaths = <String>{};
   final List<Map<String, Object?>> routeConstants = <Map<String, Object?>>[];
-  final Map<String, Map<String, Object?>> l10nKeys = <String, Map<String, Object?>>{};
+  final Map<String, Map<String, Object?>> l10nKeys =
+      <String, Map<String, Object?>>{};
   final List<Map<String, Object?>> parts = <Map<String, Object?>>[];
   final List<Map<String, Object?>> generatedErrors = <Map<String, Object?>>[];
   final List<String> files = <String>[];
@@ -825,7 +900,9 @@ String? _fcExecKey(Element? element) {
 }
 
 Future<int> _featureCheck(List<String> args) async {
-  final List<String> features = args.where((String a) => !a.startsWith('--')).toList();
+  final List<String> features = args
+      .where((String a) => !a.startsWith('--'))
+      .toList();
   if (features.isEmpty) {
     stderr.writeln('fdart: feature-check takes at least one feature name.');
     return 64;
@@ -844,7 +921,8 @@ Future<int> _featureCheck(List<String> args) async {
   final String arbDirRel = l10n['arb-dir'] ?? 'lib/l10n';
   final String templateName = l10n['template-arb-file'] ?? 'app_en.arb';
   final String outputDir = l10n['output-dir'] ?? arbDirRel;
-  final String outputFile = l10n['output-localization-file'] ?? 'app_localizations.dart';
+  final String outputFile =
+      l10n['output-localization-file'] ?? 'app_localizations.dart';
   final String outputClass = l10n['output-class'] ?? 'AppLocalizations';
   final String generatedPath = app.path(p.join(outputDir, outputFile));
   final String generatedDir = app.path(outputDir);
@@ -852,7 +930,8 @@ Future<int> _featureCheck(List<String> args) async {
   bool isL10nGenerated(String file) =>
       p.dirname(file) == generatedDir &&
       (p.basename(file) == outputFile ||
-          (p.basename(file).startsWith('${generatedStem}_') && file.endsWith('.dart')));
+          (p.basename(file).startsWith('${generatedStem}_') &&
+              file.endsWith('.dart')));
   final String libPrefix = '${app.path('lib')}${p.separator}';
   final String targetUri = generatedPath.startsWith(libPrefix)
       ? 'package:${app.packageName}/${p.relative(generatedPath, from: app.path('lib')).replaceAll(r'\', '/')}'
@@ -861,22 +940,29 @@ Future<int> _featureCheck(List<String> args) async {
   final _TargetMatcher matcher = _TargetMatcher(targetUri, outputClass);
   final _FcArb arb = _FcArb.read(app.path(arbDirRel), templateName);
 
-  final AnalysisContextCollection collection = app.openCollection(<String>['lib']);
+  final AnalysisContextCollection collection = app.openCollection(<String>[
+    'lib',
+  ]);
   try {
     final List<String> files = <String>{
       for (final AnalysisContext context in collection.contexts)
         ...context.contextRoot.analyzedFiles().where(
           (String f) =>
-              f.endsWith('.dart') && p.isWithin(app.path('lib'), f) && !isL10nGenerated(f),
+              f.endsWith('.dart') &&
+              p.isWithin(app.path('lib'), f) &&
+              !isL10nGenerated(f),
         ),
-    }.toList()
-      ..sort();
+    }.toList()..sort();
 
     // Pass 1: each module's register and routes functions.
     InterfaceType? routeBaseType;
     bool routeBaseLooked = false;
     for (final _FcFacts facts in state.byFeature.values) {
-      final String module = p.join(featuresDir, facts.feature, '${facts.feature}_module.dart');
+      final String module = p.join(
+        featuresDir,
+        facts.feature,
+        '${facts.feature}_module.dart',
+      );
       facts.moduleRel = _fcRel(app, module);
       facts.moduleFile = module;
       facts.moduleExists = File(module).existsSync();
@@ -888,24 +974,32 @@ Future<int> _featureCheck(List<String> args) async {
       if (result is! ResolvedUnitResult) continue;
       final LibraryElement library = result.libraryElement;
       final List<TopLevelFunctionElement> own = library.topLevelFunctions
-          .where((TopLevelFunctionElement f) => !(f.name ?? '_').startsWith('_'))
+          .where(
+            (TopLevelFunctionElement f) => !(f.name ?? '_').startsWith('_'),
+          )
           .toList();
       final List<TopLevelFunctionElement> exported = <TopLevelFunctionElement>[
         for (final LibraryElement other in library.exportedLibraries)
-          ...other.topLevelFunctions.where((TopLevelFunctionElement f) => !(f.name ?? '_').startsWith('_')),
+          ...other.topLevelFunctions.where(
+            (TopLevelFunctionElement f) => !(f.name ?? '_').startsWith('_'),
+          ),
       ];
       final Set<String> seen = <String>{};
       final List<TopLevelFunctionElement> all = <TopLevelFunctionElement>[
-        for (final TopLevelFunctionElement f in <TopLevelFunctionElement>[...own, ...exported])
+        for (final TopLevelFunctionElement f in <TopLevelFunctionElement>[
+          ...own,
+          ...exported,
+        ])
           if (seen.add(_fcKey(f))) f,
       ];
       if (!routeBaseLooked) {
         routeBaseLooked = true;
-        final SomeLibraryElementResult found = await library.session.getLibraryByUri(
-          'package:go_router/go_router.dart',
-        );
+        final SomeLibraryElementResult found = await library.session
+            .getLibraryByUri('package:go_router/go_router.dart');
         if (found is LibraryElementResult) {
-          final Element? routeBase = found.element.exportNamespace.get2('RouteBase');
+          final Element? routeBase = found.element.exportNamespace.get2(
+            'RouteBase',
+          );
           if (routeBase is ClassElement) routeBaseType = routeBase.thisType;
         }
       }
@@ -922,7 +1016,10 @@ Future<int> _featureCheck(List<String> args) async {
           return false;
         }
         return library.typeSystem.isAssignableTo(type, routeBase) ||
-            library.typeSystem.isAssignableTo(type, library.typeProvider.iterableType(routeBase));
+            library.typeSystem.isAssignableTo(
+              type,
+              library.typeProvider.iterableType(routeBase),
+            );
       }
 
       // A register function takes the service locator first.
@@ -936,11 +1033,16 @@ Future<int> _featureCheck(List<String> args) async {
 
       final String camel = _fcCamel(facts.feature);
       final String pascal = _fcPascal(facts.feature);
-      final List<TopLevelFunctionElement> routeFns = all.where(isRoutes).toList();
+      final List<TopLevelFunctionElement> routeFns = all
+          .where(isRoutes)
+          .toList();
       final List<TopLevelFunctionElement> registerFns = all
           .where((TopLevelFunctionElement f) => !isRoutes(f) && isRegister(f))
           .toList();
-      TopLevelFunctionElement? pick(List<TopLevelFunctionElement> fns, String preferred) {
+      TopLevelFunctionElement? pick(
+        List<TopLevelFunctionElement> fns,
+        String preferred,
+      ) {
         for (final TopLevelFunctionElement f in fns) {
           if (f.name == preferred) {
             return f;
@@ -950,7 +1052,10 @@ Future<int> _featureCheck(List<String> args) async {
       }
 
       final TopLevelFunctionElement? routes = pick(routeFns, '${camel}Routes');
-      final TopLevelFunctionElement? register = pick(registerFns, 'register${pascal}Feature');
+      final TopLevelFunctionElement? register = pick(
+        registerFns,
+        'register${pascal}Feature',
+      );
       if (routes != null) {
         facts.routesName = routes.name;
         facts.routesKey = _fcKey(routes);
@@ -973,7 +1078,8 @@ Future<int> _featureCheck(List<String> args) async {
     // Pass 2: every file under lib/.
     // A function can belong to several features (a module that re-exports
     // another feature's module): every one of them is credited.
-    final Map<String, List<_FcFacts>> byRegisterKey = <String, List<_FcFacts>>{};
+    final Map<String, List<_FcFacts>> byRegisterKey =
+        <String, List<_FcFacts>>{};
     final Map<String, List<_FcFacts>> byRoutesKey = <String, List<_FcFacts>>{};
     for (final _FcFacts f in state.byFeature.values) {
       for (final String key in f.registerKeys) {
@@ -1032,21 +1138,34 @@ Future<int> _featureCheck(List<String> args) async {
       }
     }
     for (final _FcCall call in state.registerCalls) {
-      call.entry['fromSetup'] = call.callerKey != null && reachable.contains(call.callerKey);
+      call.entry['fromSetup'] =
+          call.callerKey != null && reachable.contains(call.callerKey);
     }
 
     final List<Map<String, Object?>> out = <Map<String, Object?>>[
       for (final String feature in features)
-        _fcFeatureJson(state.byFeature[feature]!, app, l10nGenerated, outputClass, arb, analyzed),
+        _fcFeatureJson(
+          state.byFeature[feature]!,
+          app,
+          l10nGenerated,
+          outputClass,
+          arb,
+          analyzed,
+        ),
     ];
-    stdout.writeln(const JsonEncoder.withIndent('  ').convert(<String, Object?>{'features': out}));
+    stdout.writeln(
+      const JsonEncoder.withIndent(
+        '  ',
+      ).convert(<String, Object?>{'features': out}),
+    );
     return 0;
   } finally {
     await collection.dispose();
   }
 }
 
-String _fcRel(AppContext app, String file) => p.relative(file, from: app.root).replaceAll(r'\', '/');
+String _fcRel(AppContext app, String file) =>
+    p.relative(file, from: app.root).replaceAll(r'\', '/');
 
 String _fcPascal(String snake) => snake
     .split('_')
@@ -1056,7 +1175,9 @@ String _fcPascal(String snake) => snake
 
 String _fcCamel(String snake) {
   final String pascal = _fcPascal(snake);
-  return pascal.isEmpty ? pascal : pascal[0].toLowerCase() + pascal.substring(1);
+  return pascal.isEmpty
+      ? pascal
+      : pascal[0].toLowerCase() + pascal.substring(1);
 }
 
 Map<String, Object?> _fcFeatureJson(
@@ -1123,12 +1244,13 @@ class _FcArb {
     Set<String> template = <String>{};
     bool found = false;
     if (directory.existsSync()) {
-      final List<File> arbs = directory
-          .listSync()
-          .whereType<File>()
-          .where((File f) => f.path.endsWith('.arb'))
-          .toList()
-        ..sort((File a, File b) => a.path.compareTo(b.path));
+      final List<File> arbs =
+          directory
+              .listSync()
+              .whereType<File>()
+              .where((File f) => f.path.endsWith('.arb'))
+              .toList()
+            ..sort((File a, File b) => a.path.compareTo(b.path));
       final Map<File, Set<String>> keysOf = <File, Set<String>>{};
       final Map<File, String?> declaredOf = <File, String?>{};
       for (final File file in arbs) {
@@ -1158,7 +1280,10 @@ class _FcArb {
       }
       String prefix = '';
       if (templateLocale != null && templateStem.endsWith('_$templateLocale')) {
-        prefix = templateStem.substring(0, templateStem.length - templateLocale.length);
+        prefix = templateStem.substring(
+          0,
+          templateStem.length - templateLocale.length,
+        );
       } else if (templateStem.contains('_')) {
         prefix = templateStem.substring(0, templateStem.lastIndexOf('_') + 1);
       }
@@ -1213,7 +1338,9 @@ void _fcPartsAndErrors(
     if (directive is! PartDirective) continue;
     final String? uri = directive.uri.stringValue;
     if (uri == null || uri.startsWith('dart:')) continue;
-    final String? path = uri.startsWith('package:') ? null : p.normalize(p.join(p.dirname(file), uri));
+    final String? path = uri.startsWith('package:')
+        ? null
+        : p.normalize(p.join(p.dirname(file), uri));
     owner.parts.add(<String, Object?>{
       'file': rel,
       'uri': uri,
@@ -1223,13 +1350,16 @@ void _fcPartsAndErrors(
   }
   final bool inGeneratedFile = RegExp(r'\.[a-z_]+\.dart$').hasMatch(rel);
   final bool hasGeneratedPart = owner.parts.any(
-    (Map<String, Object?> part) => part['file'] == rel && part['generated'] == true,
+    (Map<String, Object?> part) =>
+        part['file'] == rel && part['generated'] == true,
   );
   for (final Diagnostic d in result.diagnostics) {
     if (d.severity != Severity.error) continue;
     final String code = d.diagnosticCode.lowerCaseName;
     final bool mentionsGenerated =
-        d.message.contains(r'_$') || d.message.contains('.freezed.dart') || d.message.contains('.g.dart');
+        d.message.contains(r'_$') ||
+        d.message.contains('.freezed.dart') ||
+        d.message.contains('.g.dart');
     if (!(inGeneratedFile ||
         mentionsGenerated ||
         (hasGeneratedPart && _fcGeneratedCodes.contains(code)))) {
@@ -1269,7 +1399,8 @@ class _FcVisitor extends RecursiveAstVisitor<void> {
   final _FcArb arb;
   final bool isModuleFile;
 
-  bool get _inFeatureSource => owner != null && !RegExp(r'\.[a-z_]+\.dart$').hasMatch(rel);
+  bool get _inFeatureSource =>
+      owner != null && !RegExp(r'\.[a-z_]+\.dart$').hasMatch(rel);
 
   int _line(int offset) => unit.lineInfo.getLocation(offset).lineNumber;
 
@@ -1310,11 +1441,7 @@ class _FcVisitor extends RecursiveAstVisitor<void> {
   }
 
   /// A call, or a tear-off that is later called, of [key] from [node].
-  void _recordUse(
-    String key,
-    AstNode node, {
-    required bool tearOff,
-  }) {
+  void _recordUse(String key, AstNode node, {required bool tearOff}) {
     final String? caller = _callerKey(node);
     if (caller != null) {
       state.callEdges.putIfAbsent(caller, () => <String>{}).add(key);
@@ -1339,7 +1466,8 @@ class _FcVisitor extends RecursiveAstVisitor<void> {
     if (routesFeatures != null) {
       final AstNode? parent = node.parent;
       // A call whose result is dropped does not put the routes anywhere.
-      final bool used = tearOff || (parent != null && parent is! ExpressionStatement);
+      final bool used =
+          tearOff || (parent != null && parent is! ExpressionStatement);
       for (final _FcFacts routes in routesFeatures) {
         // The feature's own files do not place its routes anywhere.
         if (routes == owner) continue;
@@ -1364,7 +1492,8 @@ class _FcVisitor extends RecursiveAstVisitor<void> {
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    if (_inFeatureSource && node.constructorName.type.name.lexeme == 'GoRoute') {
+    if (_inFeatureSource &&
+        node.constructorName.type.name.lexeme == 'GoRoute') {
       for (final Argument argument in node.argumentList.arguments) {
         if (argument is NamedArgument && argument.name.lexeme == 'path') {
           final String? value = _stringValue(argument.argumentExpression);
@@ -1397,7 +1526,8 @@ class _FcVisitor extends RecursiveAstVisitor<void> {
   void visitPrefixedIdentifier(PrefixedIdentifier node) {
     if (_inFeatureSource && node.prefix.name == 'Routes') {
       final Element? prefix = node.prefix.element;
-      final bool routesClass = prefix == null || (prefix is ClassElement && prefix.name == 'Routes');
+      final bool routesClass =
+          prefix == null || (prefix is ClassElement && prefix.name == 'Routes');
       if (routesClass) {
         final Element? member = node.identifier.element;
         String? value;
@@ -1426,7 +1556,8 @@ class _FcVisitor extends RecursiveAstVisitor<void> {
     final Element? referenced = node.element;
     if (referenced is TopLevelFunctionElement && !node.inDeclarationContext()) {
       final AstNode? parent = node.parent;
-      final bool invoked = parent is MethodInvocation && parent.methodName == node;
+      final bool invoked =
+          parent is MethodInvocation && parent.methodName == node;
       final String key = _fcKey(referenced);
       if (!invoked &&
           (byRegisterKey.containsKey(key) || byRoutesKey.containsKey(key)) &&
@@ -1434,7 +1565,9 @@ class _FcVisitor extends RecursiveAstVisitor<void> {
         _recordUse(key, node, tearOff: true);
       }
     }
-    if (_inFeatureSource && !node.inDeclarationContext() && !_fcNonKeys.contains(node.name)) {
+    if (_inFeatureSource &&
+        !node.inDeclarationContext() &&
+        !_fcNonKeys.contains(node.name)) {
       final Element? element = node.element;
       if (element != null) {
         if (matcher.isTargetMember(element) &&

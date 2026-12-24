@@ -9,9 +9,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_onnxruntime
   flutter_volume_controller
   rive_native
-  screen_retriever_linux
   supertonic_flutter
-  window_manager
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
