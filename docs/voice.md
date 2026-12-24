@@ -68,7 +68,7 @@ Platform minimums: Android API 24+, iOS 18+, macOS 15+. Android builds only `arm
 
 ## Ambient beds
 
-`AmbientBedService` runs three loops: crackle, rain, wind (`assets/foley/bed_*.wav`). Beds duck while the avatar speaks.
+`AmbientBedService` runs seven loops: crackle, crickets, city, train, tunnel, rain, wind (`assets/foley/bed_*.wav`). Beds duck while the avatar speaks.
 
 - Wind volume: the scene's base × (0.5 + 0.5 × wind). `wind` comes from the weather report (`wind.speed` / 12).
 - A `gust` swells the wind to 1.5 × the base for 2 s.

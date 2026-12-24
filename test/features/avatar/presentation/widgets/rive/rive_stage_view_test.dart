@@ -21,6 +21,7 @@ class _Heard {
   int gestures = 0;
   int below = 0;
   final List<String> sounds = <String>[];
+  final List<bool> tunnels = <bool>[];
 }
 
 AvatarState _state({
@@ -68,6 +69,7 @@ void main() {
               onSceneShown: heard.shown.add,
               onPropTapped: heard.props.add,
               onSound: heard.sounds.add,
+              onTunnel: heard.tunnels.add,
               onAvatarTapped: heard.zones.add,
               onPresenceDone: heard.presences.add,
               onGestureDone: () => heard.gestures++,
@@ -247,6 +249,83 @@ void main() {
       expect(view.missing, isEmpty);
     });
   }
+
+  for (final Size size in const <Size>[
+    _phone,
+    Size(844, 390),
+    Size(1024, 1366),
+  ]) {
+    testWidgets('the curtains at $size', (WidgetTester tester) async {
+      await mount(
+        tester,
+        state: _state(scene: AvatarScene.trainCompartment),
+        size: size,
+      );
+      final RiveStageViewState view = key.currentState!;
+      final double k = size.width / 832 > size.height / 1248
+          ? size.width / 832
+          : size.height / 1248;
+      Future<void> tap(Offset art) async {
+        final Offset at =
+            size.center(Offset.zero) + (art - const Offset(416, 624)) * k;
+        expect((Offset.zero & size).contains(at), isTrue);
+        await tester.tapAt(at);
+        await frames(tester, 20);
+      }
+
+      expect(view.numberValue('cadre'), closeTo(0, 0.01));
+      expect(view.numberValue('bgTrain'), 1);
+      expect(view.numberValue('trainRideau'), 0);
+      // the landscape is not a prop
+      await tap(const Offset(400, 480));
+      expect(heard.props, isEmpty);
+      await tap(const Offset(660, 500));
+      expect(heard.props, <String>['curtain']);
+      expect(view.numberValue('trainRideau'), 4);
+      // drawn, they are touched all across the window, not through the head
+      await tap(const Offset(416, 650));
+      expect(heard.zones, <String>['head']);
+      expect(view.numberValue('trainRideau'), 4);
+      await tap(const Offset(400, 480));
+      expect(heard.props, <String>['curtain', 'curtain']);
+      expect(view.numberValue('trainRideau'), 0);
+      await tap(const Offset(170, 500));
+      expect(view.numberValue('trainRideau'), 4);
+      expect(heard.sounds, <String>['curtain', 'curtain', 'curtain']);
+      expect(view.missing, isEmpty);
+    });
+  }
+
+  testWidgets('the tunnel is reported once at each end, also when the place '
+      'changes inside', (WidgetTester tester) async {
+    await mount(tester, state: _state(scene: AvatarScene.trainCompartment));
+    final RiveStageViewState view = key.currentState!..startTunnel();
+    await frames(tester, 330);
+    expect(heard.tunnels, <bool>[true, false]);
+    expect(view.numberValue('trainNoir'), lessThan(.2));
+    view.startTunnel();
+    await frames(tester, 100);
+    expect(heard.tunnels, <bool>[true, false, true]);
+    expect(view.numberValue('trainNoir'), greaterThan(.9));
+    await tester.pumpWidget(app(_state()));
+    await frames(tester, 3);
+    expect(heard.tunnels, <bool>[true, false, true, false]);
+    expect(view.missing, isEmpty);
+  });
+
+  testWidgets('reduced motion: the tunnel never comes', (
+    WidgetTester tester,
+  ) async {
+    await mount(
+      tester,
+      state: _state(scene: AvatarScene.trainCompartment),
+      still: true,
+    );
+    key.currentState!.startTunnel();
+    await frames(tester, 100);
+    expect(heard.tunnels, isEmpty);
+    expect(key.currentState!.numberValue('trainTunnel'), 0);
+  });
 
   testWidgets('touchProp moves the prop without reporting a tap', (
     WidgetTester tester,

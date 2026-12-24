@@ -818,4 +818,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get llmConfigUseToolsHelper =>
       'Météo, alarme, recherche… À désactiver pour un petit modèle qui les appelle sans raison.';
+
+  @override
+  String get stagePropCurtain => 'Tirer le rideau';
 }

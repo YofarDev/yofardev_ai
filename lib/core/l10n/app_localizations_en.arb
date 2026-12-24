@@ -492,5 +492,6 @@
   "pickerTakePhoto": "Take a photo",
   "commonLoading": "Loading…",
   "llmConfigUseTools": "Use tools",
-  "llmConfigUseToolsHelper": "Weather, alarm, search… Turn off for a small model that calls them for no reason."
+  "llmConfigUseToolsHelper": "Weather, alarm, search… Turn off for a small model that calls them for no reason.",
+  "stagePropCurtain": "Pull the curtain"
 }

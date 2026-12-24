@@ -807,4 +807,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get llmConfigUseToolsHelper =>
       'Weather, alarm, search… Turn off for a small model that calls them for no reason.';
+
+  @override
+  String get stagePropCurtain => 'Pull the curtain';
 }

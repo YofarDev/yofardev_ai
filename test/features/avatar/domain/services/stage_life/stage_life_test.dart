@@ -199,6 +199,113 @@ void main() {
     });
   });
 
+  group('train', () {
+    test('comes over the living room, already there when it leaves', () {
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.livingRoom);
+      _steps(life, 1, place: StagePlace.livingRoom);
+      final StageLifeFrame there = _steps(
+        life,
+        90,
+        place: StagePlace.trainCompartment,
+        check: (StageLifeFrame f) {
+          expect(f.numbers['bgToits'], 0);
+          expect(
+            f.numbers['lumiereGauche'],
+            closeTo(f.numbers['bgSalon']! * (1 - f.numbers['bgTrain']!), 1e-9),
+          );
+        },
+      );
+      expect(life.settledPlace, StagePlace.trainCompartment);
+      expect(there.numbers['bgTrain'], 1);
+      expect(there.numbers['bgFeu'], 0);
+      expect(there.numbers['fire'], 0);
+      expect(there.numbers['lumiereGauche'], 0);
+
+      final StageLifeFrame hut = _steps(
+        life,
+        90,
+        place: StagePlace.mountainHut,
+        check: (StageLifeFrame f) {
+          expect(f.numbers['bgRefuge'], 1);
+          expect(f.numbers['bgSalon'], 0);
+          expect(f.numbers['bgFeu'], 1);
+        },
+      );
+      expect(life.settledPlace, StagePlace.mountainHut);
+      expect(hut.numbers['bgTrain'], 0);
+    });
+
+    test('from the train to the living room: the room is underneath', () {
+      final StageLife life = StageLife(seed: 1)
+        ..jumpTo(StagePlace.trainCompartment);
+      _steps(life, 1, place: StagePlace.trainCompartment);
+      final StageLifeFrame room = _steps(
+        life,
+        90,
+        place: StagePlace.livingRoom,
+        check: (StageLifeFrame f) => expect(f.numbers['bgSalon'], 1),
+      );
+      expect(life.settledPlace, StagePlace.livingRoom);
+      expect(room.numbers['bgTrain'], 0);
+      expect(room.numbers['lumiereGauche'], 1);
+    });
+
+    test('daylight on the avatar; only the curtain answers a touch', () {
+      final StageLife life = StageLife(seed: 1)
+        ..jumpTo(StagePlace.trainCompartment);
+      final StageLifeFrame day = _steps(
+        life,
+        1,
+        place: StagePlace.trainCompartment,
+      );
+      expect(day.colors['cLit']! & 0xFF, greaterThan(0xE0));
+      final List<StageSound> sounds = <StageSound>[];
+      int triggers = 0;
+      for (final StageTouch touch in StageTouch.values) {
+        life.touch(touch);
+        _steps(
+          life,
+          120,
+          place: StagePlace.trainCompartment,
+          check: (StageLifeFrame f) {
+            sounds.addAll(f.sounds);
+            triggers += f.triggers.length;
+          },
+        );
+      }
+      expect(sounds, <StageSound>[StageSound.curtain]);
+      expect(triggers, 0);
+      expect(life.curtainOpen, isFalse);
+    });
+
+    test('no touch starts the tunnel; startTunnel only works on board', () {
+      final StageLife life = StageLife(seed: 1);
+      _steps(life, 1);
+      life.startTunnel();
+      _steps(life, 180, place: StagePlace.trainCompartment);
+      expect(life.inTunnel, isFalse);
+      for (final StageTouch touch in StageTouch.values) {
+        life.touch(touch);
+      }
+      _steps(life, 180, place: StagePlace.trainCompartment);
+      expect(life.inTunnel, isFalse);
+      life.startTunnel();
+      _steps(life, 180, place: StagePlace.trainCompartment);
+      expect(life.inTunnel, isTrue);
+      // getting off in the tunnel ends it, sound included
+      _steps(life, 1);
+      expect(life.inTunnel, isFalse);
+      _steps(life, 90);
+      final StageLifeFrame again = _steps(
+        life,
+        2,
+        place: StagePlace.trainCompartment,
+      );
+      expect(again.numbers['trainNoir'], 0);
+      expect(again.numbers['trainTunnel'], 0);
+    });
+  });
+
   group('acting', () {
     test('pitch up moves the head up', () {
       final StageLife life = StageLife(seed: 1);

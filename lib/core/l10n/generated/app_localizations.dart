@@ -1577,6 +1577,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Weather, alarm, search… Turn off for a small model that calls them for no reason.'**
   String get llmConfigUseToolsHelper;
+
+  /// No description provided for @stagePropCurtain.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull the curtain'**
+  String get stagePropCurtain;
 }
 
 class _AppLocalizationsDelegate

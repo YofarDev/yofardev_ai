@@ -6,6 +6,7 @@ Plan B reads this file to find out when it can start the steps that need real as
 Format: `YYYY-MM-DD · A<n> · <contract parts now real> · <notes>`
 
 <!-- entries below, newest first -->
+2026-12-24 · contract · v20 `stage.riv`: the train compartment by day (2,553,958 → 2,903,449 B) · `modules/60_train.py`: `bgTrain`, six depths of landscape (`trainCiel`, `trainNuages`, `trainCote`, `trainViaduc`, `trainRive`, `trainPoteaux`), `trainRideau` (0 to 4), `trainJour`, `trainTunnel`, `trainNoir`, `trainSecousse`; budget 2.6 → 3.1 MB; the other places are unchanged, pixel for pixel; poster redrawn.
 2026-12-24 · contract · v19 `stage.riv`: the living room at night (2,288,735 → 2,553,958 B) · `modules/50_salon.py`: `bgSalon`, `lumiereGauche` (a second light on the avatar, from the left), `salonLampe`, `salonHalo`, `salonChat*`, `salonQueue0-2`, `salonFen0-5`; the campfire is unchanged, pixel for pixel; poster redrawn.
 2026-12-24 · contract · v18 `stage.riv` real (2,288,735 B) · retro Ghibli stage: the place and the avatar in one file, raster layers, three places (campfire, hut, rooftop); generator in `rive/ghibli/`; posters of the three places redrawn.
 2026-11-07 · contract · v17 notes (no new names, journey.riv unchanged): the path, portal and rocket are drawn under the avatar and the app stages the avatar into them (`JourneyPassage`: the portal's pull point, the tunnel's far end, the hatch opening, the book's spine), mirrored from `gen_journeys.py` and checked by `test_journeys.py::test_the_passage_mirrors_the_journey_geometry`.

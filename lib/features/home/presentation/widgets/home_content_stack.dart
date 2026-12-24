@@ -254,6 +254,7 @@ class _HomeContentStackState extends State<HomeContentStack>
                   stageKey: _stage,
                   facePerformer: widget.facePerformer,
                   foley: widget.foley,
+                  beds: widget.beds,
                   mouthAnchor: _mouth,
                   tier: widget.quality?.tier,
                   onStageShown: widget.quality?.notifyStageShown,
@@ -422,6 +423,7 @@ class _RiveStage extends StatelessWidget {
     required this.stageKey,
     this.facePerformer,
     this.foley,
+    this.beds,
     this.mouthAnchor,
     this.tier,
     this.onStageShown,
@@ -442,6 +444,9 @@ class _RiveStage extends StatelessWidget {
 
   /// Plays the stage's sounds; every tap is a haptic.
   final FoleyService? foley;
+
+  /// Told when the train is in its tunnel.
+  final AmbientBedService? beds;
 
   @override
   Widget build(BuildContext context) {
@@ -473,6 +478,7 @@ class _RiveStage extends StatelessWidget {
               onSound: foley == null
                   ? null
                   : (String kind) => foley!.play(kind, haptic: false),
+              onTunnel: beds?.setTunnel,
               onPresenceDone: (String presence) {
                 context.read<AvatarCubit>().onPresenceDone(presence);
               },

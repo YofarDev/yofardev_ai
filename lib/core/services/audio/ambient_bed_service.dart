@@ -62,7 +62,7 @@ Future<bool> bundledAssetExists(String asset) async {
   }
 }
 
-/// The five ambient beds, driven by
+/// The seven ambient beds, driven by
 /// the scene state:
 ///
 /// - **crackle** (campfire, and mountainHut's stove at [hutCrackleScale] of
@@ -71,9 +71,12 @@ Future<bool> bundledAssetExists(String asset) async {
 ///   [flareLength];
 /// - **crickets**: [cricketsVolume], at the campfire only;
 /// - **city**: [cityVolume], far away behind the living room's open window;
+/// - **train**: [trainVolume], the train compartment rolling, and **tunnel**:
+///   [tunnelVolume], the same train closed in; [setTunnel] cross-fades one
+///   into the other;
 /// - **rain**: the world's rain × [rainVolumeOutdoors] in beach and on
-///   forestCabin's porch, × [rainVolumeBehindGlass] in the cafe, the train
-///   compartment and the library (behind their glass), 0 in deepSpace and in
+///   forestCabin's porch, × [rainVolumeBehindGlass] in the cafe and the
+///   library (behind their glass), 0 in deepSpace and in
 ///   the drawn scenes (`AvatarScene.drawn`: they show no rain);
 /// - **wind**: the scene's base ([windBaseOf]: forestCabin 0.044, rooftop
 ///   0.036, beach 0.024, every other scene 0) × (0.5 + 0.5 × the world's wind), × 0.5 while the wind is
@@ -111,6 +114,8 @@ class AmbientBedService {
     _crackle = _Bed('foley/bed_fire.wav');
     _crickets = _Bed('foley/bed_crickets.wav');
     _city = _Bed('foley/bed_city.wav');
+    _train = _Bed('foley/bed_train.wav');
+    _tunnel = _Bed('foley/bed_tunnel.wav');
     _rain = _Bed('foley/bed_rain.wav');
     _wind = _Bed(windAsset);
     enabled.addListener(_update);
@@ -142,6 +147,8 @@ class AmbientBedService {
   static const double flareVolume = 0.15;
   static const double cricketsVolume = 0.12;
   static const double cityVolume = 0.036;
+  static const double trainVolume = 0.045;
+  static const double tunnelVolume = 0.050;
   static const Duration flareLength = Duration(seconds: 2);
   static const double rainVolumeOutdoors = 0.05;
   static const double rainVolumeBehindGlass = 0.024;
@@ -172,10 +179,13 @@ class AmbientBedService {
   late final _Bed _crackle;
   late final _Bed _crickets;
   late final _Bed _city;
+  late final _Bed _train;
+  late final _Bed _tunnel;
   late final _Bed _rain;
   late final _Bed _wind;
   AvatarScene _scene;
   bool _speaking = false;
+  bool _inTunnel = false;
   bool _paused = false;
   DateTime? _flareUntil;
   DateTime? _gustUntil;
@@ -191,6 +201,10 @@ class AmbientBedService {
   /// The city bed's current volume.
   double get cityVolumeNow => _city.volumeAt(_now());
 
+  /// The train bed's current volume, outside and inside the tunnel.
+  double get trainVolumeNow => _train.volumeAt(_now());
+  double get tunnelVolumeNow => _tunnel.volumeAt(_now());
+
   /// The rain bed's current volume.
   double get rainVolumeNow => _rain.volumeAt(_now());
 
@@ -201,10 +215,20 @@ class AmbientBedService {
   bool get cracklePlaying => _crackle.playing;
   bool get cricketsPlaying => _crickets.playing;
   bool get cityPlaying => _city.playing;
+  bool get trainPlaying => _train.playing;
+  bool get tunnelPlaying => _tunnel.playing;
   bool get rainPlaying => _rain.playing;
   bool get windPlaying => _wind.playing;
 
-  List<_Bed> get _beds => <_Bed>[_crackle, _crickets, _city, _rain, _wind];
+  List<_Bed> get _beds => <_Bed>[
+    _crackle,
+    _crickets,
+    _city,
+    _train,
+    _tunnel,
+    _rain,
+    _wind,
+  ];
 
   /// The scene on screen (a journey changes it at its cut).
   void setScene(AvatarScene scene) {
@@ -214,6 +238,16 @@ class AmbientBedService {
     _scene = scene;
     _flareUntil = null;
     _gustUntil = null;
+    _update();
+  }
+
+  /// The train goes into its tunnel (true) or is out of it: its sound closes
+  /// in.
+  void setTunnel(bool inTunnel) {
+    if (inTunnel == _inTunnel) {
+      return;
+    }
+    _inTunnel = inTunnel;
     _update();
   }
 
@@ -347,17 +381,21 @@ class AmbientBedService {
       ? cityVolume * (_speaking ? duck : 1)
       : 0;
 
+  double _trainTarget({required bool tunnel}) =>
+      _scene == AvatarScene.trainCompartment && tunnel == _inTunnel
+      ? (tunnel ? tunnelVolume : trainVolume) * (_speaking ? duck : 1)
+      : 0;
+
   double _rainTarget() {
     final double rain = (_rainSource?.value ?? 0).clamp(0.0, 1.0);
     final double scale = switch (_scene) {
       AvatarScene.beach || AvatarScene.forestCabin => rainVolumeOutdoors,
-      AvatarScene.cafe ||
-      AvatarScene.trainCompartment ||
-      AvatarScene.library => rainVolumeBehindGlass,
+      AvatarScene.cafe || AvatarScene.library => rainVolumeBehindGlass,
       AvatarScene.campfire ||
       AvatarScene.mountainHut ||
       AvatarScene.rooftop ||
       AvatarScene.livingRoom ||
+      AvatarScene.trainCompartment ||
       AvatarScene.deepSpace => 0,
     };
     return rain * scale * (_speaking ? duck : 1);
@@ -392,6 +430,8 @@ class AmbientBedService {
     _crackle.aim(_crackleTarget(now), now);
     _crickets.aim(_cricketsTarget(), now);
     _city.aim(_cityTarget(), now);
+    _train.aim(_trainTarget(tunnel: false), now);
+    _tunnel.aim(_trainTarget(tunnel: true), now);
     _rain.aim(_rainTarget(), now);
     _wind.aim(_windTarget(now), now);
     _apply(now);

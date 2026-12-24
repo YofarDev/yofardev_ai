@@ -163,6 +163,13 @@ void main() {
     });
   });
 
+  test('the curtain: its file and level', () {
+    fakeAsync((FakeAsync async) {
+      build(async).play('curtain');
+      expect(plays.single, endsWith('foley/curtain_0.wav@0.6'));
+    });
+  });
+
   test('a kind repeating within 90 ms is dropped; other kinds are not', () {
     fakeAsync((FakeAsync async) {
       final FoleyService foley = build(async);
