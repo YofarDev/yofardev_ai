@@ -1,6 +1,4 @@
 PODS:
-  - audio_analyzer (0.0.1):
-    - FlutterMacOS
   - flutter_inappwebview_macos (0.0.1):
     - FlutterMacOS
     - OrderedSet (~> 6.0.3)
@@ -8,7 +6,6 @@ PODS:
   - OrderedSet (6.0.3)
 
 DEPENDENCIES:
-  - audio_analyzer (from `Flutter/ephemeral/.symlinks/plugins/audio_analyzer/macos`)
   - flutter_inappwebview_macos (from `Flutter/ephemeral/.symlinks/plugins/flutter_inappwebview_macos/macos`)
   - FlutterMacOS (from `Flutter/ephemeral`)
 
@@ -17,15 +14,12 @@ SPEC REPOS:
     - OrderedSet
 
 EXTERNAL SOURCES:
-  audio_analyzer:
-    :path: Flutter/ephemeral/.symlinks/plugins/audio_analyzer/macos
   flutter_inappwebview_macos:
     :path: Flutter/ephemeral/.symlinks/plugins/flutter_inappwebview_macos/macos
   FlutterMacOS:
     :path: Flutter/ephemeral
 
 SPEC CHECKSUMS:
-  audio_analyzer: 697088dd01ac29ee92b7c54b54797ed40fd92f74
   flutter_inappwebview_macos: bdf207b8f4ebd58e86ae06cd96b147de99a67c9b
   FlutterMacOS: c232990155153907050900a2e175c7773903ba4e
   OrderedSet: e539b66b644ff081c73a262d24ad552a69be3a94
