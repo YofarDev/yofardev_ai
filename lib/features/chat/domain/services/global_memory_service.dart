@@ -6,7 +6,6 @@ import '../../../../core/models/chat.dart';
 import '../../../../core/models/chat_entry.dart';
 import '../../../../core/models/failure.dart';
 import '../../../../core/models/global_memory.dart';
-import '../../../../core/models/llm_message.dart';
 import '../../../../core/models/result.dart';
 import '../../../../core/repositories/global_memory_repository.dart';
 import '../../../../core/repositories/settings_repository.dart';
@@ -38,10 +37,9 @@ class GlobalMemoryService {
 
   bool _updateInProgress = false;
 
-  /// Builds the system-role memory message to inject immediately before the
-  /// last (current) user message. Returns null when memory is disabled or
-  /// empty, so requests stay byte-identical to the pre-feature format.
-  Future<LlmMessage?> buildMemoryMessage() async {
+  /// What the model is told about the user, sent along with the current user
+  /// message. Null when memory is disabled or empty.
+  Future<String?> buildMemoryContext() async {
     final Result<bool> enabled = await _settingsRepository.getMemoryEnabled();
     if (enabled.getOrNull != true) return null;
 
@@ -57,10 +55,7 @@ class GlobalMemoryService {
     for (final GlobalMemoryItem item in memory.items) {
       block.writeln('- ${item.text}');
     }
-    return LlmMessage(
-      role: LlmMessageRole.system,
-      body: block.toString().trimRight(),
-    );
+    return block.toString().trimRight();
   }
 
   /// Updates the global memory from the last exchange of [chat].

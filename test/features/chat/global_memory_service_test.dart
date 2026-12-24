@@ -3,7 +3,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/models/chat_entry.dart';
 import 'package:yofardev_ai/core/models/global_memory.dart';
-import 'package:yofardev_ai/core/models/llm_message.dart';
 import 'package:yofardev_ai/core/models/result.dart';
 import 'package:yofardev_ai/features/chat/chat.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
@@ -78,13 +77,13 @@ void main() {
     return Chat(id: 'chat-1', entries: entries);
   }
 
-  group('GlobalMemoryService.buildMemoryMessage', () {
+  group('GlobalMemoryService.buildMemoryContext', () {
     test('returns null when memory is disabled', () async {
       when(
         () => settingsRepository.getMemoryEnabled(),
       ).thenAnswer((_) async => Result<bool>.ok(false));
 
-      expect(await service.buildMemoryMessage(), isNull);
+      expect(await service.buildMemoryContext(), isNull);
       verifyNever(() => memoryRepository.getMemory());
     });
 
@@ -94,10 +93,10 @@ void main() {
       ).thenAnswer((_) async => Result<bool>.ok(true));
       storedMemory(GlobalMemory.empty());
 
-      expect(await service.buildMemoryMessage(), isNull);
+      expect(await service.buildMemoryContext(), isNull);
     });
 
-    test('builds a system message listing all items', () async {
+    test('lists all items', () async {
       when(
         () => settingsRepository.getMemoryEnabled(),
       ).thenAnswer((_) async => Result<bool>.ok(true));
@@ -118,12 +117,10 @@ void main() {
         ),
       );
 
-      final LlmMessage? message = await service.buildMemoryMessage();
+      final String? context = await service.buildMemoryContext();
 
-      expect(message, isNotNull);
-      expect(message!.role, LlmMessageRole.system);
-      expect(message.body, contains('Works as a developer'));
-      expect(message.body, contains('Lives in Paris'));
+      expect(context, contains('Works as a developer'));
+      expect(context, contains('Lives in Paris'));
     });
   });
 

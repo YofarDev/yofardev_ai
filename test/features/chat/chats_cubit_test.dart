@@ -70,7 +70,7 @@ class MockGlobalMemoryService extends Mock implements GlobalMemoryService {}
 MockGlobalMemoryService createMockGlobalMemoryService() {
   final MockGlobalMemoryService service = MockGlobalMemoryService();
   when(() => service.updateMemory(any())).thenAnswer((_) async {});
-  when(() => service.buildMemoryMessage()).thenAnswer((_) async => null);
+  when(() => service.buildMemoryContext()).thenAnswer((_) async => null);
   return service;
 }
 

@@ -486,7 +486,7 @@ void main() {
         messages
             .where((LlmMessage m) => m.role == LlmMessageRole.user)
             .map((LlmMessage m) => m.body),
-        <String>['Hello', 'Again'],
+        <Object>['Hello', endsWith('</context>\n\nAgain')],
       );
       requests[1].add(const LlmStreamChunk.complete());
       unawaited(requests[1].close());

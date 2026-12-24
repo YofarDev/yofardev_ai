@@ -28,7 +28,6 @@ import 'package:yofardev_ai/core/repositories/chat_repository.dart';
 import 'package:yofardev_ai/features/chat/domain/services/chat_entry_service.dart';
 import 'package:yofardev_ai/features/chat/domain/services/chat_title_service.dart';
 import 'package:yofardev_ai/features/chat/domain/services/global_memory_service.dart';
-import 'package:yofardev_ai/core/models/llm_message.dart';
 import 'package:yofardev_ai/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:yofardev_ai/features/chat/presentation/bloc/chat_state.dart';
 import 'package:yofardev_ai/features/chat/presentation/widgets/floating_stop_button.dart';
@@ -251,7 +250,7 @@ class MockPromptDatasource implements PromptDatasource {
 
 class MockGlobalMemoryService implements GlobalMemoryService {
   @override
-  Future<LlmMessage?> buildMemoryMessage() async => null;
+  Future<String?> buildMemoryContext() async => null;
 
   @override
   Future<void> updateMemory(Chat chat) async {}
