@@ -198,6 +198,8 @@ done
 [[ -z "$PROJECT_ROOT" ]] && fail "Could not find pubspec.yaml." && exit 1
 cd "$PROJECT_ROOT"
 
+FOUT_SCOPE=full
+[ "$FULL_RUN" = true ] || FOUT_SCOPE=options
 # -- Already passed? ----------------------------------------------------------
 if [ "$FULL_RUN" = false ] || [ "${CI:-}" = "true" ] || [ "${FORGE_VERIFY_ALWAYS:-0}" = "1" ] \
   || [ ! -f "$SCRIPT_DIR/fguard.sh" ]; then

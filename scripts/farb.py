@@ -15,7 +15,10 @@ File-level findings use the key "-".
 Per-key exemption: a template "@key" with "x-doNotTranslate": true (language
 endonyms, contact emails, codes) requires the target to equal the source exactly
 (rule do-not-translate) and skips every other rule for that key. Values that are
-only an email, URL/domain, number or symbols skip the script and untranslated rules.
+only an email, URL/domain, number or symbols skip the script and untranslated rules,
+and so does an exact copy of the source whose key is in the glossary's allow_identical.
+Examples the source quotes in another script (Korean in an English lesson) count in
+neither rule: every translation keeps them.
 
 Width approximation (rule max-length, length-ratio): characters, East Asian
 Wide/Fullwidth characters count 2, a placeholder counts as the length of its
@@ -442,7 +445,16 @@ def strip_dnt(text, dnt):
     return text
 
 
-def check_script(rep, path, key, src, tgt, locale, glossary):
+def quoted_letters(src, cfg):
+    """Letters of the source in another script than the template language's own.
+
+    A Korean word in an English lesson is an example: every translation keeps it.
+    """
+    own = expected_scripts(cfg.template_locale)
+    return set(c for c in letters_of(src.text) if script_of(c) not in own) if own else set()
+
+
+def check_script(rep, path, key, src, tgt, locale, cfg, glossary):
     text = strip_dnt(tgt.text, glossary.dnt)
     letters = letters_of(text)
     expected = expected_scripts(locale)
@@ -455,6 +467,8 @@ def check_script(rep, path, key, src, tgt, locale, glossary):
         return
     if not expected or len(letters) < 4:
         return
+    quoted = quoted_letters(src, cfg)
+    letters = [c for c in letters if c not in quoted or script_of(c) in expected]
     good = sum(1 for c in letters if script_of(c) in expected)
     if good * 2 < len(letters):
         rep.fail(path, key, "script",
@@ -559,18 +573,16 @@ def check_translation(rep, path, key, src, tgt, locale, cfg, glossary, meta):
             limit = x
     if limit is not None and tgt.width > limit:
         rep.fail(path, key, "max-length", "width %d exceeds the maximum %d" % (tgt.width, limit))
-    # script (skipped for literal values: email, URL, number, symbols)
-    if not literal:
-        check_script(rep, path, key, src, tgt, locale, glossary)
-    # untranslated
-    if (
-        not literal
-        and tgt.raw.strip() == src.raw.strip()
-        and lang != lang_of(cfg.template_locale)
-        and key not in glossary.allow_identical
-    ):
+    # script and untranslated (skipped for literal values: email, URL, number, symbols;
+    # and for a copy of the source that the glossary allows)
+    identical = tgt.raw.strip() == src.raw.strip()
+    exempt = literal or (identical and key in glossary.allow_identical)
+    if not exempt:
+        check_script(rep, path, key, src, tgt, locale, cfg, glossary)
+    if not exempt and identical and lang != lang_of(cfg.template_locale):
+        quoted = quoted_letters(src, cfg)
         words = [w for w in src_text.split() if WORD_RE.search(w)]
-        rest = strip_dnt(src_text, glossary.dnt)
+        rest = "".join(c for c in strip_dnt(src_text, glossary.dnt) if c not in quoted)
         if len(words) >= 3 and WORD_RE.search(rest):
             rep.fail(path, key, "untranslated", "translation is identical to the source")
     # whitespace
