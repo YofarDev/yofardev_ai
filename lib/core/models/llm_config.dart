@@ -48,6 +48,11 @@ sealed class LlmConfig with _$LlmConfig {
     /// Response format type for JSON mode
     @Default(ResponseFormatType.jsonObject)
     ResponseFormatType responseFormatType,
+
+    /// Whether the app's tools are offered to this model. Off suits small
+    /// models that call them for no reason, and servers that refuse tools
+    /// together with a JSON [responseFormatType] (llama.cpp).
+    @Default(true) bool useTools,
   }) = _LlmConfig;
 
   factory LlmConfig.fromJson(Map<String, dynamic> json) =>
@@ -61,6 +66,7 @@ sealed class LlmConfig with _$LlmConfig {
     required String model,
     double temperature = 0.7,
     ResponseFormatType responseFormatType = ResponseFormatType.jsonObject,
+    bool useTools = true,
   }) {
     return LlmConfig(
       id: const Uuid().v4(),
@@ -70,6 +76,7 @@ sealed class LlmConfig with _$LlmConfig {
       model: model,
       temperature: temperature,
       responseFormatType: responseFormatType,
+      useTools: useTools,
     );
   }
 }
