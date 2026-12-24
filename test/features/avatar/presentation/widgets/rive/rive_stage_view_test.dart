@@ -20,6 +20,7 @@ class _Heard {
   final List<String> presences = <String>[];
   int gestures = 0;
   int below = 0;
+  final List<String> sounds = <String>[];
 }
 
 AvatarState _state({
@@ -66,6 +67,7 @@ void main() {
               mouthAnchor: mouth,
               onSceneShown: heard.shown.add,
               onPropTapped: heard.props.add,
+              onSound: heard.sounds.add,
               onAvatarTapped: heard.zones.add,
               onPresenceDone: heard.presences.add,
               onGestureDone: () => heard.gestures++,
@@ -204,6 +206,62 @@ void main() {
       expect(heard.below, 0);
     });
   }
+
+  for (final Size size in const <Size>[
+    _phone,
+    Size(844, 390),
+    Size(1024, 1366),
+  ]) {
+    testWidgets('a tap on the lamp and the cat at $size', (
+      WidgetTester tester,
+    ) async {
+      await mount(
+        tester,
+        state: _state(scene: AvatarScene.livingRoom),
+        size: size,
+      );
+      final RiveStageViewState view = key.currentState!;
+      final double k = size.width / 832 > size.height / 1248
+          ? size.width / 832
+          : size.height / 1248;
+      Future<void> tap(Offset art) async {
+        final Offset at =
+            size.center(Offset.zero) + (art - const Offset(416, 624)) * k;
+        // both must be on screen, whatever its shape
+        expect((Offset.zero & size).contains(at), isTrue);
+        await tester.tapAt(at);
+        await frames(tester, 20);
+      }
+
+      expect(view.numberValue('cadre'), closeTo(0, 0.01));
+      expect(view.numberValue('salonLampe'), 1);
+      await tap(const Offset(150, 620));
+      expect(heard.props, <String>['lamp']);
+      expect(view.numberValue('salonLampe'), closeTo(0, .01));
+      await tap(const Offset(655, 725));
+      expect(heard.props, <String>['lamp', 'cat']);
+      expect(view.numberValue('salonChatTete'), greaterThan(.9));
+      expect(heard.sounds, <String>['lamp', 'purr']);
+      expect(heard.zones, isEmpty);
+      expect(heard.below, 0);
+      expect(view.missing, isEmpty);
+    });
+  }
+
+  testWidgets('touchProp moves the prop without reporting a tap', (
+    WidgetTester tester,
+  ) async {
+    await mount(tester, state: _state(scene: AvatarScene.livingRoom));
+    final RiveStageViewState view = key.currentState!..touchProp('lamp');
+    await frames(tester, 20);
+    expect(view.numberValue('salonLampe'), closeTo(0, .01));
+    expect(heard.sounds, <String>['lamp']);
+    expect(heard.props, isEmpty);
+    // not in this place
+    view.touchProp('owl');
+    await frames(tester, 20);
+    expect(heard.sounds, <String>['lamp']);
+  });
 
   testWidgets('a tap elsewhere goes through', (WidgetTester tester) async {
     await mount(tester);

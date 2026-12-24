@@ -17,8 +17,8 @@ import './scene_picker_sheet.dart';
 /// caption already is one.
 ///
 /// Its custom actions are what can be touched on the drawn stage: the fire and
-/// the owl at the campfire, nothing elsewhere ([onProp] runs what a tap on it
-/// runs). The Rive view in [child] is excluded from semantics, so no stray
+/// the owl at the campfire, the lamp and the cat in the living room, nothing
+/// elsewhere ([onProp] runs what a tap on it runs). The Rive view in [child] is excluded from semantics, so no stray
 /// node comes from it.
 ///
 /// Needs an [AvatarCubit] above it (the scene on screen).
@@ -63,10 +63,11 @@ class StageSemantics extends StatelessWidget {
   ];
 
   /// A scene without a drawing shows the campfire.
-  static List<String> _props(AvatarScene scene) =>
-      scene.onStage == AvatarScene.campfire
-      ? const <String>['fire', 'owl']
-      : const <String>[];
+  static List<String> _props(AvatarScene scene) => switch (scene.onStage) {
+    AvatarScene.campfire => const <String>['fire', 'owl'],
+    AvatarScene.livingRoom => const <String>['lamp', 'cat'],
+    _ => const <String>[],
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -115,10 +116,10 @@ String? stagePropAction(AppLocalizations l10n, String propId) =>
     switch (propId) {
       'fire' => l10n.stagePropFire,
       'owl' => l10n.stagePropOwl,
-      // the props of the scenes that have no drawing yet
       'lamp' => l10n.stagePropLamp,
-      'tv' => l10n.stagePropTv,
       'cat' => l10n.stagePropCat,
+      // the props of the scenes that have no drawing yet
+      'tv' => l10n.stagePropTv,
       'plant' => l10n.stagePropPlant,
       'tent' => l10n.stagePropTent,
       'sky' => l10n.stagePropSky,

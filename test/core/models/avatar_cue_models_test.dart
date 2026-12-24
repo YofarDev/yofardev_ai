@@ -69,6 +69,7 @@ void main() {
         AvatarScene.campfire,
         AvatarScene.mountainHut,
         AvatarScene.rooftop,
+        AvatarScene.livingRoom,
       ]);
       expect(AvatarScene.defaultScene, AvatarScene.campfire);
     });
@@ -83,15 +84,20 @@ void main() {
       }
     });
 
-    test('drawnEvents: the campfire’s flare and owl, nothing elsewhere', () {
+    test('drawnEvents: the campfire’s flare and owl, the living room’s '
+        'lamp, nothing elsewhere', () {
       for (final AvatarScene scene in AvatarScene.values) {
-        expect(
-          scene.drawnEvents,
-          scene == AvatarScene.campfire
-              ? <SceneEvent>[SceneEvent.flare, SceneEvent.owlHoot]
-              : isEmpty,
-          reason: scene.name,
-        );
+        expect(scene.drawnEvents, switch (scene) {
+          AvatarScene.campfire => <SceneEvent>[
+            SceneEvent.flare,
+            SceneEvent.owlHoot,
+          ],
+          AvatarScene.livingRoom => <SceneEvent>[
+            SceneEvent.lightsOff,
+            SceneEvent.lightsOn,
+          ],
+          _ => isEmpty,
+        }, reason: scene.name);
       }
     });
 

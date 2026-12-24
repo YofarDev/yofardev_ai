@@ -1,16 +1,16 @@
 import 'dart:math' as math;
 
 /// The places drawn in `assets/rive/stage.riv`.
-enum StagePlace { campfire, mountainHut, rooftop }
+enum StagePlace { campfire, mountainHut, rooftop, livingRoom }
 
 /// What the user can touch in a place.
-enum StageTouch { fire, owl }
+enum StageTouch { fire, owl, lamp, cat }
 
 /// What a life did in this frame, for the other lives to react to.
 enum StageLifeEvent { fireCrack, owlHoot, owlTurn }
 
 /// A sound to play now.
-enum StageSound { owl, embers0, embers1 }
+enum StageSound { owl, embers0, embers1, lamp, purr }
 
 /// One frame of the stage: the inputs, the signals the lives share, and the
 /// values to write to the Rive view model. Pure Dart.

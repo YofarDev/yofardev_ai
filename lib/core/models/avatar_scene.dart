@@ -21,6 +21,7 @@ enum AvatarScene {
     AvatarScene.campfire,
     AvatarScene.mountainHut,
     AvatarScene.rooftop,
+    AvatarScene.livingRoom,
   ];
 
   /// What the stage shows for this scene: itself when drawn, else the
@@ -32,6 +33,10 @@ enum AvatarScene {
     AvatarScene.campfire => const <SceneEvent>[
       SceneEvent.flare,
       SceneEvent.owlHoot,
+    ],
+    AvatarScene.livingRoom => const <SceneEvent>[
+      SceneEvent.lightsOff,
+      SceneEvent.lightsOn,
     ],
     _ => const <SceneEvent>[],
   };

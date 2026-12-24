@@ -142,6 +142,27 @@ void main() {
     });
   });
 
+  test('lamp and purr: their files and levels; a purr never stacks', () {
+    fakeAsync((FakeAsync async) {
+      final FoleyService foley = build(async);
+      foley
+        ..play('lamp')
+        ..play('purr');
+      async.elapse(const Duration(milliseconds: 2999));
+      foley.play('purr');
+      async.elapse(const Duration(milliseconds: 1));
+      foley.play('purr');
+      expect(
+        plays.map((String p) => p.substring(p.indexOf(':') + 1)).toList(),
+        <String>[
+          'foley/lamp_0.wav@0.6',
+          'foley/purr_0.wav@0.6',
+          'foley/purr_0.wav@0.6',
+        ],
+      );
+    });
+  });
+
   test('a kind repeating within 90 ms is dropped; other kinds are not', () {
     fakeAsync((FakeAsync async) {
       final FoleyService foley = build(async);

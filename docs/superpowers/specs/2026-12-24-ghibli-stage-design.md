@@ -6,7 +6,7 @@ the new stage replaces the old one in the app. New places come later.
 
 ## What is on screen
 
-`assets/rive/stage.riv` (2.3 MB, generator in `rive/ghibli/`, `./build.sh`) holds
+`assets/rive/stage.riv` (2.6 MB, generator in `rive/ghibli/`, `./build.sh`) holds
 **one artboard, 832 x 1248, with the place and the avatar together**, drawn with
 `Fit.cover`. It has no logic of its own: Dart writes every number, every frame.
 
@@ -15,10 +15,11 @@ the new stage replaces the old one in the app. New places come later.
 | Campfire | `campfire` | clouds, leaves, fire, owl; the fire and the owl can be touched |
 | Hut | `mountainHut` | the avatar |
 | Rooftop | `rooftop` | the avatar |
+| Living room, at night | `livingRoom` | the lamp, the cat, clouds, plants, the windows of the city; the lamp and the cat can be touched |
 
-The other seven scenes and every outfit but the pink hoodie have no drawing yet.
+The other six scenes and every outfit but the pink hoodie have no drawing yet.
 The enums keep all their values (stored chats stay readable). What the app offers is
-`AvatarScene.drawn` (these three). A stored scene that is not drawn shows the
+`AvatarScene.drawn` (these four). A stored scene that is not drawn shows the
 campfire (`scene.onStage`), which is also the new default.
 
 ## View model `Ghibli`
@@ -26,10 +27,14 @@ campfire (`scene.onStage`), which is also the new default.
 Numbers: `lookX lookY roll gazeX gazeY` (-1..1, x to the right of the screen, **y
 down**), `blink` (-1 open, 1 closed), `brow` (-1..1), `viseme` (`Viseme.index`, the
 same order), `fire`, `vent`, `feu*`, `hibou_*`, `avatar_*` (the lives write these),
-`bgRefuge`, `bgToits` (0..1, the hut covers the campfire, the rooftop covers both),
+`bgRefuge`, `bgToits`, `bgSalon` (0..1, the hut covers the campfire, the rooftop
+covers both, the living room covers all three), `lumiereGauche` (0..1, the light on
+the avatar comes from the left instead of the right), `salonLampe`, `salonHalo`,
+`salonChat*`, `salonQueue0-2`, `salonFen0-5` (the living room's life writes these),
+`bgFeu` (0 only when the living room is alone on screen),
 `cadre` (artboard px, moves the place sideways on narrow screens), `light` (1),
 `rimA`, `zoom` (1), `camX` (416), `camY` (624), `parallax`, `nuit`, `gust`,
-`flambe`, `bgFeu` (leave them alone). Boolean `wave`. Colours `cLit`, `cShade`,
+`flambe` (leave them alone). Boolean `wave`. Colours `cLit`, `cShade`,
 `cRim`. Triggers `braisesA`, `braisesB`.
 
 `parallax` is always 0: the place never follows the head (the owner saw it and
@@ -42,20 +47,27 @@ Light per place (lit, shade, rim, rim strength):
 | Campfire | written by the fire's life | | | |
 | Hut | FFC1A6 | 6B9FF8 | FFB060 | 0.76 |
 | Rooftop | FFD0B4 | 7F9BE0 | FFB46A | 0.75 |
+| Living room, lamp on | F8DCCA | 8496C0 | FFB468 | 0.72 |
+| Living room, lamp off | 8290C8 | BCC2E0 | 5C88D8 | 0.62 |
 
-A change of place is a cross-fade: `w1` goes to 1 when the place is not the
-campfire, `w2` when it is the rooftop, both eased at 6 per second. Colours and
-`rimA` go from the fire's to the hut's by `w1`, then to the rooftop's by `w2`.
-`bgRefuge` = `w1` (0 once `w2` > 0.99), `bgToits` = `w2`, `fire` x (1 - `w2`).
+A change of place is a cross-fade: `w1` goes to 1 for the hut and the rooftop, `w2`
+for the rooftop, `w3` for the living room, all eased at 6 per second. On the way to
+the living room `w1` and `w2` stay where they are, and on the way out they are set at
+once: the place underneath never changes in view. Colours and
+`rimA` go from the fire's to the hut's by `w1`, then to the rooftop's by `w2`,
+then to the living room's by `w3`.
+`bgRefuge` = `w1` (0 once `w2` > 0.99), `bgToits` = `w2`, `fire` x (1 - `w2`) x
+(1 - `w3`), `bgSalon` = `lumiereGauche` = `w3`.
 
 `cadre` = -min(80, max(0, (832 - visible) / 2 x 0.62)) x (1 - bgRefuge) x (1 -
-bgToits), where `visible` is the width of the artboard on screen.
+bgToits) x (1 - bgSalon), where `visible` is the width of the artboard on screen.
 
 ## Dart
 
 - **Life** (`avatar/domain/services/stage_life/`, pure Dart): `StageLife.step(dt,
   place, acting)` returns a `StageLifeFrame` with all the values, triggers and
-  sounds. Inside: the fire, then the owl, then the avatar's idle life (the
+  sounds. Inside: the fire, then the owl, then the living room
+  (only while it shows), then the avatar's idle life (the
   order matters: they react to one another), then the acting over the idle life,
   then the place. `StageActing` is what the performance asks: while it speaks,
   or holds the head somewhere, it takes over smoothly from the idle life; breath,
@@ -73,8 +85,9 @@ bgToits), where `visible` is the width of the artboard on screen.
   head moves. Others end at once. Each always answers `gesture_done`. The LLM is
   offered only those five.
 - **Sounds**: beds `bed_fire.wav` (0.080) and `bed_crickets.wav` (0.12) at the
-  campfire, the fire alone at the hut (x 0.6), wind on the rooftop, all halved while
-  the voice speaks; one-shots `owl_0` (0.45), `embers_0`, `embers_1` (0.8). The beds
+  campfire, the fire alone at the hut (x 0.6), wind on the rooftop, `bed_city.wav`
+  (0.036) in the living room, all halved while the voice speaks; one-shots `owl_0`
+  (0.45), `embers_0`, `embers_1` (0.8), `lamp_0`, `purr_0` (0.6). The beds
   are quiet on purpose, like the old ones: they never compete with the voice. No
   rain: the new places do not draw it.
 
@@ -82,5 +95,5 @@ bgToits), where `visible` is the width of the artboard on screen.
 
 Outfits, props in the hands, the walk-off and thresholds, weather, seasons and time
 of day, old NPCs, drags other than stirring the fire, other scene events than
-`flare` and `owlHoot`. Their code and files stay in the repository until the owner
+`flare`, `owlHoot`, `lightsOn` and `lightsOff`. Their code and files stay in the repository until the owner
 has approved the new stage; nothing on the home stage uses them.

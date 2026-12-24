@@ -107,6 +107,98 @@ void main() {
     });
   });
 
+  group('living room', () {
+    test('comes over the campfire without showing the hut', () {
+      final StageLife life = StageLife(seed: 1);
+      _steps(life, 1);
+      final StageLifeFrame there = _steps(
+        life,
+        90,
+        place: StagePlace.livingRoom,
+        check: (StageLifeFrame f) {
+          expect(f.numbers['bgRefuge'], 0);
+          expect(f.numbers['bgToits'], 0);
+          expect(f.numbers['lumiereGauche'], f.numbers['bgSalon']);
+        },
+      );
+      expect(life.settledPlace, StagePlace.livingRoom);
+      expect(there.numbers['bgSalon'], 1);
+      expect(there.numbers['bgFeu'], 0);
+      expect(there.numbers['fire'], 0);
+      expect(there.numbers['rimA'], closeTo(.72, 1e-9));
+      expect(there.colors, <String, int>{
+        'cLit': 0xFFF8DCCA,
+        'cShade': 0xFF8496C0,
+        'cRim': 0xFFFFB468,
+      });
+    });
+
+    test('leaves for the rooftop, already there underneath', () {
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.livingRoom);
+      _steps(life, 1, place: StagePlace.livingRoom);
+      final StageLifeFrame roof = _steps(
+        life,
+        90,
+        place: StagePlace.rooftop,
+        check: (StageLifeFrame f) => expect(f.numbers['bgToits'], 1),
+      );
+      expect(life.settledPlace, StagePlace.rooftop);
+      expect(roof.numbers['bgSalon'], 0);
+      expect(roof.numbers['bgFeu'], 1);
+    });
+
+    test('its light changes with the lamp, only its own sounds are heard', () {
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.livingRoom);
+      final int warm = _steps(
+        life,
+        1,
+        place: StagePlace.livingRoom,
+      ).colors['cLit']!;
+      final List<StageSound> sounds = <StageSound>[];
+      int triggers = 0;
+      for (final StageTouch touch in StageTouch.values) {
+        life.touch(touch);
+        _steps(
+          life,
+          120,
+          place: StagePlace.livingRoom,
+          check: (StageLifeFrame f) {
+            sounds.addAll(f.sounds);
+            triggers += f.triggers.length;
+          },
+        );
+      }
+      expect(sounds, <StageSound>[StageSound.lamp, StageSound.purr]);
+      expect(triggers, 0);
+      expect(life.lampOn, isFalse);
+      final StageLifeFrame dark = _steps(life, 1, place: StagePlace.livingRoom);
+      expect(dark.colors['cLit'], 0xFF8290C8);
+      expect(dark.colors['cLit'], isNot(warm));
+    });
+
+    test('setLamp: a click only when it changes something', () {
+      final StageLife life = StageLife(seed: 1);
+      _steps(life, 1);
+      life.setLamp(on: false);
+      expect(life.lampOn, isFalse);
+      int clicks = 0;
+      void there(int frames) => _steps(
+        life,
+        frames,
+        place: StagePlace.livingRoom,
+        check: (StageLifeFrame f) => clicks += f.sounds.length,
+      );
+      there(90);
+      life.setLamp(on: false);
+      there(10);
+      expect(clicks, 0);
+      life.setLamp(on: true);
+      there(10);
+      expect(clicks, 1);
+      expect(life.lampOn, isTrue);
+    });
+  });
+
   group('acting', () {
     test('pitch up moves the head up', () {
       final StageLife life = StageLife(seed: 1);

@@ -57,8 +57,8 @@ void main() {
     );
     expect(
       prompt,
-      'scenes: campfire, mountainHut, rooftop,  '
-      'events: campfire: flare, owlHoot, ; ',
+      'scenes: campfire, mountainHut, rooftop, livingRoom,  '
+      'events: campfire: flare, owlHoot, ; livingRoom: lightsOff, lightsOn, ; ',
     );
   });
 
