@@ -17,8 +17,9 @@ import 'camera_director.dart';
 ///   sentences stays one reply for the director's sentence count;
 ///   `CaptionEvent` is a sentence start, with the [emotion]'s intensity,
 ///   `max(|valence|, arousal) x intensity`;
-/// - the performance director's intents: the prop, and the listening lean
-///   (the user typing) as composing;
+/// - the performance director's intents: the listening lean (the user typing)
+///   as composing. Not the prop: the drawn stage shows none, so an insert
+///   would frame empty hands;
 /// - the animation service: scene events pull the camera back;
 /// - the quality tier (low has no slow push-in).
 ///
@@ -55,7 +56,6 @@ class CameraFeed {
       <StreamSubscription<dynamic>>[];
 
   Timer? _replyEnd;
-  AvatarProp _prop = AvatarProp.none;
   bool _composing = false;
 
   void _onPlayback(PlaybackEvent event) {
@@ -90,10 +90,6 @@ class CameraFeed {
   }
 
   void _onIntent(PerformanceIntent intent) {
-    if (intent.prop != _prop) {
-      _prop = intent.prop;
-      _camera.setProp(_prop);
-    }
     final bool composing = intent.lean > 0;
     if (composing != _composing) {
       _composing = composing;

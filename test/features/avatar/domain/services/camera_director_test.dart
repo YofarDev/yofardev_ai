@@ -86,15 +86,6 @@ void main() {
     });
   });
 
-  group('CameraDirector.nominalZoom', () {
-    test('wide 1.0, medium 1.5, closeUp 2.2, propInsert 2.0', () {
-      expect(CameraDirector.nominalZoom(Shot.wide), 1.0);
-      expect(CameraDirector.nominalZoom(Shot.medium), 1.5);
-      expect(CameraDirector.nominalZoom(Shot.closeUp), 2.2);
-      expect(CameraDirector.nominalZoom(Shot.propInsert), 2.0);
-    });
-  });
-
   group('CameraDirector', () {
     test('starts on the initial shot and emits nothing', () {
       _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
@@ -132,7 +123,7 @@ void main() {
           expect(shots, hasLength(1));
           d.setReduceMotion(false);
           expect(shots, hasLength(2));
-          _expectShot(shots.last, Shot.propInsert, CameraMove.ease, ms: 700);
+          _expectShot(shots.last, Shot.propInsert, CameraMove.ease, ms: 1000);
         });
       });
 
@@ -145,7 +136,7 @@ void main() {
           expect(shots, hasLength(1));
           async.elapse(_ms1);
           expect(shots, hasLength(2));
-          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 1500);
+          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 2600);
         });
       });
 
@@ -160,12 +151,12 @@ void main() {
     });
 
     group('rule 2: journey', () {
-      test('pulls back to wide in 600 ms and holds until it ends', () {
+      test('pulls back to wide in 900 ms and holds until it ends', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setComposing(true);
           d.setJourney(true);
           expect(shots, hasLength(2));
-          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 600);
+          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 900);
 
           d.setProp(AvatarProp.newspaper);
           d.setPhase(TalkingPhase.generating);
@@ -174,7 +165,7 @@ void main() {
 
           d.setJourney(false);
           expect(shots, hasLength(3));
-          _expectShot(shots.last, Shot.propInsert, CameraMove.ease, ms: 700);
+          _expectShot(shots.last, Shot.propInsert, CameraMove.ease, ms: 1000);
         });
       });
 
@@ -190,18 +181,18 @@ void main() {
     });
 
     group('rule 3: scene event', () {
-      test('wide in 600 ms, held 2.5 s, then the next rule applies', () {
+      test('wide in 900 ms, held 2.5 s, then the next rule applies', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setComposing(true);
           d.onSceneEvent();
           expect(shots, hasLength(2));
-          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 600);
+          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 900);
 
           async.elapse(_ms2499);
           expect(shots, hasLength(2));
           async.elapse(_ms1);
           expect(shots, hasLength(3));
-          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 1200);
+          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 1600);
         });
       });
 
@@ -214,7 +205,7 @@ void main() {
           async.elapse(_ms2499);
           expect(shots, hasLength(2));
           async.elapse(_ms1);
-          _expectShot(shots.last, Shot.propInsert, CameraMove.ease, ms: 700);
+          _expectShot(shots.last, Shot.propInsert, CameraMove.ease, ms: 1000);
         });
       });
 
@@ -242,27 +233,29 @@ void main() {
           expect(shots, isEmpty);
           d.setJourney(false);
           expect(shots, hasLength(1));
-          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 1200);
+          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 1600);
         });
       });
 
-      test('pulling back while speaking is an ease, not a cut', () {
+      test('while speaking: back to medium when the hold ends, without '
+          'waiting for the next sentence', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setSpeaking(true);
-          d.onSentence('First.', intensity: 0);
-          expect(shots.last.move, CameraMove.cut);
+          d.onSentence('A long first sentence.', intensity: 0);
           d.onSceneEvent();
-          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 600);
+          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 900);
+          async.elapse(CameraDirector.sceneHold);
+          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 1600);
         });
       });
     });
 
     group('rule 4: prop', () {
-      test('pushes to propInsert in 700 ms', () {
+      test('pushes to propInsert in 1000 ms', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setProp(AvatarProp.tablet);
           expect(shots, hasLength(1));
-          _expectShot(shots.single, Shot.propInsert, CameraMove.ease, ms: 700);
+          _expectShot(shots.single, Shot.propInsert, CameraMove.ease, ms: 1000);
         });
       });
 
@@ -282,7 +275,7 @@ void main() {
           d.setComposing(true);
           d.setProp(AvatarProp.none);
           expect(shots, hasLength(2));
-          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 1200);
+          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 1600);
         });
       });
 
@@ -297,107 +290,119 @@ void main() {
         });
       });
 
-      test('after the prop leaves mid-reply the next sentence cuts', () {
+      test('after the prop leaves mid-reply the camera returns to medium', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setProp(AvatarProp.tablet);
           d.setSpeaking(true);
-          d.setProp(AvatarProp.none);
           expect(shots, hasLength(1));
-          d.onSentence('Done?', intensity: 0);
-          // Sentence 1 of the reply: medium, cut (not held on the insert).
-          expect(shots, hasLength(2));
-          _expectShot(shots.last, Shot.medium, CameraMove.cut);
-          // Close-up (2.2) vs insert (2.0) is under 20 %, yet it must cut.
-          d.setProp(AvatarProp.tablet);
           d.setProp(AvatarProp.none);
-          d.onSentence('Wow?', intensity: 0);
-          _expectShot(shots.last, Shot.closeUp, CameraMove.cut);
+          expect(shots, hasLength(2));
+          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 1600);
         });
       });
     });
 
     group('rule 5: speaking', () {
-      test(
-        'the first sentence of a reply is a medium cut, even a question',
-        () {
-          _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
-            d.setSpeaking(true);
-            expect(shots, isEmpty);
-            d.onSentence('Really?', intensity: 0.9);
-            expect(shots, hasLength(1));
-            _expectShot(
-              shots.single,
-              Shot.medium,
-              CameraMove.cut,
-              creep: CameraDirector.creepPerSentence,
-            );
-            expect(shots.single.duration, Duration.zero);
-            expect(shots.single.creepDuration, const Duration(seconds: 4));
-          });
-        },
-      );
+      /// Says a sentence and lets the framing hold long enough to change.
+      void say(
+        FakeAsync async,
+        CameraDirector d,
+        String text, {
+        double intensity = 0,
+      }) {
+        d.onSentence(text, intensity: intensity);
+        async.elapse(CameraDirector.minHold);
+      }
 
-      test('a question earns a close-up cut; trailing spaces are ignored', () {
+      test('a reply starts by gliding to medium, even on a question', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setSpeaking(true);
-          d.onSentence('Hello.', intensity: 0);
+          expect(shots, hasLength(1));
+          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 1600);
+          d.onSentence('Really?', intensity: 0.9);
+          // the glide goes on: the sentence only adds its push-in
+          expect(shots, hasLength(2));
+          _expectShot(
+            shots.last,
+            Shot.medium,
+            CameraMove.ease,
+            ms: 0,
+            creep: CameraDirector.creepPerSentence,
+          );
+          expect(shots.last.creepDuration, CameraDirector.creepDuration);
+        });
+      });
+
+      test('a question earns a close-up; trailing spaces are ignored', () {
+        _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
+          d.setSpeaking(true);
+          say(async, d, 'Hello.');
           d.onSentence('How are you?  ', intensity: 0);
-          _expectShot(shots.last, Shot.closeUp, CameraMove.cut);
+          _expectShot(
+            shots.last,
+            Shot.closeUp,
+            CameraMove.ease,
+            ms: 1800,
+            creep: CameraDirector.creepPerSentence,
+          );
         });
       });
 
       test('intensity 0.6 earns a close-up, 0.59 does not', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setSpeaking(true);
-          d.onSentence('Hello.', intensity: 0);
-          d.onSentence('Fine.', intensity: 0.59);
-          // Medium again: held (same shot), not a cut.
+          say(async, d, 'Hello.');
+          say(async, d, 'Fine.', intensity: 0.59);
           expect(shots.last.shot, Shot.medium);
-          expect(shots.last.move, CameraMove.ease);
-          d.onSentence('Wow.', intensity: 0.6);
-          _expectShot(shots.last, Shot.closeUp, CameraMove.cut);
+          say(async, d, 'Wow.', intensity: 0.6);
+          expect(shots.last.shot, Shot.closeUp);
         });
       });
 
-      test('every third sentence is a close-up: 3rd and 6th', () {
+      test('a framing holds 6 s before a sentence changes it', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setSpeaking(true);
-          final List<Shot> kinds = <Shot>[];
-          final List<CameraMove> moves = <CameraMove>[];
-          for (int i = 1; i <= 6; i++) {
-            d.onSentence('Sentence $i.', intensity: 0);
-            kinds.add(d.shot.value.shot);
-            moves.add(d.shot.value.move);
-          }
-          expect(kinds, <Shot>[
-            Shot.medium,
-            Shot.medium,
-            Shot.closeUp,
-            Shot.medium,
-            Shot.medium,
-            Shot.closeUp,
-          ]);
-          // 1: cut, 2: held (ease), 3: cut, 4: cut, 5: held, 6: cut.
-          expect(moves, <CameraMove>[
-            CameraMove.cut,
-            CameraMove.ease,
-            CameraMove.cut,
-            CameraMove.cut,
-            CameraMove.ease,
-            CameraMove.cut,
-          ]);
+          d.onSentence('Hello.', intensity: 0);
+          async.elapse(const Duration(milliseconds: 5999));
+          d.onSentence('You?', intensity: 0);
+          expect(shots.last.shot, Shot.medium);
+          async.elapse(_ms1);
+          d.onSentence('Tea?', intensity: 0);
+          expect(shots.last.shot, Shot.closeUp);
+          async.elapse(const Duration(seconds: 3));
+          d.onSentence('I have some.', intensity: 0);
+          expect(shots.last.shot, Shot.closeUp);
+          async.elapse(const Duration(seconds: 3));
+          d.onSentence('It is hot.', intensity: 0);
+          _expectShot(shots.last, Shot.medium, CameraMove.ease, ms: 2200);
         });
       });
+
+      test(
+        'a long calm reply: a close-up on the fifth sentence, then back',
+        () {
+          _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
+            d.setSpeaking(true);
+            final List<Shot> kinds = <Shot>[];
+            for (int i = 1; i <= 10; i++) {
+              say(async, d, 'Sentence $i.');
+              kinds.add(d.shot.value.shot);
+            }
+            expect(kinds, <Shot>[
+              for (int i = 1; i <= 10; i++)
+                i % 5 == 0 ? Shot.closeUp : Shot.medium,
+            ]);
+          });
+        },
+      );
 
       test('the sentence count restarts with each reply', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setSpeaking(true);
-          d.onSentence('One.', intensity: 0);
-          d.onSentence('Two.', intensity: 0);
+          say(async, d, 'One.');
           d.setSpeaking(false);
           d.setSpeaking(true);
-          // Sentence 1 of the new reply: medium, not the 3rd of the old one.
-          d.onSentence('Three?', intensity: 1);
+          d.onSentence('Two?', intensity: 1);
           expect(d.shot.value.shot, Shot.medium);
         });
       });
@@ -405,123 +410,70 @@ void main() {
       test('setSpeaking(true) twice does not restart the count', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setSpeaking(true);
-          d.onSentence('One.', intensity: 0);
+          say(async, d, 'One.');
           d.setSpeaking(true);
           d.onSentence('Two?', intensity: 0);
           expect(d.shot.value.shot, Shot.closeUp);
         });
       });
 
-      test('a zoom change under 20 % holds the shot and only adds creep', () {
+      test('creep adds up per sentence, to the cap, and no further', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setSpeaking(true);
           d.onSentence('One.', intensity: 0);
-          expect(shots, hasLength(1));
+          expect(d.shot.value.creep, closeTo(0.035, 1e-9));
           d.onSentence('Two.', intensity: 0);
-          expect(shots, hasLength(2));
-          _expectShot(shots.last, Shot.medium, CameraMove.ease, creep: 0.08);
-          expect(shots.last.serial, shots.first.serial + 1);
-        });
-      });
-
-      test('a big zoom change (medium to close-up and back) cuts', () {
-        _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
-          d.setSpeaking(true);
-          d.onSentence('One.', intensity: 0);
-          d.onSentence('Two?', intensity: 0);
-          _expectShot(shots.last, Shot.closeUp, CameraMove.cut);
-          d.onSentence('Three.', intensity: 0); // 3rd sentence: close-up, held
-          expect(shots.last.shot, Shot.closeUp);
-          d.onSentence('Four.', intensity: 0);
-          _expectShot(shots.last, Shot.medium, CameraMove.cut);
-        });
-      });
-
-      test('creep accumulates +0.04 a sentence and caps at +0.10', () {
-        _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
-          d.setSpeaking(true);
-          d.onSentence('One.', intensity: 0);
-          expect(d.shot.value.creep, closeTo(0.04, 1e-9));
-          d.onSentence('Two.', intensity: 0);
-          expect(d.shot.value.creep, closeTo(0.08, 1e-9));
-          // 3rd sentence is a close-up cut, so go on with a held pair.
-          d.onSentence('Three.', intensity: 0);
-          d.onSentence('Four.', intensity: 0);
-          d.onSentence('Five.', intensity: 0); // held on medium after the cut
-          d.onSentence('Six.', intensity: 0); // close-up cut
-          expect(d.shot.value.move, CameraMove.cut);
-        });
-      });
-
-      test('the cap is 0.10 and nothing is emitted past it', () {
-        _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
-          d.setSpeaking(true);
-          // Intensity 0 and no question: sentences 1, 2 medium (held), but
-          // the 3rd is a close-up. Use setSpeaking restarts to keep medium.
-          d.onSentence('One.', intensity: 0);
-          d.onSentence('Two.', intensity: 0);
-          expect(d.shot.value.creep, closeTo(0.08, 1e-9));
-          // Skip the 3rd: reach the cap on a medium by a new reply.
-          d.setSpeaking(false);
-          d.setSpeaking(true);
-          d.onSentence('Alpha.', intensity: 0); // held, creep 0.08 + .04 -> cap
-          expect(d.shot.value.creep, closeTo(0.10, 1e-9));
+          expect(d.shot.value.creep, closeTo(CameraDirector.maxCreep, 1e-9));
           final int count = shots.length;
-          d.onSentence('Beta.', intensity: 0);
-          expect(shots, hasLength(count));
-          expect(d.shot.value.creep, closeTo(0.10, 1e-9));
-        });
-      });
-
-      test('a cut resets the creep accumulator', () {
-        _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
-          d.setSpeaking(true);
-          d.onSentence('One.', intensity: 0);
-          d.onSentence('Two.', intensity: 0); // creep 0.08
-          d.onSentence('Three.', intensity: 0); // close-up cut: 0.04
-          _expectShot(shots.last, Shot.closeUp, CameraMove.cut, creep: 0.04);
-          d.onSentence('Four.', intensity: 0); // medium cut: 0.04
-          expect(shots.last.creep, closeTo(0.04, 1e-9));
-          d.onSentence('Five.', intensity: 0); // held: 0.08
-          expect(shots.last.creep, closeTo(0.08, 1e-9));
-        });
-      });
-
-      test('an eased move resets the creep accumulator', () {
-        _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
-          d.setSpeaking(true);
-          d.onSentence('One.', intensity: 0);
-          d.onSentence('Two.', intensity: 0);
-          d.onSceneEvent();
-          async.elapse(CameraDirector.sceneHold);
-          // Wide now; the next sentence (the 3rd, a close-up) cuts with a
-          // fresh 0.04, not 0.08 + 0.04.
           d.onSentence('Three.', intensity: 0);
-          _expectShot(shots.last, Shot.closeUp, CameraMove.cut, creep: 0.04);
+          expect(shots, hasLength(count));
+        });
+      });
+
+      test('a new framing starts the creep over', () {
+        _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
+          d.setSpeaking(true);
+          say(async, d, 'One.');
+          say(async, d, 'Two.');
+          say(async, d, 'Three?');
+          _expectShot(shots.last, Shot.closeUp, CameraMove.ease, creep: 0.035);
         });
       });
 
       test('stopping speech changes nothing at once, then pulls back', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setSpeaking(true);
-          d.onSentence('One.', intensity: 0);
           d.setSpeaking(false);
-          expect(shots, hasLength(1));
           async.elapse(_ms2499);
           expect(shots, hasLength(1));
           async.elapse(_ms1);
-          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 1500);
+          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 2600);
         });
       });
 
-      test('rules 6 and 7 do not apply while speaking', () {
+      test('a sentence late to come: held while the phase is speaking', () {
+        _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
+          d.setPhase(TalkingPhase.speaking);
+          d.setSpeaking(true);
+          d.setSpeaking(false);
+          async.elapse(const Duration(seconds: 10));
+          expect(shots, hasLength(1));
+          d.setPhase(TalkingPhase.idle);
+          async.elapse(CameraDirector.idleDelay);
+          expect(shots.last.shot, Shot.wide);
+        });
+      });
+
+      test('composing and thinking do not apply while speaking', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setSpeaking(true);
-          d.onSentence('One.', intensity: 0);
+          say(async, d, 'One.');
+          d.onSentence('Two?', intensity: 0);
+          final int count = shots.length;
           d.setComposing(true);
           d.setPhase(TalkingPhase.generating);
           async.elapse(const Duration(seconds: 10));
-          expect(shots, hasLength(1));
+          expect(shots, hasLength(count));
         });
       });
 
@@ -538,11 +490,11 @@ void main() {
     });
 
     group('rule 6: composing and thinking', () {
-      test('composing pushes to medium in 1200 ms', () {
+      test('composing pushes to medium in 1600 ms', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setComposing(true);
           expect(shots, hasLength(1));
-          _expectShot(shots.single, Shot.medium, CameraMove.ease, ms: 1200);
+          _expectShot(shots.single, Shot.medium, CameraMove.ease, ms: 1600);
         });
       });
 
@@ -550,7 +502,7 @@ void main() {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setPhase(TalkingPhase.generating);
           expect(shots, hasLength(1));
-          _expectShot(shots.single, Shot.medium, CameraMove.ease, ms: 1200);
+          _expectShot(shots.single, Shot.medium, CameraMove.ease, ms: 1600);
         });
         for (final TalkingPhase phase in <TalkingPhase>[
           TalkingPhase.idle,
@@ -578,8 +530,8 @@ void main() {
       });
     });
 
-    group('rule 7: idle pull-back', () {
-      test('wide, eased 1500 ms, after 2.5 s of nothing', () {
+    group('rule 8: idle pull-back', () {
+      test('wide, eased 2600 ms, after 2.5 s of nothing', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setComposing(true);
           d.setComposing(false);
@@ -587,7 +539,7 @@ void main() {
           expect(shots, hasLength(1));
           async.elapse(_ms1);
           expect(shots, hasLength(2));
-          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 1500);
+          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 2600);
         });
       });
 
@@ -633,13 +585,13 @@ void main() {
           expect(shots, hasLength(1));
           async.elapse(CameraDirector.idleDelay);
           expect(shots, hasLength(2));
-          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 1500);
+          _expectShot(shots.last, Shot.wide, CameraMove.ease, ms: 2600);
         });
       });
     });
 
     group('invariants', () {
-      test('cuts only come from onSentence (reduce motion aside)', () {
+      test('the camera never cuts (reduce motion aside)', () {
         _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
           d.setComposing(true);
           d.setPhase(TalkingPhase.generating);
@@ -650,11 +602,15 @@ void main() {
           d.setJourney(true);
           d.setJourney(false);
           d.setSpeaking(true);
+          for (int i = 0; i < 12; i++) {
+            d.onSentence(i.isEven ? 'So.' : 'So?', intensity: i / 12);
+            async.elapse(const Duration(seconds: 4));
+          }
           d.setSpeaking(false);
           d.setComposing(false);
           d.setPhase(TalkingPhase.idle);
           async.elapse(const Duration(seconds: 10));
-          expect(shots, isNotEmpty);
+          expect(shots.last.shot, Shot.wide);
           expect(
             shots.where((CameraShot s) => s.move == CameraMove.cut),
             isEmpty,
@@ -719,18 +675,18 @@ void main() {
   });
 
   group('quality tier', () {
-    test('low: sentences cut with no creep and a held sentence adds none', () {
+    test('low: the framings glide, with no creep', () {
       _run((FakeAsync async, CameraDirector d, List<CameraShot> shots) {
         d.setTier(QualityTier.low);
         d.setSpeaking(true);
         d.onSentence('One.', intensity: 0);
-        expect(shots, hasLength(1));
-        _expectShot(shots.single, Shot.medium, CameraMove.cut, creep: 0);
-        expect(shots.single.creepDuration, Duration.zero);
         d.onSentence('Two.', intensity: 0);
         expect(shots, hasLength(1));
+        _expectShot(shots.single, Shot.medium, CameraMove.ease, creep: 0);
+        async.elapse(CameraDirector.minHold);
         d.onSentence('Three?', intensity: 0);
-        _expectShot(shots.last, Shot.closeUp, CameraMove.cut, creep: 0);
+        _expectShot(shots.last, Shot.closeUp, CameraMove.ease, creep: 0);
+        expect(shots.last.creepDuration, Duration.zero);
       });
     });
 
@@ -739,8 +695,7 @@ void main() {
         d.setTier(QualityTier.high);
         d.setSpeaking(true);
         d.onSentence('One.', intensity: 0);
-        d.onSentence('Two.', intensity: 0);
-        _expectShot(shots.last, Shot.medium, CameraMove.ease, creep: 0.08);
+        _expectShot(shots.last, Shot.medium, CameraMove.ease, creep: 0.035);
       });
     });
   });

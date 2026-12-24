@@ -10,37 +10,46 @@ import '../../../../core/models/talking_phase.dart';
 ///
 /// Rules, highest priority first, evaluated on every input:
 /// 1. reduce motion: `medium`, emitted once as a cut, then nothing more;
-/// 2. a journey running: `wide`, eased 600 ms, held until it ends;
-/// 3. a scene event: `wide`, eased 600 ms, held 2.5 s;
-/// 4. a prop out: `propInsert`, eased 700 ms;
-/// 5. speaking: the framing changes only in [onSentence], as a cut (see
-///    there), and every sentence pushes in slowly (creep);
-/// 6. composing, or the phase generating: `medium`, eased 1.2 s;
-/// 7. otherwise, 2.5 s later: `wide`, eased 1.5 s.
+/// 2. a journey running: `wide`, held until it ends;
+/// 3. a scene event: `wide`, held 2.5 s;
+/// 4. a prop out: `propInsert`;
+/// 5. speaking: `medium` or `closeUp`, chosen in [onSentence] (see there);
+///    every sentence pushes in slowly (creep). A higher rule that ends
+///    mid-sentence gives back `medium` without waiting for the next one;
+/// 6. composing, or the phase generating: `medium`;
+/// 7. between two sentences of a reply (the phase still speaking): held;
+/// 8. otherwise, 2.5 s later: `wide`.
 ///
-/// Cuts only come from [onSentence] (and the one reduce-motion lock); every
-/// other change eases. On the low quality tier ([setTier])
-/// there is no creep: a sentence cuts with none and a held sentence adds
-/// none. A command equal to the current one is never emitted.
+/// The camera never cuts (the reduce-motion lock aside): the stage is one
+/// drawing seen from one place, and its shots are at most 1.5 times the whole
+/// stage, so a cut between two of them reads as a jump, not as an edit.
+/// On the low quality tier ([setTier]) there is no creep. A command equal to
+/// the current one is never emitted.
 class CameraDirector {
-  /// [now] is the injected clock (kept for symmetry with the other avatar
-  /// services); the hold and idle delays run on timers, so tests drive them
-  /// with `fakeAsync`.
+  /// [now] is the injected clock, for how long a framing has held; the scene
+  /// hold and the idle delay run on timers, so tests drive them with
+  /// `fakeAsync`.
   CameraDirector({required this.now});
 
   final DateTime Function() now;
 
-  /// Eased pull-back to `wide` (journey, scene event).
-  static const Duration pullBack = Duration(milliseconds: 600);
+  /// Pull-back to `wide` (journey, scene event).
+  static const Duration pullBack = Duration(milliseconds: 900);
 
-  /// Eased push to `propInsert`.
-  static const Duration propPush = Duration(milliseconds: 700);
+  /// Push to `propInsert`.
+  static const Duration propPush = Duration(milliseconds: 1000);
 
-  /// Eased push to `medium` (composing, thinking).
-  static const Duration thinkPush = Duration(milliseconds: 1200);
+  /// Push to `medium` (composing, thinking, starting to speak).
+  static const Duration mediumPush = Duration(milliseconds: 1600);
 
-  /// Eased pull-back to `wide` when nothing is going on.
-  static const Duration idlePullBack = Duration(milliseconds: 1500);
+  /// Push from `medium` to `closeUp`.
+  static const Duration closePush = Duration(milliseconds: 1800);
+
+  /// Pull-back from `closeUp` to `medium`.
+  static const Duration closeRelease = Duration(milliseconds: 2200);
+
+  /// Pull-back to `wide` when nothing is going on.
+  static const Duration idlePullBack = Duration(milliseconds: 2600);
 
   /// How long a scene event holds the camera wide.
   static const Duration sceneHold = Duration(milliseconds: 2500);
@@ -49,33 +58,23 @@ class CameraDirector {
   static const Duration idleDelay = Duration(milliseconds: 2500);
 
   /// Extra zoom each sentence pushes in.
-  static const double creepPerSentence = 0.04;
+  static const double creepPerSentence = 0.035;
 
-  /// The most creep allowed since the last cut.
-  static const double maxCreep = 0.10;
+  /// The most creep allowed on one framing.
+  static const double maxCreep = 0.07;
 
   /// The time one sentence's creep takes.
-  static const Duration creepDuration = Duration(seconds: 4);
+  static const Duration creepDuration = Duration(seconds: 5);
 
-  /// A cut that would change the zoom by less than this fraction holds.
-  static const double minCutChange = 0.2;
+  /// The least a framing holds before a sentence may change it.
+  static const Duration minHold = Duration(seconds: 6);
 
   /// Intensity from which a sentence earns a close-up.
   static const double closeUpIntensity = 0.6;
 
-  /// The nominal zoom of each shot, for the 20 % comparison.
-  static double nominalZoom(Shot shot) {
-    switch (shot) {
-      case Shot.wide:
-        return 1.0;
-      case Shot.medium:
-        return 1.5;
-      case Shot.closeUp:
-        return 2.2;
-      case Shot.propInsert:
-        return 2.0;
-    }
-  }
+  /// A `medium` that held this many sentences gives way to a close-up, so a
+  /// long calm reply does not stay on one framing.
+  static const int sentencesPerFraming = 4;
 
   final ValueNotifier<CameraShot> _shot = ValueNotifier<CameraShot>(
     CameraShot.initial,
@@ -91,8 +90,9 @@ class CameraDirector {
   bool _speaking = false;
 
   int _sentences = 0;
+  int _heldSentences = 0;
   double _creep = 0;
-  bool _framedBySentence = false;
+  DateTime? _framedAt;
 
   Timer? _sceneTimer;
   Timer? _idleTimer;
@@ -154,13 +154,14 @@ class CameraDirector {
   }
 
   /// A sentence of the reply starts, with the director's emotion [intensity]
-  /// (0..1). The one place the camera cuts.
+  /// (0..1).
   ///
-  /// The first sentence of a reply frames `medium`; a question, an intensity
-  /// of at least 0.6 or every third sentence frames `closeUp`; any other
-  /// `medium`. A cut that would change the zoom by under 20 % holds instead
-  /// and only adds creep. Higher rules (reduce motion, journey, scene event,
-  /// prop) still win: the sentence is counted but frames nothing.
+  /// The first sentence of a reply frames `medium`. After it, a question, an
+  /// intensity of at least 0.6 or a fifth sentence on the same `medium` earns
+  /// a `closeUp`; any other frames `medium`. A framing holds [minHold] before
+  /// a sentence changes it; a sentence that changes nothing adds creep.
+  /// Higher rules (reduce motion, journey, scene event, prop) still win: the
+  /// sentence is counted but frames nothing.
   void onSentence(String text, {required double intensity}) {
     if (_disposed) {
       return;
@@ -169,57 +170,47 @@ class CameraDirector {
     if (_reduceMotion || _journey || _sceneHold || _prop != AvatarProp.none) {
       return;
     }
-    _idleTimer?.cancel();
-    _idleTimer = null;
+    _cancelIdle();
 
-    final bool question = text.trimRight().endsWith('?');
+    final Shot current = _shot.value.shot;
+    final bool onFace = current == Shot.medium || current == Shot.closeUp;
     final bool closeUp =
         _sentences > 1 &&
-        (question || intensity >= closeUpIntensity || _sentences % 3 == 0);
-    final Shot target = closeUp ? Shot.closeUp : Shot.medium;
+        (text.trimRight().endsWith('?') ||
+            intensity >= closeUpIntensity ||
+            (current == Shot.medium && _heldSentences >= sentencesPerFraming));
+    final Shot target = onFace && closeUp ? Shot.closeUp : Shot.medium;
 
-    final CameraShot current = _shot.value;
-    final double from = nominalZoom(current.shot);
-    final double change = (nominalZoom(target) - from).abs() / from;
-    // A shot that no sentence framed (a prop insert left behind, ...) is
-    // replaced by a cut whenever the kind differs.
-    final bool hold =
-        change < minCutChange && (_framedBySentence || current.shot == target);
-
-    final bool creeps = _tier.allowsCameraCreep;
-    if (hold) {
-      if (!creeps) {
-        return;
-      }
-      final double creep = (_creep + creepPerSentence).clamp(0.0, maxCreep);
-      if (creep <= current.creep) {
-        _creep = creep;
-        return;
-      }
-      _creep = creep;
-      _emit(
-        CameraShot(
-          shot: current.shot,
-          move: CameraMove.ease,
-          creep: creep,
-          creepDuration: creepDuration,
-          serial: current.serial + 1,
-        ),
-      );
+    if (target != current && (!onFace || _heldLongEnough)) {
+      _frame(target, switch (target) {
+        Shot.closeUp => closePush,
+        _ => current == Shot.closeUp ? closeRelease : mediumPush,
+      }, creeps: true);
+      _heldSentences = 1;
       return;
     }
 
-    _creep = creeps ? creepPerSentence : 0;
-    _framedBySentence = true;
-    _emit(
-      CameraShot(
-        shot: target,
-        move: CameraMove.cut,
-        creep: _creep,
-        creepDuration: creeps ? creepDuration : Duration.zero,
-        serial: current.serial + 1,
-      ),
+    _heldSentences++;
+    if (!_tier.allowsCameraCreep) {
+      return;
+    }
+    final double creep = (_creep + creepPerSentence).clamp(0.0, maxCreep);
+    if (creep <= _creep) {
+      return;
+    }
+    _creep = creep;
+    _shot.value = CameraShot(
+      shot: current,
+      move: CameraMove.ease,
+      creep: creep,
+      creepDuration: creepDuration,
+      serial: _shot.value.serial + 1,
     );
+  }
+
+  bool get _heldLongEnough {
+    final DateTime? framed = _framedAt;
+    return framed == null || now().difference(framed) >= minHold;
   }
 
   void _evaluate() {
@@ -229,9 +220,7 @@ class CameraDirector {
     if (_reduceMotion) {
       _cancelIdle();
       if (_shot.value.shot != Shot.medium) {
-        _framedBySentence = false;
-        _creep = 0;
-        _emit(_next(Shot.medium, CameraMove.cut, Duration.zero));
+        _frame(Shot.medium, Duration.zero, move: CameraMove.cut);
       }
       return;
     }
@@ -241,52 +230,52 @@ class CameraDirector {
       _ease(Shot.propInsert, propPush);
     } else if (_speaking) {
       _cancelIdle();
+      if (_shot.value.shot != Shot.closeUp) {
+        _ease(Shot.medium, mediumPush);
+      }
     } else if (_composing || _phase == TalkingPhase.generating) {
-      _ease(Shot.medium, thinkPush);
+      _ease(Shot.medium, mediumPush);
+    } else if (_phase == TalkingPhase.speaking) {
+      _cancelIdle();
     } else if (_idleTimer == null && _shot.value.shot != Shot.wide) {
       _idleTimer = Timer(idleDelay, () {
         _idleTimer = null;
-        if (_isIdle) {
-          _ease(Shot.wide, idlePullBack);
-        }
+        _ease(Shot.wide, idlePullBack);
       });
     }
   }
 
-  bool get _isIdle =>
-      !_reduceMotion &&
-      !_journey &&
-      !_sceneHold &&
-      _prop == AvatarProp.none &&
-      !_speaking &&
-      !_composing &&
-      _phase != TalkingPhase.generating;
-
   void _ease(Shot target, Duration duration) {
     _cancelIdle();
-    if (_shot.value.shot == target) {
-      return;
+    if (_shot.value.shot != target) {
+      _frame(target, duration);
     }
-    _creep = 0;
-    _framedBySentence = false;
-    _emit(_next(target, CameraMove.ease, duration));
   }
 
-  CameraShot _next(Shot target, CameraMove move, Duration duration) =>
-      CameraShot(
-        shot: target,
-        move: move,
-        duration: duration,
-        serial: _shot.value.serial + 1,
-      );
+  /// Commands [target]; with [creeps], its push-in starts right away.
+  void _frame(
+    Shot target,
+    Duration duration, {
+    CameraMove move = CameraMove.ease,
+    bool creeps = false,
+  }) {
+    final bool creep = creeps && _tier.allowsCameraCreep;
+    _creep = creep ? creepPerSentence : 0;
+    _heldSentences = 0;
+    _framedAt = now();
+    _shot.value = CameraShot(
+      shot: target,
+      move: move,
+      duration: duration,
+      creep: _creep,
+      creepDuration: creep ? creepDuration : Duration.zero,
+      serial: _shot.value.serial + 1,
+    );
+  }
 
   void _cancelIdle() {
     _idleTimer?.cancel();
     _idleTimer = null;
-  }
-
-  void _emit(CameraShot value) {
-    _shot.value = value;
   }
 
   /// Cancels the timers and closes [shot].

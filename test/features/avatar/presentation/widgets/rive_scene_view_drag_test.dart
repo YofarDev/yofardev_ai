@@ -189,7 +189,7 @@ void main() {
         Shot.closeUp,
         _phone,
       );
-      expect(f.zoom, greaterThan(1.4));
+      expect(f.zoom, StageFraming.capOf(Shot.closeUp));
       // the cord's centre, local to the scene, through the camera's transform
       final Offset local = drags.handleCentre(_phone)!;
       final Offset screen = local * f.zoom + f.translate;
@@ -198,7 +198,7 @@ void main() {
       await g.moveBy(const Offset(0, 20));
       await g.moveBy(const Offset(0, 20));
       await tester.pump();
-      // 40 screen px at zoom 2 are 20 local px
+      // a drag is in screen px: the zoom divides it
       expect(
         vm['cord'],
         closeTo(40 / f.zoom / SceneDrags.coverScale(_phoneArt) / 100, 0.01),

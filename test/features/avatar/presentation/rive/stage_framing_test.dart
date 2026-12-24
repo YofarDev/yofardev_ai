@@ -54,7 +54,7 @@ void main() {
     test('the caps', () {
       expect(StageFraming.capOf(Shot.wide), 1);
       expect(StageFraming.capOf(Shot.medium), 1.25);
-      expect(StageFraming.capOf(Shot.closeUp), 1.5);
+      expect(StageFraming.capOf(Shot.closeUp), 1.4);
       expect(StageFraming.capOf(Shot.propInsert), 1.4);
     });
   });
@@ -181,7 +181,7 @@ void main() {
 
     test('the caps bind where the width would allow more', () {
       expect(StageFraming.of(Shot.medium, _portrait).zoom, 1.25);
-      expect(StageFraming.of(Shot.closeUp, _portrait).zoom, 1.5);
+      expect(StageFraming.of(Shot.closeUp, _portrait).zoom, 1.4);
       expect(StageFraming.of(Shot.propInsert, _portrait).zoom, 1.4);
     });
 
@@ -208,6 +208,34 @@ void main() {
       expect(cameraRenderScale(2.2, 4), 1);
       // never below 1
       expect(cameraRenderScale(0.5, 1), 1);
+    });
+
+    test('a gain too small to see is not worth larger textures', () {
+      // dpr 2.75: at most 1.09x
+      expect(cameraRenderScale(1.4, 2.75), 1);
+      expect(cameraRenderScale(1.4, 3 / minRenderGain), closeTo(1.15, 1e-9));
+    });
+  });
+
+  group('covering', () {
+    test('leaves a framing that covers the stage alone', () {
+      final _Framing f = StageFraming.of(Shot.closeUp, _portrait);
+      expect(StageFraming.covering(f, _portrait), f);
+    });
+
+    test('never shows past the edges, nor zooms below 1', () {
+      final _Framing low = StageFraming.covering((
+        zoom: 0.98,
+        translate: const Offset(5, -5),
+      ), _portrait);
+      expect(low.zoom, 1);
+      expect(low.translate, Offset.zero);
+      final _Framing off = StageFraming.covering((
+        zoom: 1.1,
+        translate: const Offset(30, -5000),
+      ), _portrait);
+      expect(off.translate.dx, 0);
+      expect(off.translate.dy, closeTo(-_portrait.height * 0.1, 1e-6));
     });
   });
 }

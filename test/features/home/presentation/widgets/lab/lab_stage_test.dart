@@ -134,7 +134,7 @@ void main() {
         _harness(_config().copyWith(shot: Shot.closeUp), probe),
       );
       await tester.pump();
-      expect(zoom(), greaterThan(1.4));
+      expect(zoom(), closeTo(1.4, 1e-9));
       await tester.pumpWidget(
         _harness(_config().copyWith(shot: Shot.wide), probe),
       );
