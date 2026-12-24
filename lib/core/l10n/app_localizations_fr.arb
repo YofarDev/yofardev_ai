@@ -244,5 +244,7 @@
   "functionCallingToggle": "Basculer l'appel de fonctions",
   "pickerPickFromGallery": "Choisir dans la galerie",
   "pickerTakePhoto": "Prendre une photo",
-  "commonLoading": "Chargement…"
+  "commonLoading": "Chargement…",
+  "llmConfigUseTools": "Utiliser les outils",
+  "llmConfigUseToolsHelper": "Météo, alarme, recherche… À désactiver pour un petit modèle qui les appelle sans raison."
 }

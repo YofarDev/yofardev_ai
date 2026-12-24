@@ -26,6 +26,7 @@ class _LlmConfigPageState extends State<LlmConfigPage> {
   late TextEditingController _modelController;
   double _temperature = 0.7;
   ResponseFormatType _responseFormatType = ResponseFormatType.jsonObject;
+  bool _useTools = true;
   LlmConfig? _config;
   bool _isLoading = true;
 
@@ -73,6 +74,7 @@ class _LlmConfigPageState extends State<LlmConfigPage> {
     _temperature = _config?.temperature ?? 0.7;
     _responseFormatType =
         _config?.responseFormatType ?? ResponseFormatType.jsonObject;
+    _useTools = _config?.useTools ?? true;
   }
 
   @override
@@ -94,6 +96,7 @@ class _LlmConfigPageState extends State<LlmConfigPage> {
               model: _modelController.text.trim(),
               temperature: _temperature,
               responseFormatType: _responseFormatType,
+              useTools: _useTools,
             )
           : _config!.copyWith(
               label: _labelController.text.trim(),
@@ -102,6 +105,7 @@ class _LlmConfigPageState extends State<LlmConfigPage> {
               model: _modelController.text.trim(),
               temperature: _temperature,
               responseFormatType: _responseFormatType,
+              useTools: _useTools,
             );
 
       final Failure? failure = await context
@@ -219,6 +223,14 @@ class _LlmConfigPageState extends State<LlmConfigPage> {
                     setState(() => _responseFormatType = value);
                   }
                 },
+              ),
+              const SizedBox(height: 16),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.llmConfigUseTools),
+                subtitle: Text(l10n.llmConfigUseToolsHelper),
+                value: _useTools,
+                onChanged: (bool value) => setState(() => _useTools = value),
               ),
             ],
           ),

@@ -53,7 +53,7 @@ The assistant can look up weather, search the web, read web pages, retrieve popu
 Install an Android APK from [Releases](https://github.com/YofarDev/yofardev_ai/releases), or build from source below. No API keys are bundled.
 
 1. Open the stage's **More menu → Settings**.
-2. In **Task LLM Configuration**, add an LLM configuration with your provider's base URL, model name, and API key (if required), then select it for the assistant. Use an OpenAI-compatible endpoint that supports streaming chat completions and JSON responses; enable a model with tool support to use function calling.
+2. In **Task LLM Configuration**, add an LLM configuration with your provider's base URL, model name, and API key (if required), then select it for the assistant. Use an OpenAI-compatible endpoint that supports streaming chat completions and JSON responses; use a model with tool support for function calling, or turn **Use tools** off in its configuration (small local models often call them for no reason).
 3. Check the voice status in Settings. The bundled Phonon model is installed and loaded in the background on first launch; once ready, speech generation works offline. LLM replies still need access to your chosen server.
 4. Optionally open **Function Calling Configuration**, enter credentials for the services you want, and enable them:
 

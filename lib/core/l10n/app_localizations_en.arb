@@ -490,5 +490,7 @@
   "functionCallingToggle": "Toggle function calling",
   "pickerPickFromGallery": "Pick from gallery",
   "pickerTakePhoto": "Take a photo",
-  "commonLoading": "Loading…"
+  "commonLoading": "Loading…",
+  "llmConfigUseTools": "Use tools",
+  "llmConfigUseToolsHelper": "Weather, alarm, search… Turn off for a small model that calls them for no reason."
 }
