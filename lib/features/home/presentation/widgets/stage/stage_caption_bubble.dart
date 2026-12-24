@@ -217,7 +217,7 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
   Offset _topLeft = Offset.zero;
 
   /// The framing the bubble was last laid out for, or found to fit.
-  Object? _framing;
+  (Shot, int)? _framing;
 
   /// The stage scale the bubble was last placed at.
   double _placedScale = 0;
@@ -489,13 +489,15 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
 
   /// The bubble for the sentence [text] ([seq]) with the mouth at
   /// [anchor], laid out for the current framing: the sentence and where it
-  /// goes, or why the classic caption shows instead. No side effects.
+  /// goes, or why the classic caption shows instead. [leanLeft] keeps the
+  /// half of the face it leaned over. No side effects.
   (_Sentence?, BubblePlacement?, CaptionFallback?) _measure(
     int seq,
     String text,
     Offset anchor,
-    Object key,
-  ) {
+    Object key, {
+    bool? leanLeft,
+  }) {
     final double scale = _scale;
     final double margin = _reduceMotion ? StageBubbleLayout.driftMargin : 0;
     final BubblePlan plan = StageBubbleLayout.plan(
@@ -534,6 +536,7 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
       anchor: anchor,
       keepOut: _placeKeepOut(anchor, scale),
       safe: _safe,
+      leanLeft: leanLeft,
     );
     if (at == null) {
       return (null, null, CaptionFallback.noRoom);
@@ -579,20 +582,22 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
       _reduceMotion,
     );
     // a creep re-lays out only at a rebuild, by 5 % steps
-    final Object framing = (
+    final (Shot, int) framing = (
       _shot,
       ((widget.camera?.arrival ?? _frame).zoom * 20).round(),
     );
     final _Sentence? cached = _sentence;
+    // Another shot, and the camera is not on its way there: a cut. (At rest
+    // on the same shot it only finished its creep.)
+    final bool cut =
+        _framing?.$1 != _shot &&
+        (widget.camera == null || widget.camera!.arrival == _frame);
     if (cached != null && cached.key == key) {
       if (_framing == framing) {
         return (cached, null);
       }
-      // A camera that is not on its way somewhere got here by a cut.
-      final bool gliding =
-          widget.camera != null && widget.camera!.arrival != _frame;
       if (!_reduceMotion &&
-          gliding &&
+          !cut &&
           _fits(cached, (anchor: anchor, scale: _scale)) &&
           _fits(cached, _arrival(anchor))) {
         _framing = framing;
@@ -605,11 +610,39 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
       text,
       anchor,
       key,
+      // The chrome or the colours changed under a sentence being spoken: it
+      // keeps its place, only a cut may move it to the other side.
+      leanLeft: cached != null && cached.seq == seq && !cut
+          ? cached.leanLeft
+          : null,
     );
     final _Sentence? sentence = laid.$1;
     final BubblePlacement? at = laid.$2;
     if (sentence == null || at == null) {
+      // Classic to its end: back in the bubble half way would be a jump.
+      _stuckSeq = seq;
       return (null, laid.$3);
+    }
+    if (!cut &&
+        cached != null &&
+        cached == _active &&
+        cached.seq == seq &&
+        cached.side == sentence.side &&
+        cached.size == sentence.size) {
+      // The same bubble: it goes on following from where it is.
+      final _Sentence same = _Sentence(
+        seq: seq,
+        text: text,
+        key: key,
+        side: cached.side,
+        size: cached.size,
+        tailAt: cached.tailAt,
+        leanLeft: cached.leanLeft,
+      );
+      if (_fits(same, (anchor: anchor, scale: _scale))) {
+        _sentence = same;
+        return (same, null);
+      }
     }
     _adopt(sentence, at, anchor);
     return (sentence, null);

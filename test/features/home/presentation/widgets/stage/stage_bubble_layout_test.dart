@@ -267,6 +267,23 @@ void main() {
       expect(tailX, inInclusiveRange(k.left, k.right));
     });
 
+    test('above, a few px short: sinks into the gap, not into the face', () {
+      const Rect safe = Rect.fromLTWH(16, 64, 448, 700);
+      const Rect face = Rect.fromLTRB(160, 180, 320, 400);
+      BubblePlacement? tall(double height) => StageBubbleLayout.place(
+        side: BubbleSide.above,
+        size: Size(300, height),
+        anchor: const Offset(240, 340),
+        keepOut: face,
+        safe: safe,
+      );
+      expect(tall(180 - 64 - StageBubbleLayout.gap)!.rect.top, 64);
+      final Rect sunk = tall(180 - 64 - StageBubbleLayout.gap / 2)!.rect;
+      expect(sunk.top, 64);
+      expect(sunk.bottom, lessThanOrEqualTo(face.top));
+      expect(tall(180 - 64 + 1), isNull);
+    });
+
     test('does not fit: too tall for the room above the head', () {
       const Offset a = Offset(195, 300);
       final Rect k = StageBubbleLayout.keepOut(a, 390 / 800);

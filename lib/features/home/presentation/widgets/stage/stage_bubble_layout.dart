@@ -151,11 +151,13 @@ abstract final class StageBubbleLayout {
           leanLeft: side == BubbleSide.left,
         );
       case BubbleSide.above:
-        final double bottom = keepOut.top - gap;
-        final double top = bottom - size.height;
-        if (top < safe.top - _slack) {
+        // Short of room, it may sink into the gap (never into the face box):
+        // a bubble must not hang on one px of a nodding head.
+        final double free = keepOut.top - gap - size.height;
+        if (free + gap < safe.top - _slack) {
           return null;
         }
+        final double top = math.max(free, safe.top);
         // The tail comes down halfway between the face's edge and the
         // mouth, on the side with more room; the body leans that way.
         final bool lean =
