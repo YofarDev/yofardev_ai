@@ -150,8 +150,8 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('every scene: the campfire actions when it shows the campfire, '
-      'none in another drawing, in both languages', (
+  testWidgets('every scene: two actions at the campfire and in the living '
+      'room, none in another drawing, in both languages', (
     WidgetTester tester,
   ) async {
     for (final Locale locale in const <Locale>[Locale('en'), Locale('fr')]) {
@@ -161,7 +161,10 @@ void main() {
       for (final AvatarScene scene in AvatarScene.values) {
         expect(
           StageSemantics.actionLabels(l10n, scene),
-          hasLength(scene.onStage == AvatarScene.campfire ? 2 : 0),
+          hasLength(switch (scene.onStage) {
+            AvatarScene.campfire || AvatarScene.livingRoom => 2,
+            _ => 0,
+          }),
           reason: '${scene.name} (${locale.languageCode})',
         );
       }

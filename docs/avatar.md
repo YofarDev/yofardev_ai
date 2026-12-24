@@ -30,10 +30,11 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 
 - One file, `assets/rive/stage.riv`, holds the place **and** the avatar (832 x 1248, `Fit.cover`). Sources and build: [rive/ghibli/README.md](../rive/ghibli/README.md). Reasons and light values: [the design](superpowers/specs/2026-12-24-ghibli-stage-design.md).
 - The file has no logic. `StageLife` (`avatar/domain/services/stage_life/`, pure Dart) computes every number of a frame; `RiveStageView` writes them, maps touches and reports the mouth.
-- Three places are drawn: `campfire`, `mountainHut`, `rooftop`. Offer `AvatarScene.drawn` only; `scene.onStage` turns any other stored scene into the campfire. A new place needs its light in `StageLife`, its sound bed and an entry in `drawn`.
+- Four places are drawn: `campfire`, `mountainHut`, `rooftop`, `livingRoom`. Offer `AvatarScene.drawn` only; `scene.onStage` turns any other stored scene into the campfire. A new place needs its light in `StageLife`, its sound bed and an entry in `drawn`.
 - A change of place is a cross-fade in the file. DI passes `thresholdJourneys: false` to `AvatarCubit`; the hold ends at `onSceneShown`.
 - Gestures: `wave` is drawn; `nod`, `headshake`, `think`, `laugh` are head moves. Any other ends at once, and all of them answer `gesture_done`.
 - Touches at the campfire: the fire flares, a rub stirs the embers, the owl turns its head and hoots. The avatar reacts to both.
+- Touches in the living room: the lamp goes on or off (so do the `lightsOn` and `lightsOff` events) and the light on the avatar follows; the cat purrs. The lamp keeps its state when the place changes, not when the app restarts.
 - Not drawn yet: clothes and tints, held props, the walk-off, weather, seasons, time of day.
 - `parallax` stays at 0: the place must not follow the head.
 

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/avatar_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/fire_frames.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/fire_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/living_room_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/owl_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
 
@@ -75,6 +76,88 @@ void main() {
     );
     expect(bad, isNull);
     expect(hoots, greaterThan(2));
+  });
+
+  test('the living room stays in range for five minutes', () {
+    final Map<String, (double, double)> ranges = <String, (double, double)>{
+      'salonLampe': (0, 1),
+      'salonHalo': (0, 1),
+      'salonChatSouffle': (0, 1),
+      'salonChatTete': (0, 1),
+      'salonChatYeux': (0, 1),
+      'salonChatClos': (0, 1),
+      'salonChatOreille': (0, 1),
+      for (int i = 0; i < 3; i++) 'salonQueue$i': (-1.5, 1.5),
+      for (int i = 0; i < 6; i++) 'salonFen$i': (0, 1),
+    };
+    for (final bool calm in <bool>[false, true]) {
+      String? bad;
+      int frames = 0, purrs = 0;
+      _run(
+        LivingRoomLife(3)..calm = calm,
+        check: (StageLifeFrame f) {
+          bad ??= _outOfRange(f, ranges);
+          purrs += f.sounds.length;
+          if (++frames % 600 == 0) f.touches.add(StageTouch.cat);
+        },
+      );
+      expect(bad, isNull, reason: 'calm: $calm');
+      expect(purrs, 0, reason: 'touches are dropped at the end of a frame');
+    }
+  });
+
+  test('a touch on the lamp puts it out, another one lights it again', () {
+    final LivingRoomLife room = LivingRoomLife(3);
+    final StageLifeFrame f = _run(room, frames: 30);
+    final int warm = room.lit;
+    final List<StageSound> sounds = <StageSound>[];
+    void press() {
+      f.touches.add(StageTouch.lamp);
+      f.dt = _dt;
+      room.advance(f);
+      sounds.addAll(f.sounds);
+      f.end();
+      _run(room, frame: f, frames: 180);
+    }
+
+    press();
+    expect(room.lampOn, isFalse);
+    expect(f.numbers['salonLampe'], 0);
+    expect(f.numbers['salonHalo'], 0);
+    expect(room.lit, isNot(warm));
+    press();
+    expect(room.lampOn, isTrue);
+    expect(f.numbers['salonLampe'], 1);
+    expect(sounds, <StageSound>[StageSound.lamp, StageSound.lamp]);
+  });
+
+  test('a stroked cat lifts its head and purrs once per answer', () {
+    final LivingRoomLife room = LivingRoomLife(3);
+    final StageLifeFrame f = _run(room, frames: 30);
+    int purrs = 0;
+    double head = 0;
+    void stroke() {
+      f.touches.add(StageTouch.cat);
+      f.dt = _dt;
+      room.advance(f);
+      purrs += f.sounds.length;
+      f.end();
+    }
+
+    stroke();
+    _run(
+      room,
+      frame: f,
+      frames: 60,
+      check: (StageLifeFrame frame) => head = frame.numbers['salonChatTete']!,
+    );
+    expect(head, greaterThan(.9));
+    stroke();
+    expect(purrs, 1);
+    _run(room, frame: f, frames: 600);
+    expect(f.numbers['salonChatTete'], lessThan(.01));
+    stroke();
+    expect(purrs, 2);
   });
 
   test('the avatar stays in range for five minutes', () {

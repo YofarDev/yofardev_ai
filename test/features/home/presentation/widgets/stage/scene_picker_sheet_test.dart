@@ -68,12 +68,17 @@ void main() {
     scene: scene,
   );
 
-  testWidgets('shows the three drawn scenes with their English names', (
+  testWidgets('shows the four drawn scenes with their English names', (
     WidgetTester tester,
   ) async {
     await openSheet(tester);
     expect(find.text('Choose a scene'), findsOneWidget);
-    for (final String name in <String>['Campfire', 'Mountain hut', 'Rooftop']) {
+    for (final String name in <String>[
+      'Campfire',
+      'Mountain hut',
+      'Rooftop',
+      'Living room',
+    ]) {
       expect(find.text(name), findsOneWidget, reason: name);
     }
     for (final AvatarScene scene in AvatarScene.values) {
@@ -83,7 +88,7 @@ void main() {
         reason: scene.name,
       );
     }
-    // one row of three
+    // two rows of two
     final Set<double> rows = <double>{
       for (final AvatarScene scene in AvatarScene.drawn)
         tester
@@ -92,7 +97,7 @@ void main() {
             )
             .dy,
     };
-    expect(rows, hasLength(1));
+    expect(rows, hasLength(2));
     expect(tester.takeException(), isNull);
   });
 
@@ -103,6 +108,7 @@ void main() {
       'Feu de camp',
       'Refuge',
       'Toit-terrasse',
+      'Salon',
     ]) {
       expect(find.text(name), findsOneWidget, reason: name);
     }

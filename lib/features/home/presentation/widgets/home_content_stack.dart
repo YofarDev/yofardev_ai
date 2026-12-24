@@ -151,6 +151,9 @@ class _HomeContentStackState extends State<HomeContentStack>
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   bool _onScreen = true;
 
+  /// The stage on screen, for the screen-reader actions.
+  final GlobalKey<RiveStageViewState> _stage = GlobalKey<RiveStageViewState>();
+
   @override
   void initState() {
     super.initState();
@@ -210,7 +213,8 @@ class _HomeContentStackState extends State<HomeContentStack>
   }
 
   /// A prop's screen-reader action: what a tap on it runs. The stage is not
-  /// touched, so the prop's own move comes from its scene event.
+  /// touched, so the prop's own move comes from its scene event, or straight
+  /// from the stage for a prop without one.
   void _onPropAction(String propId) {
     final AvatarCubit cubit = context.read<AvatarCubit>();
     switch (propId) {
@@ -219,7 +223,7 @@ class _HomeContentStackState extends State<HomeContentStack>
       case 'owl':
         cubit.onSceneDragEvent(SceneEvent.owlHoot);
       default:
-        break;
+        _stage.currentState?.touchProp(propId);
     }
     tapProp(cubit, propId, foley: widget.foley);
   }
@@ -247,6 +251,7 @@ class _HomeContentStackState extends State<HomeContentStack>
               child: _StageFeeds(
                 beds: widget.beds,
                 child: _RiveStage(
+                  stageKey: _stage,
                   facePerformer: widget.facePerformer,
                   foley: widget.foley,
                   mouthAnchor: _mouth,
@@ -414,12 +419,15 @@ class _StageFeedsState extends State<_StageFeeds> {
 
 class _RiveStage extends StatelessWidget {
   const _RiveStage({
+    required this.stageKey,
     this.facePerformer,
     this.foley,
     this.mouthAnchor,
     this.tier,
     this.onStageShown,
   });
+
+  final GlobalKey<RiveStageViewState> stageKey;
 
   /// Hears the character's mouth each frame (the speech bubble's anchor).
   final MouthAnchorSource? mouthAnchor;
@@ -446,6 +454,7 @@ class _RiveStage extends StatelessWidget {
               previous.phase != current.phase,
           builder: (BuildContext context, TalkingState talkingState) {
             return RiveStageView(
+              key: stageKey,
               avatarState: avatarState,
               phase: talkingState.phase,
               facePerformer: facePerformer,

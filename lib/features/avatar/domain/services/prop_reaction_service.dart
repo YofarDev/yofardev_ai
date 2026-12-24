@@ -26,15 +26,13 @@ class PropReactionService {
   static const Map<String, PropReaction> _propReactions =
       <String, PropReaction>{
         // livingRoom
-        'livingRoom/lamp': PropReaction(soundEffect: SoundEffects.whoosh),
+        // the lamp's click and the cat's purr come from the stage
+        'livingRoom/lamp': PropReaction(),
         'livingRoom/tv': PropReaction(
           gesture: AvatarGesture.laugh,
           soundEffect: SoundEffects.crowdLaughing,
         ),
-        'livingRoom/cat': PropReaction(
-          mood: AvatarMood.happy,
-          soundEffect: SoundEffects.uwu,
-        ),
+        'livingRoom/cat': PropReaction(mood: AvatarMood.happy),
         'livingRoom/plant': PropReaction(
           mood: AvatarMood.happy,
           soundEffect: SoundEffects.magicWand,

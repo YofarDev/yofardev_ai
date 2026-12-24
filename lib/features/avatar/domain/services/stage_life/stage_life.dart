@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../../../core/models/avatar_gesture.dart';
 import 'avatar_life.dart';
 import 'fire_life.dart';
+import 'living_room_life.dart';
 import 'owl_life.dart';
 import 'stage_life_frame.dart';
 
@@ -46,7 +47,8 @@ class StageActing {
 
 // Cross-fade of a place, and how close to its end it counts as done.
 const double _fadeSpeed = 6, _fadeDone = .005;
-// Light of the hut and of the rooftop (the campfire's comes from the fire).
+// Light of the hut and of the rooftop (the campfire's comes from the fire, the
+// living room's from its lamp).
 const int _hutLit = 0xFFFFC1A6, _hutShade = 0xFF6B9FF8, _hutRim = 0xFFFFB060;
 const int _roofLit = 0xFFFFD0B4, _roofShade = 0xFF7F9BE0;
 const int _roofRim = 0xFFFFB46A;
@@ -56,6 +58,11 @@ const double _speakSpeed = 6, _headSpeed = 5, _fingerSpeed = 8;
 const double _idleWhileActing = .15;
 // The blink the speech asks for.
 const double _blinkClose = .07, _blinkOpen = .12;
+const Set<StageSound> _campfireSounds = <StageSound>{
+  StageSound.owl,
+  StageSound.embers0,
+  StageSound.embers1,
+};
 // Reduced motion.
 const double _stillWind = .15, _stillIdle = .3, _stillGesture = .4;
 const double _stillFireSpeed = 1.5;
@@ -87,21 +94,24 @@ class _Offset {
   }
 }
 
-/// The whole stage's life: the fire, the owl, the avatar's idle life, the
-/// place on screen and what the performance asks. One [step] per frame gives
-/// every value to write.
+/// The whole stage's life: the fire, the owl, the living room, the avatar's
+/// idle life, the place on screen and what the performance asks. One [step]
+/// per frame gives every value to write.
 class StageLife {
   StageLife({int? seed}) : this._(math.Random(seed));
 
   StageLife._(math.Random seeds)
-    : _lives = <StageLifePart>[
-        // The order matters: the owl and the avatar react to the fire.
+    : _campfire = <StageLifePart>[
+        // The order matters: the owl reacts to the fire, the avatar to both.
         FireLife(seeds.nextInt(1 << 30)),
         OwlLife(seeds.nextInt(1 << 30)),
-        AvatarLife(seeds.nextInt(1 << 30)),
-      ];
+      ],
+      _avatar = AvatarLife(seeds.nextInt(1 << 30)),
+      _room = LivingRoomLife(seeds.nextInt(1 << 30));
 
-  final List<StageLifePart> _lives;
+  final List<StageLifePart> _campfire;
+  final AvatarLife _avatar;
+  final LivingRoomLife _room;
   final StageLifeFrame _frame = StageLifeFrame();
 
   /// Reduced motion: no wind in the hair, small idle head moves, a steady
@@ -111,7 +121,7 @@ class StageLife {
   // ---- place
   StagePlace _place = StagePlace.campfire;
   StagePlace? _settled = StagePlace.campfire;
-  double _w1 = 0, _w2 = 0;
+  double _w1 = 0, _w2 = 0, _w3 = 0;
 
   // ---- the fire's light, smoothed under reduced motion
   bool _lightKnown = false;
@@ -145,11 +155,20 @@ class StageLife {
       _frame.wind = _stillWind;
       _frame.numbers['vent'] = _stillWind;
     }
-    for (final StageLifePart life in _lives) {
+    for (final StageLifePart life in _campfire) {
       life.advance(_frame);
-      // Nor does the avatar react to an owl that is not there.
-      if (_away) _frame.events.clear();
+      // Nor does the avatar react to a fire and an owl that are not there.
+      if (_away) {
+        _frame.events.clear();
+        _frame.glow = 1;
+      }
     }
+    if (place == StagePlace.livingRoom || _w3 > 0) {
+      _room
+        ..calm = reduceMotion
+        ..advance(_frame);
+    }
+    _avatar.advance(_frame);
     _frame.end();
     _steadyFire(step);
     _act(step, acting);
@@ -158,9 +177,27 @@ class StageLife {
     return _frame;
   }
 
-  /// The user touched [touch] (ignored outside the campfire).
+  /// The user touched [touch] (ignored in a place that does not have it).
   void touch(StageTouch touch) {
-    if (_place == StagePlace.campfire) _frame.touches.add(touch);
+    if (_place == _placeOf(touch)) _frame.touches.add(touch);
+  }
+
+  static StagePlace _placeOf(StageTouch touch) => switch (touch) {
+    StageTouch.fire || StageTouch.owl => StagePlace.campfire,
+    StageTouch.lamp || StageTouch.cat => StagePlace.livingRoom,
+  };
+
+  /// Whether the living room's lamp is lit.
+  bool get lampOn => _room.lampOn;
+
+  /// Lights the lamp or puts it out, as a touch would; from another place,
+  /// the living room will be found that way.
+  void setLamp({required bool on}) {
+    if (_place != StagePlace.livingRoom) {
+      _room.lampOn = on;
+    } else if (_room.lampOn != on) {
+      touch(StageTouch.lamp);
+    }
   }
 
   /// The user drags on the stage: the avatar looks there (-1..1 each way,
@@ -193,9 +230,17 @@ class StageLife {
   void jumpTo(StagePlace place) {
     _place = place;
     _settled = place;
-    _w1 = place == StagePlace.campfire ? 0 : 1;
-    _w2 = place == StagePlace.rooftop ? 1 : 0;
+    _w1 = _hutWeight(place);
+    _w2 = _roofWeight(place);
+    _w3 = place == StagePlace.livingRoom ? 1 : 0;
   }
+
+  // The rooftop is drawn over the hut, the hut over the campfire. The living
+  // room covers all three.
+  static double _hutWeight(StagePlace place) =>
+      place == StagePlace.mountainHut || place == StagePlace.rooftop ? 1 : 0;
+  static double _roofWeight(StagePlace place) =>
+      place == StagePlace.rooftop ? 1 : 0;
 
   void _steadyFire(double dt) {
     final Map<String, double> n = _frame.numbers;
@@ -369,12 +414,20 @@ class StageLife {
   /// Eases the cross-fade towards [place] and writes what depends on it.
   void _show(double dt, StagePlace place) {
     _place = place;
-    final double t1 = place == StagePlace.campfire ? 0 : 1;
-    final double t2 = place == StagePlace.rooftop ? 1 : 0;
-    _w1 = glide(_w1, t1, _fadeSpeed, dt);
-    _w2 = glide(_w2, t2, _fadeSpeed, dt);
+    final bool room = place == StagePlace.livingRoom;
+    // On the way to the living room, what it covers stays as it is.
+    final double t1 = room ? _w1 : _hutWeight(place);
+    final double t2 = room ? _w2 : _roofWeight(place);
+    final double t3 = room ? 1 : 0;
+    // On the way out, the next place is already there underneath.
+    final bool hidden = _w3 == 1;
+    _w1 = hidden ? t1 : glide(_w1, t1, _fadeSpeed, dt);
+    _w2 = hidden ? t2 : glide(_w2, t2, _fadeSpeed, dt);
+    _w3 = glide(_w3, t3, _fadeSpeed, dt);
     if (reduceMotion ||
-        ((_w1 - t1).abs() < _fadeDone && (_w2 - t2).abs() < _fadeDone)) {
+        ((_w1 - t1).abs() < _fadeDone &&
+            (_w2 - t2).abs() < _fadeDone &&
+            (_w3 - t3).abs() < _fadeDone)) {
       jumpTo(place);
     } else {
       _settled = null;
@@ -382,18 +435,22 @@ class StageLife {
 
     final Map<String, double> n = _frame.numbers;
     final Map<String, int> c = _frame.colors;
-    c['cLit'] = mixColor(mixColor(c['cLit']!, _hutLit, _w1), _roofLit, _w2);
-    c['cShade'] = mixColor(
-      mixColor(c['cShade']!, _hutShade, _w1),
-      _roofShade,
-      _w2,
-    );
-    c['cRim'] = mixColor(mixColor(c['cRim']!, _hutRim, _w1), _roofRim, _w2);
+    int light(int fire, int hut, int roof, int room) =>
+        mixColor(mixColor(mixColor(fire, hut, _w1), roof, _w2), room, _w3);
+    c['cLit'] = light(c['cLit']!, _hutLit, _roofLit, _room.lit);
+    c['cShade'] = light(c['cShade']!, _hutShade, _roofShade, _room.shade);
+    c['cRim'] = light(c['cRim']!, _hutRim, _roofRim, _room.rim);
     final double hutRim = n['rimA']! + (_hutRimStrength - n['rimA']!) * _w1;
-    n['rimA'] = hutRim + (_roofRimStrength - hutRim) * _w2;
-    n['fire'] = n['fire']! * (1 - _w2);
+    final double roofRim = hutRim + (_roofRimStrength - hutRim) * _w2;
+    n['rimA'] = roofRim + (_room.rimStrength - roofRim) * _w3;
+    n['fire'] = n['fire']! * (1 - _w2) * (1 - _w3);
+    // What is fully covered is not drawn.
+    n['bgFeu'] = _w3 == 1 ? 0 : 1;
     n['bgRefuge'] = _w2 > .99 ? 0 : _w1;
     n['bgToits'] = _w2;
+    n['bgSalon'] = _w3;
+    // The lamp stands on the other side of the avatar than the fire.
+    n['lumiereGauche'] = _w3;
     n['zoom'] = 1;
     n['camX'] = 416;
     n['camY'] = 624;
@@ -404,7 +461,7 @@ class StageLife {
 
     // Away from the campfire, nobody hears its fire and its owl.
     if (_away) {
-      _frame.sounds.clear();
+      _frame.sounds.removeWhere(_campfireSounds.contains);
       _frame.triggers.clear();
     }
   }

@@ -105,27 +105,30 @@ void main() {
     });
   });
 
-  test('rain volume per scene: outdoors 0.05 ×, indoors 0.024 ×, space 0', () {
-    fakeAsync((FakeAsync async) {
-      rain.value = 0.8;
-      final AmbientBedService service = build(
-        async,
-        scene: AvatarScene.livingRoom,
-      );
-      async.elapse(const Duration(seconds: 1));
-      expect(service.rainVolumeNow, closeTo(0.0192, 1e-9));
-      expect(service.crackleVolumeNow, 0);
-      service.setScene(AvatarScene.beach);
-      async.elapse(const Duration(seconds: 1));
-      expect(service.rainVolumeNow, closeTo(0.04, 1e-9));
-      service.setScene(AvatarScene.deepSpace);
-      async.elapse(const Duration(seconds: 1));
-      expect(service.rainVolumeNow, 0);
-      expect(service.rainPlaying, isFalse);
-      expect(bed('rain').log.last, 'stop');
-      service.dispose();
-    });
-  });
+  test(
+    'rain volume per scene: outdoors 0.05 ×, behind glass 0.024 ×, space 0',
+    () {
+      fakeAsync((FakeAsync async) {
+        rain.value = 0.8;
+        final AmbientBedService service = build(
+          async,
+          scene: AvatarScene.library,
+        );
+        async.elapse(const Duration(seconds: 1));
+        expect(service.rainVolumeNow, closeTo(0.0192, 1e-9));
+        expect(service.crackleVolumeNow, 0);
+        service.setScene(AvatarScene.beach);
+        async.elapse(const Duration(seconds: 1));
+        expect(service.rainVolumeNow, closeTo(0.04, 1e-9));
+        service.setScene(AvatarScene.deepSpace);
+        async.elapse(const Duration(seconds: 1));
+        expect(service.rainVolumeNow, 0);
+        expect(service.rainPlaying, isFalse);
+        expect(bed('rain').log.last, 'stop');
+        service.dispose();
+      });
+    },
+  );
 
   test('cafe rain bed: 0.024 ×; rooftop and mountainHut have none', () {
     fakeAsync((FakeAsync async) {
@@ -248,7 +251,7 @@ void main() {
         scene: AvatarScene.campfire,
       );
       async.elapse(const Duration(seconds: 1));
-      service.setScene(AvatarScene.livingRoom);
+      service.setScene(AvatarScene.library);
       async.elapse(const Duration(milliseconds: 400));
       expect(service.crackleVolumeNow, closeTo(0.040, 0.005));
       expect(service.rainVolumeNow, closeTo(0.012, 0.005));
@@ -321,6 +324,31 @@ void main() {
     });
   });
 
+  test('the city is heard in the living room only, lower under the voice', () {
+    fakeAsync((FakeAsync async) {
+      final AmbientBedService service = build(
+        async,
+        scene: AvatarScene.livingRoom,
+      );
+      async.elapse(const Duration(seconds: 1));
+      expect(service.cityVolumeNow, closeTo(0.036, 1e-9));
+      expect(bed('city').log.first, 'start foley/bed_city.wav');
+      service.setSpeaking(true);
+      async.elapse(const Duration(seconds: 1));
+      expect(service.cityVolumeNow, closeTo(0.018, 1e-9));
+      service.setSpeaking(false);
+      for (final AvatarScene scene in AvatarScene.values) {
+        if (scene == AvatarScene.livingRoom) {
+          continue;
+        }
+        service.setScene(scene);
+        async.elapse(const Duration(seconds: 1));
+        expect(service.cityPlaying, isFalse, reason: scene.name);
+      }
+      service.dispose();
+    });
+  });
+
   test('dispose releases the crickets player too', () async {
     final AmbientBedService service = AmbientBedService(
       createPlayer: () {
@@ -357,7 +385,7 @@ void main() {
     fakeAsync((FakeAsync async) {
       final AmbientBedService service = build(
         async,
-        scene: AvatarScene.livingRoom,
+        scene: AvatarScene.library,
       );
       async.elapse(const Duration(seconds: 2));
       expect(beds, isEmpty);

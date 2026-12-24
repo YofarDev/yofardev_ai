@@ -150,10 +150,8 @@ void main() {
           );
           final SliverGridDelegateWithFixedCrossAxisCount layout =
               grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-          expect(
-            layout.crossAxisCount,
-            scale >= 1.5 || size.width < 390 ? 2 : 3,
-          );
+          // four tiles: three columns would leave one alone on its row
+          expect(layout.crossAxisCount, 2);
           // every name shows whole, on at most two lines
           for (final AvatarScene scene in AvatarScene.drawn) {
             final Finder tile = find.byKey(

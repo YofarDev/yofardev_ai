@@ -88,6 +88,20 @@ void main() {
     });
   });
 
+  test('the living room: the stage plays the lamp and the purr itself', () {
+    final PropReaction lamp = service.reactionForProp(
+      AvatarScene.livingRoom,
+      'lamp',
+    )!;
+    expect(lamp.soundEffect, isNull);
+    final PropReaction cat = service.reactionForProp(
+      AvatarScene.livingRoom,
+      'cat',
+    )!;
+    expect(cat.mood, AvatarMood.happy);
+    expect(cat.soundEffect, isNull);
+  });
+
   group('PropReactionService avatar zones', () {
     test('head and body both react', () {
       expect(service.reactionForZone('head'), isNotNull);

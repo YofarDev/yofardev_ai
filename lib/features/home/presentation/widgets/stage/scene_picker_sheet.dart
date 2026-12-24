@@ -65,9 +65,12 @@ class ScenePickerSheet extends StatelessWidget {
   static const double narrowWidth = 375;
 
   /// The grid's columns at [textScale] (`TextScaler.scale(1)`) on a screen
-  /// [width] wide.
-  static int columnsFor(double textScale, double width) =>
-      textScale >= largeTextScale || width < narrowWidth ? 2 : 3;
+  /// [width] wide, for [count] tiles: two when three would leave the last tile
+  /// alone on its row.
+  static int columnsFor(double textScale, double width, int count) =>
+      textScale >= largeTextScale || width < narrowWidth || count % 3 == 1
+      ? 2
+      : 3;
 
   /// A tile name's lines at [textScale]: two, three from 2.0 (a long word
   /// such as "Compartiment" then needs its own line on a narrow phone).
@@ -104,7 +107,11 @@ class ScenePickerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final double textScale = MediaQuery.textScalerOf(context).scale(1);
-    final int columns = columnsFor(textScale, MediaQuery.sizeOf(context).width);
+    final int columns = columnsFor(
+      textScale,
+      MediaQuery.sizeOf(context).width,
+      AvatarScene.drawn.length,
+    );
     final int nameLines = nameLinesFor(textScale);
     // Taller tiles under large text: the name takes up to [nameLines].
     final double aspect = textScale >= 2

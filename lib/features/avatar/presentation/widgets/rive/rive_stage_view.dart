@@ -60,6 +60,11 @@ class RiveStageView extends StatefulWidget {
   static const Rect fireZone = Rect.fromLTRB(590, 580, 790, 990);
   static const Rect owlZone = Rect.fromLTRB(605, 225, 775, 450);
 
+  /// What can be touched in the living room, in artboard px (this place does
+  /// not move sideways).
+  static const Rect lampZone = Rect.fromLTRB(62, 535, 216, 795);
+  static const Rect catZone = Rect.fromLTRB(577, 655, 756, 778);
+
   /// The avatar's tap zones, in artboard px.
   static const Rect headZone = Rect.fromLTRB(323, 535, 521, 802);
   static const Rect bodyZone = Rect.fromLTRB(200, 802, 640, 1248);
@@ -113,7 +118,7 @@ class RiveStageView extends StatefulWidget {
   /// The scene's place is fully on screen (also after a failed load).
   final ValueChanged<AvatarScene>? onSceneShown;
 
-  /// `fire` or `owl`.
+  /// `fire`, `owl`, `lamp` or `cat`.
   final ValueChanged<String>? onPropTapped;
 
   /// `head` or `body`.
@@ -121,7 +126,7 @@ class RiveStageView extends StatefulWidget {
   final VoidCallback? onGestureDone;
   final ValueChanged<String>? onPresenceDone;
 
-  /// `owl` or `embers`.
+  /// `owl`, `embers`, `lamp` or `purr`.
   final ValueChanged<String>? onSound;
 
   /// Tests: a seeded life.
@@ -203,6 +208,7 @@ class RiveStageViewState extends State<RiveStageView>
   StagePlace get _place => switch (widget.avatarState.scene.onStage) {
     AvatarScene.mountainHut => StagePlace.mountainHut,
     AvatarScene.rooftop => StagePlace.rooftop,
+    AvatarScene.livingRoom => StagePlace.livingRoom,
     _ => StagePlace.campfire,
   };
 
@@ -269,6 +275,10 @@ class RiveStageViewState extends State<RiveStageView>
           _life.touch(StageTouch.fire);
         case SceneEvent.owlHoot:
           _life.touch(StageTouch.owl);
+        case SceneEvent.lightsOn:
+          _life.setLamp(on: true);
+        case SceneEvent.lightsOff:
+          _life.setLamp(on: false);
         default:
           break;
       }
@@ -439,7 +449,8 @@ class RiveStageViewState extends State<RiveStageView>
     );
     _indoors =
         (1 - (frame.numbers['bgRefuge'] ?? 0)) *
-        (1 - (frame.numbers['bgToits'] ?? 0));
+        (1 - (frame.numbers['bgToits'] ?? 0)) *
+        (1 - (frame.numbers['bgSalon'] ?? 0));
     _writeCadre(vm);
     frame.colors.forEach((String name, int argb) {
       final _Colour? colour = _colours.putIfAbsent(name, () {
@@ -490,7 +501,12 @@ class RiveStageViewState extends State<RiveStageView>
   /// What the frame tells the app: sounds, the gesture's end, the place shown.
   void _report(StageLifeFrame frame) {
     for (final StageSound sound in frame.sounds) {
-      widget.onSound?.call(sound == StageSound.owl ? 'owl' : 'embers');
+      widget.onSound?.call(switch (sound) {
+        StageSound.owl => 'owl',
+        StageSound.embers0 || StageSound.embers1 => 'embers',
+        StageSound.lamp => 'lamp',
+        StageSound.purr => 'purr',
+      });
     }
     if (_life.gestureDone) {
       widget.onGestureDone?.call();
@@ -504,20 +520,30 @@ class RiveStageViewState extends State<RiveStageView>
 
   bool get _touchable =>
       _vm != null &&
-      _place == StagePlace.campfire &&
-      _life.settledPlace == StagePlace.campfire &&
+      _life.settledPlace == _place &&
       widget.avatarState.journey == null;
 
-  /// `fire` or `owl` under [local], at the campfire only.
+  /// What the place on screen has under [local].
   String? _propAt(Offset local) {
     if (!_touchable) {
       return null;
     }
-    final Offset p = RiveStageView.toPlace(local, _size, _cadre);
-    if (RiveStageView.owlZone.contains(p)) {
-      return 'owl';
+    switch (_place) {
+      case StagePlace.campfire:
+        final Offset p = RiveStageView.toPlace(local, _size, _cadre);
+        if (RiveStageView.owlZone.contains(p)) {
+          return 'owl';
+        }
+        return RiveStageView.fireZone.contains(p) ? 'fire' : null;
+      case StagePlace.livingRoom:
+        final Offset p = RiveStageView.toArtboard(local, _size);
+        if (RiveStageView.lampZone.contains(p)) {
+          return 'lamp';
+        }
+        return RiveStageView.catZone.contains(p) ? 'cat' : null;
+      case StagePlace.mountainHut || StagePlace.rooftop:
+        return null;
     }
-    return RiveStageView.fireZone.contains(p) ? 'fire' : null;
   }
 
   String? _zoneAt(Offset local) {
@@ -531,8 +557,11 @@ class RiveStageViewState extends State<RiveStageView>
   bool _claims(Offset local, Size size) =>
       _propAt(local) != null || _zoneAt(local) != null;
 
-  void _touch(String prop) =>
-      _life.touch(prop == 'owl' ? StageTouch.owl : StageTouch.fire);
+  /// Moves [prop] as a tap on it would, without reporting a tap (a screen
+  /// reader's action). Ignored where the place does not have it.
+  void touchProp(String prop) => _touch(prop);
+
+  void _touch(String prop) => _life.touch(StageTouch.values.byName(prop));
 
   void _onTapUp(TapUpDetails details) {
     final String? zone = _zoneAt(details.localPosition);

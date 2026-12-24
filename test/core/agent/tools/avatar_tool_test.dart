@@ -236,7 +236,7 @@ void main() {
     test('background options are exactly AvatarScene.drawn', () {
       expect(
         tool.parameters.single.description,
-        'Scene. Options: campfire, mountainHut, rooftop',
+        'Scene. Options: campfire, mountainHut, rooftop, livingRoom',
       );
     });
 
@@ -264,7 +264,7 @@ void main() {
         expect(
           result,
           'Error: Invalid background "${scene.name}". '
-          'Valid options: campfire, mountainHut, rooftop',
+          'Valid options: campfire, mountainHut, rooftop, livingRoom',
         );
       }
       await Future<void>.delayed(Duration.zero);
