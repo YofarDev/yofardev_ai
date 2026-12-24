@@ -4,8 +4,8 @@ import '../../../../core/design/design.dart';
 import '../../../../core/l10n/generated/app_localizations.dart';
 import '../../../sound/sound.dart';
 
-/// The Kokoro voice's install state in Settings: where the model comes
-/// from, the download progress, and Download / Retry when it is not there.
+/// The Phonon voice's install state in Settings: where the model comes from,
+/// progress while it installs, and Install / Retry when it is not ready.
 class TtsVoiceStatusTile extends StatelessWidget {
   const TtsVoiceStatusTile({
     super.key,
@@ -105,12 +105,6 @@ class TtsVoiceStatusTile extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               l10n.ttsVoiceSource,
-              style: text.bodySmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
-            ),
-            Text(
-              l10n.ttsVoiceFallbackNote,
               style: text.bodySmall?.copyWith(
                 color: context.colors.onSurfaceVariant,
               ),

@@ -1,32 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/models/voice_effect.dart';
-import 'package:yofardev_ai/features/sound/data/datasources/kokoro_tts_datasource.dart';
-import 'package:yofardev_ai/features/sound/data/datasources/tts_datasource.dart';
-import 'package:yofardev_ai/features/sound/data/kokoro/sherpa_kokoro_engine.dart';
-import 'package:yofardev_ai/features/sound/domain/services/fallback_tts_synthesizer.dart';
+import 'package:yofardev_ai/features/sound/data/phonon/phonon_tts_datasource.dart';
+import 'package:yofardev_ai/features/sound/data/phonon/phonon_tts_engine.dart';
 import 'package:yofardev_ai/features/sound/domain/services/tts_synthesizer.dart';
 
-void main() {
-  test('TtsDatasource satisfies the domain TtsSynthesizer contract', () {
-    final TtsSynthesizer synthesizer = TtsDatasource();
-    expect(synthesizer, isA<TtsSynthesizer>());
-  });
+import 'phonon/phonon_test_fakes.dart';
 
-  test('Kokoro and the fallback chain satisfy the contract too', () {
-    final TtsSynthesizer kokoro = KokoroTtsDatasource(
-      engine: SherpaKokoroEngine(),
+void main() {
+  test('PhononTtsDatasource satisfies the domain TtsSynthesizer contract', () {
+    final TtsSynthesizer synthesizer = PhononTtsDatasource(
+      engine: FakePhononTtsEngine(),
     );
-    final TtsSynthesizer chain = FallbackTtsSynthesizer(
-      primary: kokoro,
-      fallback: TtsDatasource(),
-    );
-    expect(chain, isA<TtsSynthesizer>());
+    expect(synthesizer, isA<TtsSynthesizer>());
   });
 
   test('synthesize signature matches the queue call shape', () async {
     // Compile-time contract: the interface exposes exactly what the queue
     // uses. The assignment below fails to compile if the signature drifts.
-    final TtsSynthesizer synthesizer = TtsDatasource();
+    final TtsSynthesizer synthesizer = PhononTtsDatasource(
+      engine: FakePhononTtsEngine(),
+    );
     final Future<String> Function({
       required String text,
       required String language,
@@ -34,5 +27,10 @@ void main() {
     })
     synthesize = synthesizer.synthesize;
     expect(synthesize, isNotNull);
+  });
+
+  test('the engine adapter satisfies the same contract', () {
+    final PhononTtsEngine engine = PhononRuntimeEngine();
+    expect(engine.isLoaded, isFalse);
   });
 }

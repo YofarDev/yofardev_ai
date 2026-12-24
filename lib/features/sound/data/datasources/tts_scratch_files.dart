@@ -78,7 +78,7 @@ abstract final class TtsScratchFiles {
               } catch (e) {
                 AppLogger.debug(
                   'Failed to delete stale TTS file: $e',
-                  tag: 'TtsDatasource',
+                  tag: 'TtsScratchFiles',
                 );
               }
             }

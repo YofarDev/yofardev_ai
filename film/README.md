@@ -11,8 +11,8 @@ ffmpeg -i out/yofardev-ai-film.mp4 -c:v libx264 -preset slow -crf 22 -pix_fmt yu
 
 Every frame of the app in the film is the real macOS app (debug build, ultra
 tier) driven by the scripted capture harness and recorded at 60 fps by a
-screen capture of its window. The voice is the app's own on-device Kokoro
-(`am_michael`) speaking through the production TTS pipeline, so the lips match
+screen capture of its window. The voice is the app's own on-device Phonon
+(Trevor) speaking through the production TTS pipeline, so the lips match
 the audio by construction. No LLM or network is involved: replies, the weather
 and the news are scripted (`FakeLlmService`, canned tools).
 
@@ -20,7 +20,7 @@ and the news are scripted (`FakeLlmService`, canned tools).
 
 | Step | Tool | Output |
 |---|---|---|
-| Capture (display 2 free, ~35 min) | `capture_all.sh` → `capture.sh` (ffmpeg avfoundation 60 fps + `integration_test/wow_capture_test.dart`, `WOW=film_*`/`wow*`/`tour`/`scene`) | `work/cap/<tag>.mov` + timeline, Kokoro WAVs |
+| Capture (display 2 free, ~35 min) | `capture_all.sh` → `capture.sh` (ffmpeg avfoundation 60 fps + `integration_test/wow_capture_test.dart`, `WOW=film_*`/`wow*`/`tour`/`scene`) | `work/cap/<tag>.mov` + timeline, Phonon WAVs |
 | Sync | `tools/sync.py` (finds the window and the clock offset by matching the harness's sparse in-app grabs, ±17 ms) | `work/clips/<tag>.mp4` (574×1020, 60 fps) |
 | Sound per run | `tools/runaudio.py` | `<tag>_voice.wav`, `<tag>_foley.wav` |
 | Event index | `tools/events.py` | `video/src/data/events.json` |

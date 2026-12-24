@@ -21,7 +21,7 @@ void main() {
     return installs;
   }
 
-  testWidgets('not installed: Download, the size and the source', (
+  testWidgets('not installed: Install and where the voice comes from', (
     WidgetTester tester,
   ) async {
     final int installs = await pump(
@@ -30,9 +30,10 @@ void main() {
     );
 
     expect(find.text('Not installed yet'), findsOneWidget);
-    expect(find.text('Download'), findsOneWidget);
-    expect(find.textContaining('132 MB'), findsOneWidget);
-    expect(find.textContaining('GitHub'), findsOneWidget);
+    expect(find.text('Install'), findsOneWidget);
+    expect(find.textContaining('Trevor'), findsOneWidget);
+    expect(find.textContaining('Marius'), findsOneWidget);
+    expect(find.textContaining('downloaded'), findsOneWidget);
     expect(installs, 1);
   });
 
@@ -103,6 +104,8 @@ void main() {
     );
 
     expect(find.text('Téléchargement… 50 %'), findsOneWidget);
-    expect(find.textContaining('132 Mo'), findsOneWidget);
+    expect(find.textContaining('Trevor en anglais'), findsOneWidget);
+    expect(find.textContaining('Marius en français'), findsOneWidget);
+    expect(find.textContaining('Rien n\'est téléchargé'), findsOneWidget);
   });
 }

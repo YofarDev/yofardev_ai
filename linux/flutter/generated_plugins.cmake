@@ -6,15 +6,12 @@ list(APPEND FLUTTER_PLUGIN_LIST
   audio_analyzer
   audioplayers_linux
   file_selector_linux
-  flutter_onnxruntime
   flutter_volume_controller
   rive_native
-  supertonic_flutter
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
   jni
-  sherpa_onnx_linux
 )
 
 set(PLUGIN_BUNDLED_LIBRARIES)

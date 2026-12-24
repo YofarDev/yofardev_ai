@@ -70,7 +70,7 @@ export const Listen: React.FC<{ dur: number }> = ({ dur }) => {
         from={[cx, 452]}
         to={[980, 770]}
         title="On-device voice"
-        sub="Kokoro-82M · no cloud TTS"
+        sub="Phonon 40M · no cloud TTS"
         accent={a}
         start={speak + 20}
         end={dur - 10}

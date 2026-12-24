@@ -1,8 +1,8 @@
 import '../tts_engine_status.dart';
 
-/// The on-device Kokoro voice's install state, and the way to install it.
+/// The on-device Phonon voice's install state, and the way to install it.
 ///
-/// Implemented by the data layer (`KokoroTtsService`).
+/// Implemented by the data layer (`PhononTtsService`).
 abstract class TtsEngineStatusService {
   /// Latest status. Read this first: [status] replays nothing.
   TtsEngineStatus get current;

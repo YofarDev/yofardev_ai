@@ -51,9 +51,6 @@ CLAUDE.md
 GEMINI.md
 .claude/settings.local.json
 
-# Large ONNX model files
-assets/onnx/*.onnx
-
 # Worktrees
 .worktrees
 
@@ -74,3 +71,12 @@ coverage/
 
 # firebase hosting deploy cache
 .firebase/
+
+# Phonon voice weights (~190 MB, gated on Hugging Face): installed by
+# scripts/fphonon.sh. The folders stay (pubspec.yaml names them).
+/assets/phonon/**/*
+!/assets/phonon/**/
+!/assets/phonon/**/.gitkeep
+/assets/phonon_coreml/**/*
+!/assets/phonon_coreml/**/
+!/assets/phonon_coreml/**/.gitkeep

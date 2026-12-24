@@ -49,7 +49,7 @@ import 'package:yofardev_ai/features/talking/talking.dart';
 import 'support/canned_news_tool.dart';
 import 'support/canned_weather_tool.dart';
 import 'support/frame_grabber.dart';
-import 'support/kokoro_capture_synthesizer.dart';
+import 'support/phonon_capture_synthesizer.dart';
 import 'support/say_tts_synthesizer.dart';
 
 /// The wows played by the real app (moonshot M6 Task 6, rulings 1–7; M7–M9
@@ -108,14 +108,12 @@ const bool _capture = bool.fromEnvironment('CAPTURE', defaultValue: true);
 /// own tier, as before M12. A tier other than ultra suffixes the run name.
 const String _tierArg = String.fromEnvironment('TIER');
 
-/// Showcase (2026-11-02): `VOICE=kokoro` swaps `say` for the app's real voice
-/// (KokoroTtsDatasource through the capture synthesizer, which keeps a copy of
-/// each WAV for the mux). `KOKORO_SRC` is an installed model folder on the
-/// host (`.../tts`), copied into the app's fresh container on iOS before the
-/// app boots. `PXR` is the frame grab's pixel ratio (1 = as before; the
-/// simulator capture grabs at 3 = the device's backing scale).
+/// Showcase (2026-11-02): `VOICE=phonon` swaps `say` for the app's real voice
+/// (the bundled Phonon engine through the capture synthesizer, which keeps a
+/// copy of each WAV for the mux). `PXR` is the frame grab's pixel ratio
+/// (1 = as before; the simulator capture grabs at 3 = the device's backing
+/// scale).
 const String _voiceArg = String.fromEnvironment('VOICE', defaultValue: 'say');
-const String _kokoroSrc = String.fromEnvironment('KOKORO_SRC');
 const String _pxrArg = String.fromEnvironment('PXR', defaultValue: '1');
 final double _pixelRatio = double.tryParse(_pxrArg) ?? 1;
 
@@ -696,7 +694,7 @@ final Map<String, _Script> _showcaseScripts = <String, _Script>{
 };
 
 /// Film (2026-11-07): the portfolio film's beats, recorded by a 60 fps
-/// screen capture of the window (`film/capture.sh`), the voice Kokoro's.
+/// screen capture of the window (`film/capture.sh`), the voice Phonon's.
 /// Each one plays in one evening, in the default outfit.
 _Script _filmTurns({
   required AvatarScene scene,
@@ -1100,19 +1098,14 @@ void main() {
       });
 
       final SayTtsSynthesizer tts = SayTtsSynthesizer(audioDir);
-      final KokoroCaptureSynthesizer? kokoro = _voiceArg == 'kokoro'
-          ? KokoroCaptureSynthesizer(audioDir, modelSource: _kokoroSrc)
+      final PhononCaptureSynthesizer? phonon = _voiceArg == 'phonon'
+          ? PhononCaptureSynthesizer(audioDir)
           : null;
-      final TtsSynthesizer captureTts = kokoro ?? tts;
+      final TtsSynthesizer captureTts = phonon ?? tts;
       final List<({DateTime at, String asset})> foleyLog =
           <({DateTime at, String asset})>[];
       final List<({DateTime at, String kind})> hapticLog =
           <({DateTime at, String kind})>[];
-      if (kokoro != null) {
-        // The fresh container has no model and the harness blocks network:
-        // copy the host's installed model in before the app boots.
-        await kokoro.ensureModel();
-      }
       await setupServiceLocator(
         ttsSynthesizer: captureTts,
         tools: <AgentTool>[
@@ -1736,7 +1729,7 @@ void main() {
         'events': events,
         'audio': <Map<String, String>>[
           for (final ({String text, String file}) a
-              in (kokoro?.spoken ?? tts.spoken))
+              in (phonon?.spoken ?? tts.spoken))
             <String, String>{'text': a.text, 'file': a.file},
         ],
         'clockStartEpochMs': clockStart.millisecondsSinceEpoch,

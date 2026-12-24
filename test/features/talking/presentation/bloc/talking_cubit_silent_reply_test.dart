@@ -12,7 +12,7 @@ import 'package:yofardev_ai/features/talking/data/repositories/talking_repositor
 import 'package:yofardev_ai/features/talking/talking.dart';
 
 /// Each synthesis waits for the test: [answer] completes the oldest one with
-/// a path, [fail] makes it throw (Supertonic models missing, web).
+/// a path, [fail] makes it throw (no voice on this platform, web).
 class _GatedSynthesizer implements TtsSynthesizer {
   final List<Completer<String>> pending = <Completer<String>>[];
 

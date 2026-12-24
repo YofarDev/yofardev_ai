@@ -94,7 +94,7 @@ class HomeContentStack extends StatefulWidget {
   /// or the avatar (null: silent).
   final FoleyService? foley;
 
-  /// The Kokoro voice's install, for the first-run notice above the tool
+  /// The Phonon voice's install, for the first-run notice above the tool
   /// chip (null: no notice).
   final TtsEngineStatusService? voiceEngine;
 
@@ -685,7 +685,7 @@ class _BottomChrome extends StatelessWidget {
   /// The composer's mic haptic goes through it (null: none).
   final FoleyService? foley;
 
-  /// The Kokoro voice's install (null: no first-run notice).
+  /// The Phonon voice's install (null: no first-run notice).
   final TtsEngineStatusService? voiceEngine;
 
   /// The LLM configurations (null: no setup notice).

@@ -73,7 +73,7 @@ class HomeScreen extends StatefulWidget {
   /// Foley and haptics from the avatar's events and the taps (null: silent).
   final FoleyService? foley;
 
-  /// The Kokoro voice's install, for the first-run notice (null: none).
+  /// The Phonon voice's install, for the first-run notice (null: none).
   final TtsEngineStatusService? voiceEngine;
 
   /// The LLM configurations, for the "connect an AI" notice (null: none).

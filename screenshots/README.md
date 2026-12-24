@@ -2,7 +2,7 @@
 
 These are real frames from the macOS app recordings captured for the final Rive rework review on 1 November 2026. They show the stage UI, Rive avatar, weather prop, captions, and scenes. They are not mockups or Android device screenshots.
 
-The conversations and weather in these recordings are scripted using the integration harness, with in-memory preferences and no live API requests. The recordings use macOS `say`; production speech uses Kokoro. See the [capture notes](../rive/review/m12/wow/README.md) for details and instructions for recording again.
+The conversations and weather in these recordings are scripted using the integration harness, with in-memory preferences and no live API requests. The recordings use macOS `say`; production speech uses Phonon. See the [capture notes](../rive/review/m12/wow/README.md) for details and instructions for recording again.
 
 | Image | Recording | Time in recording |
 | --- | --- | --- |

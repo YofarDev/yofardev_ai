@@ -6,14 +6,15 @@ publish_to: "none"
 version: 3.0.0+6
 
 environment:
-  sdk: ">=3.8.0 <4.0.0"
+  sdk: "^3.11.0"
+  flutter: ">=3.41.0"
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  supertonic_flutter: ^2.0.0
+  phonon_flutter: ^0.1.1
   path_provider: ^2.1.5
   shared_preferences: ^2.5.4
   audio_analyzer: ^0.1.2
@@ -47,8 +48,6 @@ dependencies:
   rive: ^0.14.11
   battery_plus: ^7.1.2
   sensors_plus: ^7.1.1
-  sherpa_onnx: 1.13.3
-  archive: ^4.6.0
   cupertino_ui: ^1.1.0
   material_ui: ^1.11.0
 
@@ -72,7 +71,6 @@ dev_dependencies:
   # test/helpers/fake_audio_players.dart fakes audioplayers' platform side
   audioplayers_platform_interface: ^7.2.0
   provider: ^6.1.5
-  flutter_onnxruntime: ^1.9.0
 flutter_native_splash:
   color: "#438EFF"
   image: "assets/splash.png"
@@ -97,15 +95,16 @@ flutter:
     - assets/rive/ui/
     - assets/rive/journeys/
     - assets/txt/
-    - assets/onnx/
-    - assets/voice_styles/
+    # Phonon voice assets, installed by scripts/fphonon.sh (weights are
+    # gitignored): the checkpoint for Android, the Core ML bundle for Apple.
+    - assets/phonon/
+    - assets/phonon/voices/
+    - assets/phonon_coreml/
+    - assets/phonon_coreml/flow-c1200.mlpackage/
+    - assets/phonon_coreml/flow-c1200.mlpackage/Data/com.apple.CoreML/
+    - assets/phonon_coreml/flow-c1200.mlpackage/Data/com.apple.CoreML/weights/
+    - assets/phonon_coreml/mimi-c266.mlpackage/
+    - assets/phonon_coreml/mimi-c266.mlpackage/Data/com.apple.CoreML/
+    - assets/phonon_coreml/mimi-c266.mlpackage/Data/com.apple.CoreML/weights/
+    - assets/phonon_coreml/voices/
     - assets/fonts/google_fonts/
-dependency_overrides:
-  sherpa_onnx_android_arm64: 1.13.3
-  sherpa_onnx_android_armeabi: 1.13.3
-  sherpa_onnx_android_x86: 1.13.3
-  sherpa_onnx_android_x86_64: 1.13.3
-  sherpa_onnx_ios: 1.13.3
-  sherpa_onnx_linux: 1.13.3
-  sherpa_onnx_macos: 1.13.3
-  sherpa_onnx_windows: 1.13.3

@@ -47,7 +47,7 @@ class SettingsCubit extends Cubit<SettingsState> {
   final TtsEngineStatusService? _ttsEngineStatusService;
   StreamSubscription<TtsEngineStatus>? _ttsEngineSubscription;
 
-  /// Starts (or retries) the Kokoro voice install; progress arrives through
+  /// Starts (or retries) the Phonon voice install; progress arrives through
   /// [SettingsState.ttsEngineStatus].
   Future<void> installTtsVoice() async => _ttsEngineStatusService?.install();
 
