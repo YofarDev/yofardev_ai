@@ -182,7 +182,7 @@ It writes beats, gates, and MP4 with sound (plus a GIF for some scripts; `wardro
 ## Performance
 
 - CLI bench: `uv run rive/tools/rive_bench.py [sceneId ...]`. Gates: low render p95 ≤ 0.8 × ultra, high ≤ 1.02 × ultra, best run, load-aware. A failing scene is measured again after the load wait and fails only if it fails twice. Output goes to `--out` (default `rive/review/m12/perf/`).
-- Frame cost per scene × tier: `integration_test/frame_cost_test.dart`, with `flutter drive --profile -d <emulator>` (never the physical phone). Defines: `TIERS`, `SECONDS`, `PHASE=battery`, `SCENES` (narrow the run), `REPS` (alternate dry and rain passes; compare medians within one run). `rive/tools/frame_cost_table.py <drive log>` tabulates it.
+- Frame cost per scene × tier: `integration_test/frame_cost_test.dart`, with `flutter drive --profile -d <emulator>` (the owner's phone only when they ask: build with `--dart-define=PERF_CAPTURE=true`, which installs `fr.yofardev.perf` beside the real app, and never let `flutter drive` pick the id itself). Defines: `TIERS`, `SECONDS`, `PHASE=battery`, `SCENES` (narrow the run), `REPS` (alternate dry and rain passes; compare medians within one run). `rive/tools/frame_cost_table.py <drive log>` tabulates it.
 - Steps for device runs: `rive/review/m11/device/README.md`.
 - The front layer (a second Rive render target) stays on at high and ultra. Its emulator cost is intermittent; a run on the owner's phone decides (`rive/review/m12/device/README.md` § 1b).
 - Frame timings of a running app: `scripts/perf/README.md`.

@@ -5,6 +5,15 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// `--dart-define=PERF_CAPTURE=true` gives a measuring build its own id
+// (fr.yofardev.perf), so it never replaces the installed app.
+def perfCapture = (project.findProperty("dart-defines") ?: "")
+    .toString()
+    .split(",")
+    .findAll { !it.isEmpty() }
+    .collect { new String(it.decodeBase64()) }
+    .contains("PERF_CAPTURE=true")
+
 android {
     namespace = "fr.yofardev"
     // permission_handler_android compiles against API 37 (Flutter defaults to 36).
@@ -25,6 +34,9 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "fr.yofardev"
+        if (perfCapture) {
+            applicationIdSuffix = ".perf"
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Phonon needs API 24 and only ships arm64-v8a and x86_64.
