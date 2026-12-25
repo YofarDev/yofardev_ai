@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/YofarDev/yofardev_ai/actions/workflows/ci.yml/badge.svg)](https://github.com/YofarDev/yofardev_ai/actions/workflows/ci.yml)
 
-An open-source Flutter app that gives an AI assistant a voice, an expressive Rive avatar, and a world to inhabit. Type a message or use speech input on supported platforms; the assistant streams its reply, speaks it aloud, and acts along with the conversation.
+An open-source Flutter app that gives an AI assistant a voice, a hand-painted avatar, and places to live in. Type a message or use speech input on supported platforms; the assistant streams its reply, speaks it aloud, and acts along with the conversation.
 
 [Android releases](https://github.com/YofarDev/yofardev_ai/releases) · [Web demo](https://yofardev-ai.web.app) (limited features) · [Buy me some tokens on Ko-fi](https://ko-fi.com/yofardev)
 
@@ -10,30 +10,32 @@ Bring your own LLM: connect a cloud or local server through an OpenAI-compatible
 
 ## A look at the app
 
-<p align="center">
-  <a href="film/yofardev-ai-film.mp4"><img src="film/poster.jpg" width="100%" alt="Yofardev AI showcase film: open the two-minute video" /></a>
-</p>
-
-<p align="center"><b><a href="film/yofardev-ai-film.mp4">▶ Watch the showcase film</a></b> (2 min): every app frame is a real capture, with the app's own on-device voice and an original score. How it was made: <a href="film/README.md">film/README.md</a>.</p>
+The stage is drawn in a retro anime style: painted places, one character, and light that falls on them from the scene around.
 
 <p align="center">
-  <img src="screenshots/stage-living-room.png" width="24%" alt="The Rive avatar in the living room, with the stage composer and history controls" />
-  <img src="screenshots/weather-tablet.png" width="24%" alt="The assistant checking the weather on its tablet, with a running-tool indicator" />
-  <img src="screenshots/campfire-story.png" width="24%" alt="The assistant telling a story beside a rainy campfire, with a speech caption" />
-  <img src="screenshots/beach-sunset.png" width="24%" alt="The avatar on the beach at sunset, with animated wildlife" />
+  <img src="screenshots/campfire.jpg" width="24%" alt="The avatar by a campfire at night, with an owl on a branch" />
+  <img src="screenshots/library.jpg" width="24%" alt="A library on a rainy evening, with a grandfather clock and a lamp" />
+  <img src="screenshots/cafe.jpg" width="24%" alt="A café with rain on the window" />
+  <img src="screenshots/forest.jpg" width="24%" alt="A sunlit forest with a squirrel on a branch" />
+</p>
+<p align="center">
+  <img src="screenshots/ship.jpg" width="24%" alt="A cabin in space, looking down at the planet" />
+  <img src="screenshots/workshop.jpg" width="24%" alt="A workshop with a red seaplane, its doors open on the sea" />
+  <img src="screenshots/greenhouse.jpg" width="24%" alt="A greenhouse full of plants" />
+  <img src="screenshots/singularity.jpg" width="24%" alt="The Singularity costume at the campfire" />
 </p>
 
-Actual app captures from the Rive rework, recorded on macOS with scripted conversations. See [screenshot sources](screenshots/README.md).
+Captures from the iOS simulator, with scripted captions.
 
 ## Features
 
 ### A character and a living stage
 
-- **Expressive Rive avatar:** facial expressions, blinking, gaze, gestures, and speech-driven lip sync aligned with the sentence text and audio.
-- **Ten interactive scenes:** living room, campfire, beach, deep space, café, rooftop, mountain hut, forest cabin, train compartment, and library. Tap props, drag scene controls, and meet the resident wildlife.
-- **Animated journeys:** the avatar walks into the next scene through a pop-up storybook, a forest path, a rocket, or a portal, depending on the destination.
-- **A changing world:** time of day, rain, fog, moon phases, seasonal details, and ambient sound. Own-location weather can update the world when configured and permission is already granted.
-- **Wardrobe and personality:** hats, tops, glasses, colour variants, and costumes (each with a signature move; Batman, RoboCop and the Singularity also change the voice), plus personas that influence the assistant's replies and body language.
+- **Hand-painted Rive avatar:** breathing, blinking, head movement, a wave and speech-driven lip sync, lit by the place they are in.
+- **Twelve places:** campfire, living room, mountain hut, rooftop, train compartment, library, café, beach, forest cabin, spaceship, workshop and greenhouse.
+- **Things to touch:** stir the embers, switch the lamp off and watch the light change on the avatar, close the train curtains. The owl, the cat and other residents react, and each place has its own ambient sound.
+- **Costumes:** Batman, RoboCop and the Singularity, each with its own movement and voice.
+- **Personas** that influence the assistant's replies.
 
 ### Conversation and voice
 
@@ -42,11 +44,11 @@ Actual app captures from the Rive rework, recorded on macOS with scripted conver
 - **Text or microphone input** on supported platforms, plus image attachments when the selected model supports vision.
 - **Live speech captions**, local chat history, generated chat titles, and editable memory carried between conversations.
 - **Multiple LLM configurations**, with task-specific choices for the assistant, title generation, function calling, and memory extraction.
-- **French and English UI**, scene-aware glass surfaces, screen-reader actions, reduced-motion support, and adaptive rendering quality.
+- **French and English UI**, glass surfaces tinted by the current place, screen-reader actions, and reduced-motion support.
 
 ### Tools
 
-The assistant can look up weather, search the web, read web pages, retrieve popular news, calculate, count characters, set alarms where supported, and change its appearance or scene. Tool availability depends on the platform, configured services, and model support for function calling.
+The assistant can look up weather, search the web, read web pages, retrieve popular news, calculate, count characters, set alarms where supported, and change its costume or place. Tool availability depends on the platform, configured services, and model support for function calling.
 
 ## Get started
 
@@ -63,7 +65,7 @@ Install an Android APK from [Releases](https://github.com/YofarDev/yofardev_ai/r
    | [New York Times](https://developer.nytimes.com/) | API key for popular news |
    | [Google Custom Search](https://developers.google.com/custom-search/v1/overview) | API key and search engine ID for web search |
 
-5. Return to the stage and send a message. The More menu also contains the scene picker and caption toggle.
+5. Return to the stage and send a message. The More menu also contains the place picker (**Scenes**) and caption toggle.
 
 Chat history, memory, and settings are saved locally. Prompts and attached images are sent to the LLM endpoint you configure; enabled online tools contact their respective services.
 
@@ -97,7 +99,7 @@ dart run build_runner build --delete-conflicting-outputs
 flutter gen-l10n
 ```
 
-The bundled `.riv` files are ready to use. To change the vector art or animation, see the [Rive source guide](rive/README.md) and [asset contract](rive/CONTRACT.md); rebuilding them uses `./scripts/frive.sh` and requires the Rive CLI and `uv`.
+The bundled `.riv` files are ready to use. The stage is built from painted layers: see the [stage source guide](rive/ghibli/README.md) (`rive/ghibli/build.sh`, requires `uv` and `myotion`) and the [asset contract](rive/CONTRACT.md). The other `.riv` files (UI controls and the earlier vector art) are described in the [Rive source guide](rive/README.md).
 
 ## Platforms and limitations
 
@@ -109,11 +111,11 @@ The bundled `.riv` files are ready to use. To change the vector art or animation
 | Windows / Linux | Build targets are present; not validated end to end. |
 | Web | Limited demo; native voice and other platform-dependent features are not equivalent to the mobile app. |
 
-Model support for structured replies, tools, and images varies by provider. Tool results also depend on external APIs and their availability. French and English are the app's spoken languages; other languages stay text-only. Rendering tiers adapt to device load, battery saver, and thermal conditions, so effects may differ between devices.
+Model support for structured replies, tools, and images varies by provider. Tool results also depend on external APIs and their availability. French and English are the app's spoken languages; other languages stay text-only.
 
 ## Development
 
-The app uses feature-based Clean Architecture under `lib/features/`, with shared services and design components in `lib/core/`. Flutter BLoC/Cubit handles state, Freezed handles models, `Result<T>` represents failures, get_it provides dependencies, and go_router handles navigation. Rive drives the avatar, scenes, and animated UI controls.
+The app uses feature-based Clean Architecture under `lib/features/`, with shared services and design components in `lib/core/`. Flutter BLoC/Cubit handles state, Freezed handles models, `Result<T>` represents failures, get_it provides dependencies, and go_router handles navigation. Rive draws the stage (the place and the avatar, in one file) and the animated UI controls; the stage's behaviour is plain Dart.
 
 Before finishing a change:
 
@@ -123,9 +125,9 @@ Before finishing a change:
 
 The local quality gate checks formatting, analyzes the app, and runs tests, including the architecture rules. [CI](.github/workflows/ci.yml) runs the same gate on every push and pull request. See [docs/](docs/README.md) for how the avatar, the voice and the Rive pipeline work, [AGENTS.md](AGENTS.md) for project conventions, and [scripts/README.md](scripts/README.md) for scaffolding, localization, and asset tools.
 
-## Earlier demo
+## Earlier versions
 
-The [original YouTube demo](https://www.youtube.com/watch?v=UXpE2vQsJhY) shows an earlier version, before the Rive avatar and stage rework.
+The avatar and places used to be vector art. The [two-minute showcase film](film/yofardev-ai-film.mp4) shows that version ([how it was made](film/README.md)), and the [original YouTube demo](https://www.youtube.com/watch?v=UXpE2vQsJhY) an even earlier one.
 
 ## Support
 
