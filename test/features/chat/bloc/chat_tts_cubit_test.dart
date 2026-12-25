@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
@@ -85,6 +86,12 @@ class MockAudioPlayerService extends Mock implements AudioPlayerService {
 
   @override
   Stream<void> get onPlaybackComplete => _playbackController.stream;
+
+  /// Whether the app is away and the player held.
+  final ValueNotifier<bool> held = ValueNotifier<bool>(false);
+
+  @override
+  ValueListenable<bool> get paused => held;
 
   void emitPlaybackComplete() => _playbackController.add(null);
 
@@ -1176,6 +1183,13 @@ void main() {
       queue.emitAudioPath('/tmp/tts/b.wav');
       async.elapse(const Duration(milliseconds: 500));
       expect(played, <String>['/tmp/tts/a.wav']);
+
+      // The phone locks for an hour: the player is held, not lost.
+      player.held.value = true;
+      async.elapse(const Duration(hours: 1));
+      expect(played, <String>['/tmp/tts/a.wav']);
+      verifyNever(() => player.stop());
+      player.held.value = false;
 
       // The first sentence's completion is lost: the second waits out the
       // budget...

@@ -37,6 +37,42 @@ class FakeAudioPlayersPlatform {
   Completer<void> holdSource(String url) =>
       _slowSources[url] = Completer<void>();
 
+  Completer<void>? _slowSetup;
+
+  /// Holds the setup of every player (its audio context, sent before its
+  /// first source) until the returned completer completes: a phone whose main
+  /// thread is busy when the player is created.
+  Completer<void> holdSetup() => _slowSetup = Completer<void>();
+
+  final Map<String, Completer<void>> _slowStops = <String, Completer<void>>{};
+
+  /// Holds the answer to every stop of the player of [url] (it does stop at
+  /// once) until the returned completer completes.
+  Completer<void> holdStopReply(String url) =>
+      _slowStops[url] = Completer<void>();
+
+  /// How many live players play the source at [url].
+  int playingCount(String url) => _players.values
+      .where((_FakePlayer p) => p.url == url && p.playing)
+      .length;
+
+  /// The sources being played now, sorted.
+  List<String> get playingUrls => <String>[
+    for (final _FakePlayer p in _players.values)
+      if (p.playing) p.url ?? '?',
+  ]..sort();
+
+  /// The audio focus asked for by the player of [url] (null: the default
+  /// context, which takes it).
+  AndroidAudioFocus? focusOf(String url) => _players.values
+      .firstWhere((_FakePlayer p) => p.url == url)
+      .context
+      ?.android
+      .audioFocus;
+
+  /// How many players are alive (created and not disposed).
+  int get livePlayers => _players.length;
+
   /// How often any player asked the platform for its position.
   int positionReads = 0;
 
@@ -79,6 +115,7 @@ class _FakePlayer {
   String? url;
   bool playing = false;
   double volume = 1;
+  AudioContext? context;
 }
 
 class _FakeAudioplayers extends AudioplayersPlatformInterface {
@@ -125,8 +162,10 @@ class _FakeAudioplayers extends AudioplayersPlatformInterface {
       _fake._player(playerId).playing = false;
 
   @override
-  Future<void> stop(String playerId) async =>
-      _fake._player(playerId).playing = false;
+  Future<void> stop(String playerId) async {
+    final _FakePlayer player = _fake._player(playerId)..playing = false;
+    await _fake._slowStops[player.url]?.future;
+  }
 
   @override
   Future<void> release(String playerId) async {
@@ -172,7 +211,10 @@ class _FakeAudioplayers extends AudioplayersPlatformInterface {
   Future<void> setAudioContext(
     String playerId,
     AudioContext audioContext,
-  ) async {}
+  ) async {
+    _fake._player(playerId).context = audioContext;
+    await _fake._slowSetup?.future;
+  }
 
   @override
   Future<void> setPlayerMode(String playerId, PlayerMode playerMode) async {}

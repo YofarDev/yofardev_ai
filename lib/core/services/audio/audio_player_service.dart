@@ -1,11 +1,24 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import '../../utils/logger.dart';
+import 'mix_with_others_context.dart';
 import 'new_audio_player.dart';
 
 /// Service for playing audio files
+///
+/// While the app is away ([setPaused]), the sentence under way holds where it
+/// is, one that is still loading waits, and no asset plays. [effectsEnabled]
+/// (the sound-effects setting) silences [playAsset], never the voice.
 class AudioPlayerService {
+  AudioPlayerService({ValueListenable<bool>? effectsEnabled})
+    : _effectsEnabled = effectsEnabled {
+    effectsEnabled?.addListener(_hushAsset);
+  }
+
+  final ValueListenable<bool>? _effectsEnabled;
+
   final StreamController<void> _playbackCompleteController =
       StreamController<void>.broadcast();
   AudioPlayer? _player;
@@ -22,6 +35,21 @@ class AudioPlayerService {
   /// sound effect over speech must not replace the sentence, swallow the
   /// completion the TTS queue waits for, or leave its volume behind.
   AudioPlayer? _assetPlayer;
+
+  /// Counts [playAsset] calls and their cuts: one overtaken while its source
+  /// loads never sounds.
+  int _assetCall = 0;
+
+  final ValueNotifier<bool> _paused = ValueNotifier<bool>(false);
+
+  /// Completed when a sentence waiting for the app to come back may look
+  /// again: the app is back, or the sentence is not wanted any more.
+  Completer<void>? _gate;
+
+  /// Whether [_player] was started and neither finished nor was stopped: what
+  /// [setPaused] holds and lets go on.
+  bool _speaking = false;
+
   StreamSubscription<void>? _completionSubscription;
   int _playbackGeneration = 0;
 
@@ -55,6 +83,7 @@ class AudioPlayerService {
       if (_sourceGeneration != _playbackGeneration) {
         return;
       }
+      _speaking = false;
       _playbackCompleteController.add(null);
     });
   }
@@ -91,12 +120,66 @@ class AudioPlayerService {
     }
   }
 
+  /// Whether the app is away and the voice held.
+  ValueListenable<bool> get paused => _paused;
+
+  /// The app went away (true: the phone locked, another app is in front) or
+  /// came back (false).
+  Future<void> setPaused(bool paused) async {
+    if (paused == _paused.value) {
+      return;
+    }
+    _paused.value = paused;
+    try {
+      if (paused) {
+        _hushAsset();
+        if (_speaking) {
+          await _player?.pause();
+        }
+      } else {
+        _openGate();
+        if (_speaking) {
+          await _player?.resume();
+        }
+      }
+    } catch (e) {
+      AppLogger.error(
+        'Failed to ${paused ? 'pause' : 'resume'} audio',
+        tag: 'AudioPlayerService',
+        error: e,
+      );
+    }
+  }
+
+  void _openGate() {
+    final Completer<void>? gate = _gate;
+    _gate = null;
+    gate?.complete();
+  }
+
+  /// Starts [player], loaded, once the app is there to be heard; false when
+  /// the sentence is [superseded] meanwhile.
+  Future<bool> _start(AudioPlayer player, bool Function() superseded) async {
+    while (_paused.value && !superseded()) {
+      await (_gate ??= Completer<void>()).future;
+    }
+    if (superseded()) {
+      return false;
+    }
+    _speaking = true;
+    await player.resume();
+    return true;
+  }
+
   /// Plays the audio file at [audioPath] and returns its duration.
   ///
   /// A [stop] (or another [play]) while the source still loads wins: this
-  /// one never starts and returns [Duration.zero].
+  /// one never starts and returns [Duration.zero]. While the app is away
+  /// ([setPaused]) it loads, and starts when the app is back.
   Future<Duration> play(String audioPath) async {
     final int playbackGeneration = ++_playbackGeneration;
+    _speaking = false;
+    _openGate();
     bool superseded() => playbackGeneration != _playbackGeneration;
     try {
       AppLogger.debug('Playing audio: $audioPath', tag: 'AudioPlayerService');
@@ -124,10 +207,9 @@ class AudioPlayerService {
           await demoted.stop();
           unawaited(demoted.dispose());
         }
-        if (superseded()) {
+        if (!await _start(ready, superseded)) {
           return Duration.zero;
         }
-        await ready.resume();
         final Duration duration = await ready.getDuration() ?? Duration.zero;
         AppLogger.debug(
           'Audio duration: ${duration.inMilliseconds}ms',
@@ -137,13 +219,16 @@ class AudioPlayerService {
       }
 
       final AudioPlayer player = await _getOrCreatePlayer();
-      _sourceGeneration = playbackGeneration;
-
-      await player.setSource(DeviceFileSource(audioPath));
+      // A later call may already load its own sentence into this player.
       if (superseded()) {
         return Duration.zero;
       }
-      await player.resume();
+      _sourceGeneration = playbackGeneration;
+
+      await player.setSource(DeviceFileSource(audioPath));
+      if (!await _start(player, superseded)) {
+        return Duration.zero;
+      }
 
       // Return the audio duration for syncing animation
       final Duration duration = await player.getDuration() ?? Duration.zero;
@@ -164,14 +249,24 @@ class AudioPlayerService {
 
   /// Play an audio asset from the assets folder, fire-and-forget, on its own
   /// player: a sentence playing meanwhile plays on and still completes, and
-  /// [stop] (a speech interruption) leaves the asset alone.
+  /// [stop] (a speech interruption) leaves the asset alone. It takes no
+  /// audio focus: on Android that would pause the sentence. Silent while the
+  /// app is away or the sound effects are off.
   Future<void> playAsset(String assetPath, {double volume = 1.0}) async {
+    if (!_assetsAudible) {
+      return;
+    }
+    final int call = ++_assetCall;
     try {
       AppLogger.debug('Playing asset: $assetPath', tag: 'AudioPlayerService');
 
       final AudioPlayer player = _assetPlayer ??= newAudioPlayer();
+      await player.setAudioContext(mixWithOthersContext());
       await player.setSource(AssetSource(assetPath));
       await player.setVolume(volume);
+      if (call != _assetCall) {
+        return;
+      }
       await player.resume();
     } catch (e) {
       AppLogger.error(
@@ -182,10 +277,31 @@ class AudioPlayerService {
     }
   }
 
+  bool get _assetsAudible => !_paused.value && (_effectsEnabled?.value ?? true);
+
+  /// Cuts the asset under way, or still loading, once it may not be heard.
+  void _hushAsset() {
+    if (_assetsAudible) {
+      return;
+    }
+    _assetCall++;
+    unawaited(
+      _assetPlayer?.stop().catchError((Object e) {
+        AppLogger.error(
+          'Failed to stop asset',
+          tag: 'AudioPlayerService',
+          error: e,
+        );
+      }),
+    );
+  }
+
   /// Stop current playback
   Future<void> stop() async {
     try {
       _playbackGeneration++;
+      _speaking = false;
+      _openGate();
       final AudioPlayer? player = _player;
       if (player != null) {
         await player.stop();
@@ -207,6 +323,10 @@ class AudioPlayerService {
   /// Dispose resources
   void dispose() {
     _playbackGeneration++;
+    _speaking = false;
+    _openGate();
+    _assetCall++;
+    _effectsEnabled?.removeListener(_hushAsset);
     final AudioPlayer? player = _player;
     _player = null;
     if (player != null) {
@@ -226,6 +346,7 @@ class AudioPlayerService {
     _completionSubscription = null;
     _preloadedPath = null;
     _playbackCompleteController.close();
+    _paused.dispose();
   }
 
   /// Current position of the active player, null when no player is active

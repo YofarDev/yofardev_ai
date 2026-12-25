@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import './typing_indicator.dart';
 import 'dart:io';
@@ -14,7 +15,7 @@ import '../../../../core/models/chat_entry.dart';
 import './chat_avatar.dart';
 import './modern_chat_bubble.dart';
 import '../../../../../core/utils/logger.dart';
-import '../../../../core/services/audio/new_audio_player.dart';
+import '../../../../core/services/audio/foley_service.dart';
 
 class ChatMessageItem extends StatelessWidget {
   final List<ChatEntry> entries;
@@ -113,7 +114,9 @@ class ChatMessageItem extends StatelessWidget {
   }
 }
 
-class _SoundEffectButton extends StatelessWidget {
+/// Plays a reply's sound effect. Its one player goes with it, and stops when
+/// the app is not on screen any more.
+class _SoundEffectButton extends StatefulWidget {
   final String soundEffect;
   final bool isFromUser;
 
@@ -123,18 +126,46 @@ class _SoundEffectButton extends StatelessWidget {
   });
 
   @override
+  State<_SoundEffectButton> createState() => _SoundEffectButtonState();
+}
+
+class _SoundEffectButtonState extends State<_SoundEffectButton> {
+  // The effects last up to 9 s: too long for the low-latency mode.
+  final FoleyPlayer _player = AudioPlayersFoleyPlayer(
+    mode: PlayerMode.mediaPlayer,
+  );
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: () => _run(_player.stop()));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _run(_player.dispose());
+    super.dispose();
+  }
+
+  void _run(Future<void> future) => unawaited(
+    future.catchError((Object e) {
+      AppLogger.warning(
+        'Sound effect ${widget.soundEffect} failed ($e)',
+        tag: 'ChatMessageItem',
+      );
+    }),
+  );
+
+  @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () async {
-        final SoundEffects? sound = soundEffect.getSoundEffectFromString();
+      onTap: () {
+        final SoundEffects? sound = widget.soundEffect
+            .getSoundEffectFromString();
         if (sound == null) return;
-        final AudioPlayer player = newAudioPlayer();
-        await player.setSource(
-          AssetSource(sound.getPath().replaceFirst('assets/', '')),
-        );
-        await player.resume();
-        // Note: we can't easily dispose here because it might stop playback
-        // In a real app we might want to manage this better or use a singleton
+        _run(_player.play(sound.getPath().replaceFirst('assets/', ''), 1));
       },
       borderRadius: BorderRadius.circular(20),
       child: Container(
@@ -149,7 +180,7 @@ class _SoundEffectButton extends StatelessWidget {
         ),
         child: Icon(
           Icons.volume_up_outlined,
-          color: isFromUser
+          color: widget.isFromUser
               ? context.colors.onPrimary.withValues(alpha: 0.8)
               : context.colors.primary,
           size: 16,

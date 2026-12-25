@@ -237,7 +237,11 @@ Future<void> setupServiceLocator({
   );
 
   // ── Audio services ──
-  getIt.registerLazySingleton<AudioPlayerService>(() => AudioPlayerService());
+  getIt.registerLazySingleton<AudioPlayerService>(
+    () => AudioPlayerService(
+      effectsEnabled: getIt<SoundEffectsSetting>().enabled,
+    ),
+  );
   getIt.registerLazySingleton<AudioAmplitudeService>(
     () => AudioAmplitudeService(),
   );
@@ -519,12 +523,14 @@ Future<void> setupServiceLocator({
       getIt<WorldWeatherSync>().start();
       getIt<FoleyService>().setPaused(false);
       getIt<AmbientBedService>().setPaused(false);
+      _holdVoice(false);
     },
     onPause: () {
       getIt<WorldStateService>().pause();
       getIt<WorldWeatherSync>().pause();
       getIt<FoleyService>().setPaused(true);
       getIt<AmbientBedService>().setPaused(true);
+      _holdVoice(true);
     },
   );
   WidgetsFlutterBinding.ensureInitialized()
@@ -619,6 +625,7 @@ Future<void> setupServiceLocator({
           )
           .map((AvatarAnimation _) {}),
       assetAvailable: bundledAssetExists,
+      onSceneLeft: getIt<FoleyService>().leavePlace,
     ),
     dispose: (AmbientBedService beds) => beds.dispose(),
   );
@@ -667,6 +674,17 @@ Future<void> bootstrapApp() async {
   if (PlatformUtils.checkPlatform() != 'Web') {
     unawaited(getIt<TtsEngineStatusService>().install());
   }
+}
+
+/// The voice and its mouth stop where they are while a phone is locked or in
+/// another app, and go on after it. On a desktop a hidden window still speaks.
+void _holdVoice(bool away) {
+  if (defaultTargetPlatform != TargetPlatform.android &&
+      defaultTargetPlatform != TargetPlatform.iOS) {
+    return;
+  }
+  getIt<TtsPlaybackService>().setPaused(away);
+  unawaited(getIt<AudioPlayerService>().setPaused(away));
 }
 
 /// Adapts the core [AudioPlayerService] to the talking feature's
