@@ -29,8 +29,12 @@ AvatarState _state({
   AvatarGesture gesture = AvatarGesture.nod,
   int seq = 0,
   AvatarSpecials presence = AvatarSpecials.onScreen,
+  AvatarCostume costume = AvatarCostume.none,
 }) =>
-    const AvatarState(avatar: Avatar(), avatarConfig: AvatarConfig()).copyWith(
+    AvatarState(
+      avatar: Avatar(costume: costume),
+      avatarConfig: const AvatarConfig(),
+    ).copyWith(
       scene: scene,
       gestureEvent: (gesture: gesture, seq: seq),
       presence: presence,
@@ -157,6 +161,35 @@ void main() {
     await tester.tapAt(onScreen(const Offset(660, 700), _phone));
     await frames(tester, 3);
     expect(heard.props, isEmpty);
+  });
+
+  testWidgets('every costume reaches the file, which has every name written', (
+    WidgetTester tester,
+  ) async {
+    await mount(tester, state: _state(costume: AvatarCostume.batman));
+    final RiveStageViewState view = key.currentState!;
+    expect(view.numberValue('tenue_corps'), 1, reason: 'dressed at load');
+    expect(heard.sounds, isNot(contains('cloth')));
+
+    for (final (AvatarCostume costume, double body, double space)
+        in <(AvatarCostume, double, double)>[
+          (AvatarCostume.robocop, 2, 0),
+          (AvatarCostume.singularity, 0, 1),
+          (AvatarCostume.batman, 1, 0),
+          (AvatarCostume.none, 0, 0),
+        ]) {
+      heard.sounds.clear();
+      await tester.pumpWidget(app(_state(costume: costume)));
+      await frames(tester, 60);
+      expect(view.numberValue('tenue_corps'), body, reason: costume.name);
+      expect(view.numberValue('tenue_espace'), space, reason: costume.name);
+      expect(
+        heard.sounds.where((String s) => s == 'cloth'),
+        hasLength(1),
+        reason: costume.name,
+      );
+    }
+    expect(view.missing, isEmpty);
   });
 
   testWidgets('a wave raises the arm, then ends once', (

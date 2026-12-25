@@ -33,7 +33,7 @@ Actual app captures from the Rive rework, recorded on macOS with scripted conver
 - **Ten interactive scenes:** living room, campfire, beach, deep space, café, rooftop, mountain hut, forest cabin, train compartment, and library. Tap props, drag scene controls, and meet the resident wildlife.
 - **Animated journeys:** the avatar walks into the next scene through a pop-up storybook, a forest path, a rocket, or a portal, depending on the destination.
 - **A changing world:** time of day, rain, fog, moon phases, seasonal details, and ambient sound. Own-location weather can update the world when configured and permission is already granted.
-- **Wardrobe and personality:** hats, tops, glasses, colour variants, and costumes (each with a signature move; Batman and RoboCop also change the voice), plus personas that influence the assistant's replies and body language.
+- **Wardrobe and personality:** hats, tops, glasses, colour variants, and costumes (each with a signature move; Batman, RoboCop and the Singularity also change the voice), plus personas that influence the assistant's replies and body language.
 
 ### Conversation and voice
 

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import '../models/avatar_config.dart';
 import '../models/avatar_gesture.dart';
 import '../models/avatar_mood.dart';
 import '../models/avatar_scene.dart';
@@ -27,7 +28,12 @@ class PromptDatasource {
       r'$backgroundList',
       AvatarScene.drawn,
     );
-    // No outfit can be chosen for now. A saved custom prompt may still hold
+    systemPrompt = _replacePlaceholder(
+      systemPrompt,
+      r'$costumeList',
+      AvatarCostume.drawn,
+    );
+    // The clothes have no drawing yet, only the costumes do. A saved custom prompt may still hold
     // these placeholders: they must never reach the LLM raw.
     for (final String placeholder in _wardrobePlaceholders) {
       systemPrompt = _replacePlaceholder(
@@ -80,7 +86,6 @@ class PromptDatasource {
     r'$hatList',
     r'$topList',
     r'$glassesList',
-    r'$costumeList',
     r'$tintList',
   ];
 

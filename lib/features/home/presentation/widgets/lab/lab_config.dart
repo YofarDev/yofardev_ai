@@ -38,6 +38,7 @@ class LabConfig {
     this.shot = Shot.wide,
     this.npc,
     this.npc2,
+    this.costume = AvatarCostume.none,
     this.topTint = AvatarTint.none,
     this.hatTint = AvatarTint.none,
   });
@@ -90,6 +91,9 @@ class LabConfig {
   /// the beach's gulls); null leaves them to the live tree.
   final NpcIntent? npc2;
 
+  /// What the stage avatar wears (contract v21).
+  final AvatarCostume costume;
+
   /// The stage avatar's wardrobe tints (contract v13 `topTint` / `hatTint`).
   final AvatarTint topTint;
   final AvatarTint hatTint;
@@ -115,6 +119,7 @@ class LabConfig {
     Shot? shot,
     Object? npc = _keep,
     Object? npc2 = _keep,
+    AvatarCostume? costume,
     AvatarTint? topTint,
     AvatarTint? hatTint,
   }) {
@@ -139,6 +144,7 @@ class LabConfig {
       shot: shot ?? this.shot,
       npc: identical(npc, _keep) ? this.npc : npc as NpcIntent?,
       npc2: identical(npc2, _keep) ? this.npc2 : npc2 as NpcIntent?,
+      costume: costume ?? this.costume,
       topTint: topTint ?? this.topTint,
       hatTint: hatTint ?? this.hatTint,
     );
@@ -173,6 +179,7 @@ class LabConfig {
             'npcX': npc2!.npcX,
             'npcLook': npc2!.npcLook,
           },
+    'costume': costume.name,
     'topTint': topTint.name,
     'hatTint': hatTint.name,
   };
@@ -192,6 +199,7 @@ class LabConfig {
     'shot',
     'npc',
     'npc2',
+    'costume',
     'topTint',
     'hatTint',
   };
@@ -234,6 +242,7 @@ class LabConfig {
       shot: _enum(json, 'shot', Shot.values, initial.shot),
       npc: json['npc'] == null ? null : _npc(json['npc']),
       npc2: json['npc2'] == null ? null : _npc2(json['npc2']),
+      costume: _enum(json, 'costume', AvatarCostume.values, initial.costume),
       topTint: _enum(json, 'topTint', AvatarTint.values, initial.topTint),
       hatTint: _enum(json, 'hatTint', AvatarTint.values, initial.hatTint),
     );
@@ -374,6 +383,7 @@ class LabConfig {
       other.shot == shot &&
       other.npc == npc &&
       other.npc2 == npc2 &&
+      other.costume == costume &&
       other.topTint == topTint &&
       other.hatTint == hatTint;
 
@@ -393,6 +403,7 @@ class LabConfig {
     shot,
     npc,
     npc2,
+    costume,
     topTint,
     hatTint,
   );

@@ -10,7 +10,7 @@ void main() {
           AvatarCostume.batman: VoiceEffect.batman,
           AvatarCostume.robocop: VoiceEffect.robocop,
           AvatarCostume.soubrette: VoiceEffect.none,
-          AvatarCostume.singularity: VoiceEffect.none,
+          AvatarCostume.singularity: VoiceEffect.singularity,
         };
 
     for (final MapEntry<AvatarCostume, VoiceEffect> entry in expected.entries) {

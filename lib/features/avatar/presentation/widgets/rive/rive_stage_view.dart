@@ -133,7 +133,7 @@ class RiveStageView extends StatefulWidget {
   final VoidCallback? onGestureDone;
   final ValueChanged<String>? onPresenceDone;
 
-  /// `owl`, `embers`, `lamp`, `purr` or `curtain`.
+  /// `owl`, `embers`, `lamp`, `purr`, `curtain`, `cloth` or `servo`.
   final ValueChanged<String>? onSound;
 
   /// The train goes into its tunnel (true) or is out of it.
@@ -276,6 +276,9 @@ class RiveStageViewState extends State<RiveStageView>
       }
       return;
     }
+    if (state.avatar.costume != old.avatar.costume) {
+      _life.dress(state.avatar.costume);
+    }
     if (state.gestureEvent.seq != _gestureSeq) {
       _gestureSeq = state.gestureEvent.seq;
       _life.play(state.gestureEvent.gesture);
@@ -356,6 +359,7 @@ class RiveStageViewState extends State<RiveStageView>
       _sceneSeq = widget.avatarState.sceneEvent.seq;
       setState(() => _vm = vm);
       _life.jumpTo(_place);
+      _life.dress(widget.avatarState.avatar.costume, now: true);
       _step(0);
       // From the first advance on: before it the world transforms are not
       // computed yet.
@@ -520,6 +524,8 @@ class RiveStageViewState extends State<RiveStageView>
         StageSound.lamp => 'lamp',
         StageSound.purr => 'purr',
         StageSound.curtain => 'curtain',
+        StageSound.cloth => 'cloth',
+        StageSound.servo => 'servo',
       });
     }
     if (_life.inTunnel != _tunnel) {

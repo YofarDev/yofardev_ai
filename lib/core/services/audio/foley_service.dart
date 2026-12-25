@@ -84,7 +84,7 @@ class SystemHaptics implements HapticsSink {
 /// Foley and haptics from the avatar's Rive events.
 ///
 /// [play] takes a `foley` event's `kind` (`step`, `cloth`, `click`, `paper`,
-/// `owl`, `embers`, `lamp`, `purr`, `curtain`)
+/// `owl`, `embers`, `lamp`, `purr`, `curtain`, `servo`)
 /// and plays the next of its generated variants ([variants], round robin;
 /// `assets/foley/<kind>_<n>.wav`) on the next of [poolSize] players, at
 /// [volume] (unless [volumes] gives the kind its own level); a kind repeating
@@ -120,6 +120,7 @@ class FoleyService {
     'lamp': 1,
     'purr': 1,
     'curtain': 1,
+    'servo': 2,
   };
 
   static const double volume = 0.5;
@@ -131,6 +132,7 @@ class FoleyService {
     'lamp': 0.6,
     'purr': 0.6,
     'curtain': 0.6,
+    'servo': 0.3,
   };
   static const Duration minGap = Duration(milliseconds: 90);
 
@@ -141,6 +143,7 @@ class FoleyService {
     'embers': Duration(milliseconds: 400),
     'purr': Duration(milliseconds: 3000),
     'curtain': Duration(milliseconds: 300),
+    'servo': Duration(milliseconds: 1200),
   };
 
   /// Drag haptics closer than this to the previous one are dropped.

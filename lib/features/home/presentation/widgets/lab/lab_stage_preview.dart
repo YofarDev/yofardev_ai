@@ -43,6 +43,7 @@ class LabStageExtras extends InheritedWidget {
     this.spring,
     this.autumn,
     this.localDay,
+    this.costume = AvatarCostume.none,
     this.topTint = AvatarTint.none,
     this.hatTint = AvatarTint.none,
     this.tier,
@@ -78,6 +79,7 @@ class LabStageExtras extends InheritedWidget {
   final ValueListenable<DateTime>? localDay;
 
   /// The stage avatar's wardrobe tints (contract v13).
+  final AvatarCostume costume;
   final AvatarTint topTint;
   final AvatarTint hatTint;
 
@@ -101,6 +103,7 @@ class LabStageExtras extends InheritedWidget {
       spring != oldWidget.spring ||
       autumn != oldWidget.autumn ||
       localDay != oldWidget.localDay ||
+      costume != oldWidget.costume ||
       topTint != oldWidget.topTint ||
       hatTint != oldWidget.hatTint ||
       tier != oldWidget.tier;
@@ -290,6 +293,7 @@ class _LabStagePreviewState extends State<LabStagePreview>
                           spring: widget.world?.spring,
                           autumn: widget.world?.autumn,
                           localDay: widget.world?.localDay,
+                          costume: config.costume,
                           topTint: config.topTint,
                           hatTint: config.hatTint,
                           tier: widget.tier,
@@ -353,6 +357,7 @@ class LabRiveStage extends StatelessWidget {
     return RiveStageView(
       avatarState: AvatarState(
         avatar: Avatar(
+          costume: extras?.costume ?? AvatarCostume.none,
           topTint: extras?.topTint ?? AvatarTint.none,
           hatTint: extras?.hatTint ?? AvatarTint.none,
         ),

@@ -4,7 +4,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 
 ## Contents
 
-[The Ghibli stage](#the-ghibli-stage-contract-v20) ·
+[The Ghibli stage](#the-ghibli-stage-contract-v21) ·
 [Basics](#basics) ·
 [Home stage](#home-stage) ·
 [Scene colours and theme](#scene-colours-and-theme) ·
@@ -24,7 +24,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 [Accessibility](#accessibility) ·
 [UI lab](#ui-lab-debug-builds)
 
-## The Ghibli stage (contract v20)
+## The Ghibli stage (contract v21)
 
 **What Home and the lab show since December 2026.** The rest of this page describes the older vector stage where it talks about `avatar.riv`, `scenes/*.riv`, the wardrobe, the camera's parallax, journeys, thresholds, NPCs, drags and weather: that code is still in the repository, but nothing on Home uses it.
 
@@ -37,7 +37,8 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 - Touches in the living room: the lamp goes on or off (so do the `lightsOn` and `lightsOff` events) and the light on the avatar follows; the cat purrs. The lamp keeps its state when the place changes, not when the app restarts.
 - In the train (`TrainLife`), a touch on either curtain, or anywhere on the drawn curtains, closes or opens them, and the light on the avatar follows. The curtains keep their state when the place changes, not when the app restarts.
 - The train's tunnel comes by itself (50 to 110 s after boarding, then every 150 to 330 s, about ten seconds long), never from a touch or the LLM. `RiveStageView.onTunnel` tells `AmbientBedService.setTunnel` to close the sound in. With reduced motion there is no tunnel and the landscape goes by at 8 % of its speed. Tests and captures start one with `StageLife.startTunnel()`.
-- Not drawn yet: clothes and tints, held props, the walk-off, weather, seasons, time of day.
+- Three costumes are drawn: `batman`, `robocop`, `singularity`. Offer `AvatarCostume.drawn` only; `costume.onStage` turns any other into the pink hoodie. `CostumeLife` moves them and recolours the avatar for the Singularity. RoboCop and Batman hide the arm of the drawn salute: `wave` becomes a nod and a move of the costume. The voice filter follows the costume too ([voice](voice.md)).
+- Not drawn yet: other clothes and tints, held props, the walk-off, weather, seasons, time of day.
 - `parallax` stays at 0: the place must not follow the head.
 
 ## Basics

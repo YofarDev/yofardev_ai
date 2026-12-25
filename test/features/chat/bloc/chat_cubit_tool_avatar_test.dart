@@ -208,10 +208,19 @@ void main() {
     expect(cubit.state.currentChat.avatar, stored.avatar);
   });
 
+  test('the stored chat keeps the costume change_avatar set', () async {
+    await reply(<String, dynamic>{'costume': 'batman'});
+
+    final Chat stored = (await datasource.getChat(seeded.id))!;
+    expect(stored.avatar.costume, AvatarCostume.batman);
+    expect(stored.avatar.background, seeded.avatar.background);
+    expect(cubit.state.currentChat.avatar, stored.avatar);
+  });
+
   test(
     'a withdrawn argument alone changes nothing in the stored chat',
     () async {
-      await reply(<String, dynamic>{'costume': 'batman'});
+      await reply(<String, dynamic>{'glasses': 'sunglasses'});
 
       final Chat stored = (await datasource.getChat(seeded.id))!;
       expect(stored.avatar, seeded.avatar);

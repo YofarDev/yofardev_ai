@@ -34,7 +34,26 @@ enum AvatarGlasses { glasses, sunglasses }
 
 enum AvatarSpecials { onScreen, outOfScreen, leaveAndComeBack }
 
-enum AvatarCostume { none, batman, robocop, soubrette, singularity }
+enum AvatarCostume {
+  none,
+  batman,
+  robocop,
+  soubrette,
+  singularity;
+
+  /// The costumes the stage has a drawing for: the only ones offered to the
+  /// LLM. The other stays in the enum so stored chats still load.
+  static const List<AvatarCostume> drawn = <AvatarCostume>[
+    none,
+    batman,
+    robocop,
+    singularity,
+  ];
+
+  /// What the stage shows for this costume: itself when drawn, else the
+  /// everyday clothes. Stored data is never rewritten.
+  AvatarCostume get onStage => drawn.contains(this) ? this : none;
+}
 
 /// A colour variant of the top or the hat (contract v13 `topTint` /
 /// `hatTint`): the garment keeps its shading, the tint gives
@@ -287,9 +306,8 @@ extension CostumeExtension on AvatarCostume {
   VoiceEffect get voiceEffect => switch (this) {
     AvatarCostume.batman => VoiceEffect.batman,
     AvatarCostume.robocop => VoiceEffect.robocop,
-    AvatarCostume.none ||
-    AvatarCostume.soubrette ||
-    AvatarCostume.singularity => VoiceEffect.none,
+    AvatarCostume.singularity => VoiceEffect.singularity,
+    AvatarCostume.none || AvatarCostume.soubrette => VoiceEffect.none,
   };
 }
 

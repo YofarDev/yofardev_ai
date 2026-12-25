@@ -39,11 +39,11 @@ void main() {
     expect(prompt, isNot(contains('December outfit')));
   });
 
-  test('a saved prompt with wardrobe placeholders gets empty lists', () async {
+  test('only the drawn costumes are listed, and no clothes', () async {
     final String prompt = await promptFor(
       r'h:$hatList|t:$topList|g:$glassesList|c:$costumeList|n:$tintList|',
     );
-    expect(prompt, 'h:|t:|g:|c:|n:|');
+    expect(prompt, 'h:|t:|g:|c:none, batman, robocop, singularity, |n:|');
   });
 
   test('only the drawn gestures are listed', () async {
@@ -62,7 +62,7 @@ void main() {
     );
   });
 
-  test('the shipped prompts invite no outfit change', () {
+  test('the shipped prompts offer costumes and no other clothes', () {
     for (final String lang in <String>['en', 'fr']) {
       final String text = File(
         'assets/txt/system_prompt_$lang.txt',
@@ -71,18 +71,17 @@ void main() {
         r'$hatList',
         r'$topList',
         r'$glassesList',
-        r'$costumeList',
         r'$tintList',
         'topTint',
         '"hat"',
         '"top"',
         '"glasses"',
-        '"costume"',
       ]) {
         expect(text, isNot(contains(banned)), reason: '$lang $banned');
       }
       for (final String kept in <String>[
         r'$backgroundList',
+        r'$costumeList',
         r'$gestureList',
         r'$sceneEventList',
       ]) {
