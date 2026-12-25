@@ -1779,16 +1779,16 @@ void main() {
         cubit.onNewAvatarConfig(
           'chat1',
           const AvatarConfig(
-            background: AvatarScene.rooftop,
+            background: AvatarScene.cafe,
             specials: AvatarSpecials.leaveAndComeBack,
           ),
         );
         expect(cubit.state.journey!.phase, JourneyPhase.cut);
         expect(cubit.state.journey!.reduced, isTrue);
-        expect(cubit.state.scene, AvatarScene.rooftop);
+        expect(cubit.state.scene, AvatarScene.cafe);
         expect(cubit.state.presence, AvatarSpecials.onScreen);
 
-        cubit.onSceneShown(AvatarScene.rooftop);
+        cubit.onSceneShown(AvatarScene.cafe);
         async.flushMicrotasks();
         expect(cubit.state.journey, isNull);
       });

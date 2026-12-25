@@ -95,10 +95,6 @@ class RiveStageView extends StatefulWidget {
           StageTouch.lamp: Rect.fromLTRB(150, 120, 225, 350),
           StageTouch.planet: Rect.fromLTRB(226, 130, 645, 530),
         },
-        StagePlace.workshop: <StageTouch, Rect>{
-          StageTouch.plane: Rect.fromLTRB(150, 185, 690, 380),
-          StageTouch.sky: Rect.fromLTRB(245, 415, 585, 535),
-        },
         StagePlace.greenhouse: <StageTouch, Rect>{
           StageTouch.lamp: Rect.fromLTRB(560, 170, 745, 430),
           StageTouch.plant: Rect.fromLTRB(127, 535, 260, 710),
@@ -127,7 +123,6 @@ class RiveStageView extends StatefulWidget {
         SceneEvent.meteor: StageTouch.planet,
         SceneEvent.alienShip: StageTouch.shuttle,
         SceneEvent.warp: StageTouch.warp,
-        SceneEvent.plane: StageTouch.sky,
       };
 
   /// The train's curtains, in artboard px: tied on each side of the window, or
@@ -290,7 +285,6 @@ class RiveStageViewState extends State<RiveStageView>
 
   StagePlace get _place => switch (widget.avatarState.scene.onStage) {
     AvatarScene.mountainHut => StagePlace.mountainHut,
-    AvatarScene.rooftop => StagePlace.rooftop,
     AvatarScene.livingRoom => StagePlace.livingRoom,
     AvatarScene.trainCompartment => StagePlace.trainCompartment,
     AvatarScene.library => StagePlace.library,
@@ -298,7 +292,6 @@ class RiveStageViewState extends State<RiveStageView>
     AvatarScene.beach => StagePlace.beach,
     AvatarScene.forestCabin => StagePlace.forestCabin,
     AvatarScene.deepSpace => StagePlace.deepSpace,
-    AvatarScene.workshop => StagePlace.workshop,
     AvatarScene.greenhouse => StagePlace.greenhouse,
     AvatarScene.campfire => StagePlace.campfire,
   };
@@ -557,12 +550,14 @@ class RiveStageViewState extends State<RiveStageView>
     if (vm == null) {
       return;
     }
-    frame.numbers.forEach(
-      (String name, double value) => _setNumber(vm, name, value),
-    );
-    _indoors =
-        (1 - (frame.numbers['bgRefuge'] ?? 0)) *
-        (1 - (frame.numbers['bgToits'] ?? 0));
+    // Where the campfire is hidden, so are its flame, its sparks and its owl.
+    final bool campfire = frame.numbers['bgFeu'] != 0;
+    frame.numbers.forEach((String name, double value) {
+      if (campfire || !_ofCampfire(name)) {
+        _setNumber(vm, name, value);
+      }
+    });
+    _indoors = 1 - (frame.numbers['bgRefuge'] ?? 0);
     for (final String name in _life.coveringNumbers) {
       _indoors *= 1 - (frame.numbers[name] ?? 0);
     }
@@ -602,11 +597,19 @@ class RiveStageViewState extends State<RiveStageView>
       return;
     }
     final double? last = number.last;
-    if (last == null || (value - last).abs() > _writeEpsilon) {
+    // 0 is written as it is: it stops what moves in a hidden place.
+    if (last == null ||
+        (value - last).abs() > _writeEpsilon ||
+        (value == 0 && last != 0)) {
       number.property.value = value;
       number.last = value;
     }
   }
+
+  /// Numbers only the campfire's drawing reads (not feuX and feuY, which move
+  /// the avatar's shadow everywhere).
+  static bool _ofCampfire(String name) =>
+      name.startsWith('feu_') || name.startsWith('hibou_');
 
   /// Logged once: the handle stays null.
   Null _missing(String name) {

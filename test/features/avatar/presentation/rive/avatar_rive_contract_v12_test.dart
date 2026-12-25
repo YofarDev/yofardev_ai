@@ -33,14 +33,13 @@ void main() {
     }
   });
 
-  test('the scene ids start with the seven v12 names, in order', () {
-    expect(AvatarRiveContract.sceneIds.take(7).toList(), <String>[
+  test('the scene ids start with the v12 names, in order', () {
+    expect(AvatarRiveContract.sceneIds.take(6).toList(), <String>[
       'livingRoom',
       'campfire',
       'beach',
       'deepSpace',
       'cafe',
-      'rooftop',
       'mountainHut',
     ]);
     expect(table.keys.toList(), AvatarRiveContract.sceneIds);
@@ -78,14 +77,11 @@ void main() {
 
   test('the new SceneEvent values are appended in contract order', () {
     expect(
-      SceneEvent.values.skip(15).take(9).map((SceneEvent e) => e.name).toList(),
+      SceneEvent.values.skip(15).take(6).map((SceneEvent e) => e.name).toList(),
       <String>[
         'espresso',
         'doorbell',
         'neonFlicker',
-        'fireworks',
-        'plane',
-        'windowsLit',
         'snowfall',
         'aurora',
         'bell',
@@ -93,10 +89,10 @@ void main() {
     );
   });
 
-  test('rooftop has a SceneFront next to campfire and beach', () {
+  test('campfire and beach have a SceneFront', () {
     expect(
       AvatarRiveContract.sceneFrontScenes,
-      containsAll(<String>{'campfire', 'beach', 'rooftop'}),
+      containsAll(<String>{'campfire', 'beach'}),
     );
     for (final String id in <String>[
       'livingRoom',
@@ -128,7 +124,6 @@ void main() {
     expect(drags['livingRoom'], <String>['cord']);
     expect(drags['campfire'], <String>['poke', 'pokeX', 'pokeY']);
     expect(drags['deepSpace'], <String>['spin']);
-    expect(drags['rooftop'], <String>['aim']);
     expect(drags['mountainHut'], <String>['rope']);
     expect(drags['beach'], drags['cafe']);
     expect(drags['beach'], hasLength(2 + 16 + 16));
@@ -140,7 +135,6 @@ void main() {
       'trailN',
       'trailFade',
       'spin',
-      'aim',
       'rope',
     ]) {
       expect(contract, contains('`$name`'), reason: name);

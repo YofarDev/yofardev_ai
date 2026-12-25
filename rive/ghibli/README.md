@@ -20,7 +20,7 @@ that rigs them into a myotion scene. Rebuild with `./build.sh` (needs `uv` and
   `rig/assets/train-*.webp` and `train_boites.json`; `modules/60_train.py` rigs them.
   Each strip of landscape is one drawing repeated, moved by a 0..1 phase: it loops on
   the length written in `train_life.dart`, so change both together.
-- The seven places of `modules/80_library.py` to `86_greenhouse.py`: `<place>_prep.py`
+- The six places of `modules/80_library.py` to `86_greenhouse.py`: `<place>_prep.py`
   (`uv run <place>_prep.py`, tools in `prep_outils.py`) cuts the paintings
   `ref/<place>*.webp` into `rig/assets/<place>-*.webp` and `<place>_boites.json`. Run by
   hand. The modules rig them with `decor.py`. The file only names these pictures:
@@ -29,11 +29,16 @@ that rigs them into a myotion scene. Rebuild with `./build.sh` (needs `uv` and
 - `tenues_prep.py` cuts the costumes, drawn on green over the avatar, into
   `rig/assets/{robo,bat}-*.webp`, `espace.webp` and `tenues.json`;
   `modules/70_costumes.py` rigs them. Run by hand, in the folder of the drawings.
+- `modules/90_caches.py` runs last: it puts what the avatar hides (the salute's arm and
+  body, the light from the other side) in solos. At opacity 0 Rive draws nothing but
+  still deforms the meshes and paths; a solo stops them. An animation that runs by
+  itself in a place goes through `Decor.boucle` or `quand_visible` (`decor.py`), which
+  stop it when the place is hidden.
 - `boxes.json`, `light.json`, `ciel_boites.json`: where each layer sits, and the
   shape of the light.
 - `sounds/costumes.py` computes RoboCop's motor. `sounds/sons.py`, `sounds/salon.py`, `sounds/train.py`,
   `sounds/decors.py`: how the sounds of the campfire, the living room, the train and the
-  seven later places in `assets/foley/` were mixed. The
+  later places in `assets/foley/` were mixed. The
   raw recordings are not kept here.
 
 What the app writes: `docs/superpowers/specs/2026-12-24-ghibli-stage-design.md`.

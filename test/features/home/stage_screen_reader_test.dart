@@ -148,7 +148,7 @@ void main() {
   testWidgets('the picker: three buttons in order, the current one selected '
       'with a "current scene" hint', (WidgetTester tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
-    h.avatar.emit(h.avatar.state.copyWith(scene: AvatarScene.rooftop));
+    h.avatar.emit(h.avatar.state.copyWith(scene: AvatarScene.livingRoom));
     await pumpStage(tester);
     await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pump();
@@ -165,11 +165,11 @@ void main() {
     final List<SemanticsNode> tiles = nodes.sublist(title + 1, title + 4);
     expect(
       <String>[for (final SemanticsNode n in tiles) n.label],
-      <String>['Campfire', 'Mountain hut', 'Rooftop'],
+      <String>['Campfire', 'Mountain hut', 'Living room'],
     );
     for (final SemanticsNode tile in tiles) {
       final SemanticsData data = tile.getSemanticsData();
-      final bool current = tile.label == 'Rooftop';
+      final bool current = tile.label == 'Living room';
       expect(data.flagsCollection.isButton, isTrue, reason: tile.label);
       expect(data.flagsCollection.isSelected.toBoolOrNull(), current);
       expect(data.hint, current ? 'Current scene' : '');
@@ -187,7 +187,7 @@ void main() {
       h.avatar.state.copyWith(
         journey: const JourneyState(
           from: AvatarScene.campfire,
-          to: AvatarScene.rooftop,
+          to: AvatarScene.livingRoom,
           family: JourneyFamily.book,
           phase: JourneyPhase.cut,
           serial: 1,

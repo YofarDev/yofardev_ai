@@ -6,12 +6,10 @@ enum AvatarScene {
   beach,
   deepSpace,
   cafe,
-  rooftop,
   mountainHut,
   forestCabin,
   trainCompartment,
   library,
-  workshop,
   greenhouse;
 
   /// The scene used when nothing else is set (new chats, unmappable values).
@@ -22,7 +20,6 @@ enum AvatarScene {
   static const List<AvatarScene> drawn = <AvatarScene>[
     AvatarScene.campfire,
     AvatarScene.mountainHut,
-    AvatarScene.rooftop,
     AvatarScene.livingRoom,
     AvatarScene.trainCompartment,
     AvatarScene.library,
@@ -30,7 +27,6 @@ enum AvatarScene {
     AvatarScene.beach,
     AvatarScene.forestCabin,
     AvatarScene.deepSpace,
-    AvatarScene.workshop,
     AvatarScene.greenhouse,
   ];
 
@@ -71,15 +67,10 @@ enum AvatarScene {
       SceneEvent.lightsOff,
       SceneEvent.lightsOn,
     ],
-    AvatarScene.workshop => const <SceneEvent>[
-      SceneEvent.plane,
-      SceneEvent.seagulls,
-    ],
     AvatarScene.greenhouse => const <SceneEvent>[
       SceneEvent.lightsOff,
       SceneEvent.lightsOn,
     ],
-    AvatarScene.rooftop ||
     AvatarScene.mountainHut ||
     AvatarScene.trainCompartment => const <SceneEvent>[],
   };
@@ -93,12 +84,11 @@ enum AvatarScene {
     AvatarScene.beach ||
     AvatarScene.deepSpace ||
     AvatarScene.cafe ||
-    AvatarScene.rooftop ||
     AvatarScene.mountainHut ||
     AvatarScene.forestCabin ||
     AvatarScene.trainCompartment ||
     AvatarScene.library => true,
-    AvatarScene.workshop || AvatarScene.greenhouse => false,
+    AvatarScene.greenhouse => false,
   };
 
   /// The scene events this scene's `.riv` state machine can play.
@@ -133,12 +123,6 @@ enum AvatarScene {
       SceneEvent.rain,
       SceneEvent.neonFlicker,
     ],
-    AvatarScene.rooftop => const <SceneEvent>[
-      SceneEvent.fireworks,
-      SceneEvent.plane,
-      SceneEvent.shootingStar,
-      SceneEvent.windowsLit,
-    ],
     AvatarScene.mountainHut => const <SceneEvent>[
       SceneEvent.snowfall,
       SceneEvent.flare,
@@ -164,13 +148,12 @@ enum AvatarScene {
       SceneEvent.rain,
     ],
     // drawn stage only
-    AvatarScene.workshop || AvatarScene.greenhouse => drawnEvents,
+    AvatarScene.greenhouse => drawnEvents,
   };
 }
 
 /// Every scene's `eventId` values, in contract order. `rain` is shared by
-/// campfire, beach, cafe, forest cabin, train and library, `shootingStar` by
-/// campfire and rooftop, `flare` by campfire and mountainHut; per-scene
+/// campfire, beach, cafe, forest cabin, train and library, `flare` by campfire and mountainHut; per-scene
 /// validity is decided by [AvatarScene.allowedEvents].
 enum SceneEvent {
   lightsOff,
@@ -191,9 +174,6 @@ enum SceneEvent {
   espresso,
   doorbell,
   neonFlicker,
-  fireworks,
-  plane,
-  windowsLit,
   snowfall,
   aurora,
   bell,
@@ -236,10 +216,11 @@ const Map<String, AvatarScene> _legacyBackgroundToScene = <String, AvatarScene>{
   'restaurant': AvatarScene.cafe,
   'parisianCafe': AvatarScene.cafe,
   'cafe': AvatarScene.cafe,
-  // City by night → rooftop
-  'cityscrape': AvatarScene.rooftop,
-  'balconyViewOfCityByNight': AvatarScene.rooftop,
-  'rooftop': AvatarScene.rooftop,
+  // City by night, and the rooftop the app once had → livingRoom, whose window
+  // looks over the roofs
+  'cityscrape': AvatarScene.livingRoom,
+  'balconyViewOfCityByNight': AvatarScene.livingRoom,
+  'rooftop': AvatarScene.livingRoom,
   // Snow → mountainHut
   'snowyMountain': AvatarScene.mountainHut,
   'mountainHut': AvatarScene.mountainHut,
@@ -248,7 +229,8 @@ const Map<String, AvatarScene> _legacyBackgroundToScene = <String, AvatarScene>{
   'forestCabin': AvatarScene.forestCabin,
   'trainCompartment': AvatarScene.trainCompartment,
   'library': AvatarScene.library,
-  'workshop': AvatarScene.workshop,
+  // The seaplane workshop the app once had, by the sea
+  'workshop': AvatarScene.beach,
   'greenhouse': AvatarScene.greenhouse,
   // Space and the rest of the urban set → deepSpace
   'deepSpace': AvatarScene.deepSpace,

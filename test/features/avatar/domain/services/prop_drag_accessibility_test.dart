@@ -77,10 +77,7 @@ void main() {
   });
 
   group('aim: steps of 0.25, back the other way at either end', () {
-    for (final AvatarScene scene in <AvatarScene>[
-      AvatarScene.rooftop,
-      AvatarScene.library,
-    ]) {
+    for (final AvatarScene scene in <AvatarScene>[AvatarScene.library]) {
       test(scene.name, () {
         final PropDragPhysics p = _physics(scene);
         final String name = p.handle.numbers.first.name;

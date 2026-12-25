@@ -68,7 +68,7 @@ void main() {
     scene: scene,
   );
 
-  testWidgets('shows the twelve scenes with their English names', (
+  testWidgets('shows the ten scenes with their English names', (
     WidgetTester tester,
   ) async {
     await openSheet(tester);
@@ -76,7 +76,6 @@ void main() {
     for (final String name in <String>[
       'Campfire',
       'Mountain hut',
-      'Rooftop',
       'Living room',
       'Train compartment',
       'Library',
@@ -84,7 +83,6 @@ void main() {
       'Beach',
       'Forest cabin',
       'Deep space',
-      'Seaplane workshop',
       'Greenhouse',
     ]) {
       expect(find.text(name), findsOneWidget, reason: name);
@@ -96,7 +94,7 @@ void main() {
         reason: scene.name,
       );
     }
-    // four rows of three
+    // five rows of two: a third column would leave the tenth tile alone
     final Set<double> rows = <double>{
       for (final AvatarScene scene in AvatarScene.drawn)
         tester
@@ -105,7 +103,7 @@ void main() {
             )
             .dy,
     };
-    expect(rows, hasLength(4));
+    expect(rows, hasLength(5));
     expect(tester.takeException(), isNull);
   });
 
@@ -115,7 +113,6 @@ void main() {
     for (final String name in <String>[
       'Feu de camp',
       'Refuge',
-      'Toit-terrasse',
       'Salon',
       'Compartiment de train',
     ]) {
@@ -178,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final AvatarScene scene in <AvatarScene>[
       AvatarScene.mountainHut,
-      AvatarScene.rooftop,
+      AvatarScene.livingRoom,
     ]) {
       expect(fallbackOf(scene), findsOneWidget, reason: scene.name);
     }
@@ -198,9 +195,9 @@ void main() {
     for (final AvatarScene scene in AvatarScene.drawn) {
       expect(fallbackOf(scene), findsOneWidget, reason: scene.name);
     }
-    await tester.tap(find.text('Rooftop'));
+    await tester.tap(find.text('Living room'));
     await tester.pumpAndSettle();
-    expect(requests.single.newConfig.background, AvatarScene.rooftop);
+    expect(requests.single.newConfig.background, AvatarScene.livingRoom);
   });
 
   testWidgets('the scene on screen is marked and cannot be picked', (
@@ -225,14 +222,14 @@ void main() {
     WidgetTester tester,
   ) async {
     await openSheet(tester);
-    await tester.tap(find.text('Rooftop'));
+    await tester.tap(find.text('Living room'));
     await tester.pumpAndSettle();
     expect(requests, hasLength(1));
     final AvatarChangeRequested request = requests.single;
     expect(request.backgroundOnly, isTrue);
-    expect(request.newConfig.background, AvatarScene.rooftop);
+    expect(request.newConfig.background, AvatarScene.livingRoom);
     expect(request.newConfig.specials, isNull);
-    expect(request.configWithAnimation.background, AvatarScene.rooftop);
+    expect(request.configWithAnimation.background, AvatarScene.livingRoom);
     expect(
       request.configWithAnimation.specials,
       AvatarSpecials.leaveAndComeBack,
@@ -248,7 +245,7 @@ void main() {
       state().copyWith(
         journey: const JourneyState(
           from: AvatarScene.campfire,
-          to: AvatarScene.rooftop,
+          to: AvatarScene.livingRoom,
           family: JourneyFamily.book,
           phase: JourneyPhase.open,
           serial: 1,
@@ -256,13 +253,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Rooftop'));
+    await tester.tap(find.text('Living room'));
     await tester.pumpAndSettle();
     expect(requests, isEmpty);
     expect(find.text('Choose a scene'), findsOneWidget);
 
     // and live again once it ends
-    h.avatar.emit(state(scene: AvatarScene.rooftop));
+    h.avatar.emit(state(scene: AvatarScene.livingRoom));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mountain hut'));
     await tester.pumpAndSettle();

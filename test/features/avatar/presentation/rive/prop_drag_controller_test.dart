@@ -154,7 +154,7 @@ void main() {
     });
 
     test('one write per frame however many moves arrive', () {
-      final _Sink sink = attach(AvatarScene.rooftop);
+      final _Sink sink = attach(AvatarScene.library);
       final Offset a = c.handleCentre(_box)!;
       c.start(a, _box);
       for (int i = 1; i <= 5; i++) {
@@ -163,7 +163,7 @@ void main() {
       expect(frames, hasLength(1));
       pumpFrames();
       expect(
-        sink.writes.where(((String, double) w) => w.$1 == 'aim'),
+        sink.writes.where(((String, double) w) => w.$1 == 'ladder'),
         hasLength(1),
       );
       // aim holds: nothing left to tick after release
@@ -173,11 +173,11 @@ void main() {
     });
 
     test('readNumber reads the attached file back', () {
-      final _Sink sink = attach(AvatarScene.rooftop);
-      sink.vm['aim'] = 0.25;
-      expect(c.readNumber('aim'), 0.25);
+      final _Sink sink = attach(AvatarScene.library);
+      sink.vm['ladder'] = 0.25;
+      expect(c.readNumber('ladder'), 0.25);
       c.detach();
-      expect(c.readNumber('aim'), isNull);
+      expect(c.readNumber('ladder'), isNull);
     });
   });
 

@@ -118,7 +118,6 @@ void main() {
         in <(AvatarScene, List<String>)>[
           (AvatarScene.beach, <String>['seagull', 'wave']),
           (AvatarScene.forestCabin, <String>['squirrel', 'branch']),
-          (AvatarScene.workshop, <String>['plane', 'sky']),
           (AvatarScene.greenhouse, <String>['lamp', 'plant', 'water']),
         ]) {
       for (final String prop in props) {

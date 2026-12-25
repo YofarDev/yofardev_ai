@@ -85,7 +85,9 @@ AvatarTint tintFromStored(Object? value) {
 @freezed
 sealed class Avatar with _$Avatar {
   const factory Avatar({
-    @Default(AvatarScene.defaultScene) AvatarScene background,
+    @StoredSceneConverter()
+    @Default(AvatarScene.defaultScene)
+    AvatarScene background,
     @Default(AvatarHat.noHat) AvatarHat hat,
     @Default(AvatarTop.pinkHoodie) AvatarTop top,
     @Default(AvatarGlasses.glasses) AvatarGlasses glasses,
@@ -272,6 +274,18 @@ class SceneNameConverter implements JsonConverter<AvatarScene?, String?> {
   String? toJson(AvatarScene? object) {
     return object?.name;
   }
+}
+
+/// Stores/reads the scene an avatar is in, which always exists: a name the app
+/// no longer has maps to the nearest scene, an unknown one to the default.
+class StoredSceneConverter implements JsonConverter<AvatarScene, String?> {
+  const StoredSceneConverter();
+
+  @override
+  AvatarScene fromJson(String? json) => sceneFromStoredBackground(json);
+
+  @override
+  String? toJson(AvatarScene object) => object.name;
 }
 
 class MoodConverter implements JsonConverter<AvatarMood?, String?> {

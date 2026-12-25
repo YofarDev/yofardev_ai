@@ -71,9 +71,8 @@ class StageSemantics extends StatelessWidget {
     AvatarScene.beach => const <String>['seagull', 'wave'],
     AvatarScene.forestCabin => const <String>['squirrel', 'branch'],
     AvatarScene.deepSpace => const <String>['lamp', 'planet'],
-    AvatarScene.workshop => const <String>['plane', 'sky'],
     AvatarScene.greenhouse => const <String>['lamp', 'plant', 'water'],
-    AvatarScene.rooftop || AvatarScene.mountainHut => const <String>[],
+    AvatarScene.mountainHut => const <String>[],
   };
 
   @override
@@ -128,7 +127,6 @@ String? stagePropAction(AppLocalizations l10n, String propId) =>
       'curtain' => l10n.stagePropCurtain,
       'wave' => l10n.stagePropWave,
       'branch' => l10n.stagePropBranch,
-      'plane' => l10n.stagePropPlane,
       'water' => l10n.stagePropWater,
       // the props of the scenes that have no drawing yet
       'tv' => l10n.stagePropTv,
@@ -146,10 +144,6 @@ String? stagePropAction(AppLocalizations l10n, String propId) =>
       'espresso' => l10n.stagePropEspresso,
       'window' => l10n.stagePropWindow,
       'fish' => l10n.stagePropFish,
-      'telescope' => l10n.stagePropTelescope,
-      'antenna' => l10n.stagePropAntenna,
-      'pigeon' => l10n.stagePropPigeon,
-      'moon' => l10n.stagePropMoon,
       'stove' => l10n.stagePropStove,
       'dog' => l10n.stagePropDog,
       'bell' => l10n.stagePropBell,

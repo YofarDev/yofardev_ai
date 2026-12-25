@@ -442,32 +442,32 @@ void main() {
     });
   });
 
-  group('aim (the telescope)', () {
-    final Box2 stand = SceneDrags.of(AvatarScene.rooftop)!.rect;
+  group('aim (the ladder)', () {
+    final Box2 stand = SceneDrags.of(AvatarScene.library)!.rect;
 
     test('a horizontal drag swivels -1..1 and holds; a tick per 0.1', () {
-      final PropDragPhysics p = _physics(AvatarScene.rooftop);
+      final PropDragPhysics p = _physics(AvatarScene.library);
       final Vec2 a = stand.center;
       p.start(a, Duration.zero);
       p.takeCues();
       for (int i = 1; i <= 7; i++) {
         p.move(a + Vec2(stand.width * 0.05 * i, 0), _ms(16 * i));
       }
-      expect(p.values['aim'], closeTo(0.35, 1e-9));
+      expect(p.values['ladder'], closeTo(0.35, 1e-9));
       // 0.1, 0.2, 0.3 crossed
       expect(p.takeCues(), hasLength(3));
       p.move(a + Vec2(stand.width * 3, 0), _ms(32));
-      expect(p.values['aim'], 1);
+      expect(p.values['ladder'], 1);
       // the way back answers at once (no dead travel past the stop)
       p.move(a + Vec2(stand.width * 2.9, 0), _ms(48));
-      expect(p.values['aim'], closeTo(0.9, 1e-9));
+      expect(p.values['ladder'], closeTo(0.9, 1e-9));
       p.end(_ms(64));
       expect(p.animating, isFalse);
-      expect(p.values['aim'], closeTo(0.9, 1e-9));
+      expect(p.values['ladder'], closeTo(0.9, 1e-9));
       // a later drag continues from where it held
       p.start(a, _ms(1000));
       p.move(a - Vec2(stand.width * 2.5, 0), _ms(1016));
-      expect(p.values['aim'], -1);
+      expect(p.values['ladder'], -1);
     });
   });
 

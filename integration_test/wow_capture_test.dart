@@ -79,7 +79,7 @@ import 'support/say_tts_synthesizer.dart';
 /// first waits for the gulls to land and startles them); `pairs` runs every
 /// ordered scene pair (all 90 of the ten scenes, derived from
 /// `AvatarScene.values`) as one Eulerian circuit from the living room (sparse
-/// frames); `tour7` chains seven scenes on a pinned December night at
+/// frames); `tour7` chains six scenes on a pinned December night at
 /// a full moon.
 ///
 /// Several user turns each, frames every 100 ms:
@@ -276,11 +276,6 @@ const Map<AvatarScene, _SceneRun> _sceneRuns = <AvatarScene, _SceneRun>{
     npcProp: 'fish',
     user: 'Nice little café.',
     reply: 'I love the rain on the window. And the goldfish!',
-  ),
-  AvatarScene.rooftop: _SceneRun(
-    npcProp: 'pigeon',
-    user: 'What a view tonight.',
-    reply: 'The whole city is lit up. Want to look through the telescope?',
   ),
   AvatarScene.mountainHut: _SceneRun(
     npcProp: 'dog',
@@ -582,7 +577,7 @@ final Map<String, _Script> _scripts = <String, _Script>{
     tour: _eulerCircuit(AvatarScene.values, AvatarScene.livingRoom),
     frameInterval: const Duration(milliseconds: 500),
   ),
-  // The seven scenes in one chain on Christmas Eve at 22:00 (a near-full
+  // Six scenes in one chain on Christmas Eve at 22:00 (a near-full
   // moon, December: festive dressing and the December outfit).
   'tour7': _Script(
     scene: AvatarScene.livingRoom,
@@ -593,7 +588,6 @@ final Map<String, _Script> _scripts = <String, _Script>{
     responses: <FakeLlmResponse>[],
     tour: <AvatarScene>[
       AvatarScene.cafe,
-      AvatarScene.rooftop,
       AvatarScene.mountainHut,
       AvatarScene.campfire,
       AvatarScene.beach,

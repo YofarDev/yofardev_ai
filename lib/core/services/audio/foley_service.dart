@@ -131,7 +131,6 @@ class FoleyService {
     'scurry': 1,
     'switch': 1,
     'radio': 1,
-    'propeller': 1,
     'drip': 2,
   };
 
@@ -153,7 +152,6 @@ class FoleyService {
     'scurry': 0.55,
     'switch': 0.6,
     'radio': 0.25,
-    'propeller': 0.6,
     'drip': 0.4,
   };
   static const Duration minGap = Duration(milliseconds: 90);
@@ -174,7 +172,6 @@ class FoleyService {
     'leaves': Duration(milliseconds: 700),
     'scurry': Duration(milliseconds: 900),
     'radio': Duration(milliseconds: 1200),
-    'propeller': Duration(milliseconds: 2500),
   };
 
   /// Drag haptics closer than this to the previous one are dropped.

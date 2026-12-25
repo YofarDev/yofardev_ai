@@ -42,7 +42,6 @@ void main() {
       expect(SceneLights.of(AvatarScene.beach).flicker, 0.0);
       expect(SceneLights.of(AvatarScene.deepSpace).flicker, 0.0);
       expect(SceneLights.of(AvatarScene.cafe).flicker, 0.0);
-      expect(SceneLights.of(AvatarScene.rooftop).flicker, 0.0);
       // the stove: a softer flicker than the campfire
       expect(SceneLights.of(AvatarScene.mountainHut).flicker, 0.6);
       // The lantern, the train's lamp, the lamp and candles
@@ -78,7 +77,7 @@ void main() {
       expect(library.fogColor, 0x33706A78);
     });
 
-    test('cafe, rooftop and hut keep their art bible rigs', () {
+    test('cafe and hut keep their art bible rigs', () {
       final LightRig cafe = SceneLights.of(AvatarScene.cafe);
       expect(cafe.keyX, closeTo(math.cos(1.9), 0.001));
       expect(cafe.keyY, closeTo(math.sin(1.9), 0.001));
@@ -87,13 +86,6 @@ void main() {
       expect(cafe.rimColor, 0xFF8FA8D0);
       expect(cafe.ambientColor, 0xFF2A2433);
       expect(cafe.fogColor, 0x33A8B4C4);
-      final LightRig roof = SceneLights.of(AvatarScene.rooftop);
-      // moonlight from the upper left, where the moon hangs
-      expect(roof.keyX, closeTo(math.cos(2.1916), 0.001));
-      expect(roof.keyY, closeTo(math.sin(2.1916), 0.001));
-      expect(roof.keyColor, 0xFFC4D4FF);
-      expect(roof.keyIntensity, 0.7);
-      expect(roof.rimColor, 0xFFFFB27A);
       final LightRig hut = SceneLights.of(AvatarScene.mountainHut);
       expect(hut.keyX, closeTo(math.cos(-0.4), 0.001));
       expect(hut.keyY, closeTo(math.sin(-0.4), 0.001));

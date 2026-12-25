@@ -25,14 +25,13 @@ void main() {
     expect(lines.first, '# Rive contract (v14)');
   });
 
-  test('the scene ids are the ten AvatarScene names, in order', () {
+  test('the scene ids are the diorama AvatarScene names, in order', () {
     expect(AvatarRiveContract.sceneIds, <String>[
       'livingRoom',
       'campfire',
       'beach',
       'deepSpace',
       'cafe',
-      'rooftop',
       'mountainHut',
       'forestCabin',
       'trainCompartment',
@@ -88,7 +87,7 @@ void main() {
 
   test('the v14 SceneEvent values are appended in contract order', () {
     expect(
-      SceneEvent.values.skip(24).map((SceneEvent e) => e.name).toList(),
+      SceneEvent.values.skip(21).map((SceneEvent e) => e.name).toList(),
       <String>[
         'gust',
         'fireflies',
@@ -107,7 +106,6 @@ void main() {
     expect(AvatarRiveContract.sceneFrontScenes, <String>{
       'campfire',
       'beach',
-      'rooftop',
       'forestCabin',
     });
     expect(contract, contains('v14: forestCabin has one'));

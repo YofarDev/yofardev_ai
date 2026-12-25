@@ -14,7 +14,6 @@ const List<AvatarScene> _loadedLater = <AvatarScene>[
   AvatarScene.beach,
   AvatarScene.forestCabin,
   AvatarScene.deepSpace,
-  AvatarScene.workshop,
   AvatarScene.greenhouse,
 ];
 
@@ -85,7 +84,6 @@ void main() {
             StageTouch.storm,
             StageTouch.wave,
             StageTouch.planet,
-            StageTouch.sky,
           }.contains(zone.key)) {
             expect(stage.heard.sounds, isNotEmpty, reason: name);
           }
@@ -101,7 +99,6 @@ void main() {
                 'forestCabin/squirrel',
                 'forestCabin/branch',
                 'deepSpace/lamp',
-                'workshop/plane',
                 'greenhouse/lamp',
               ]
             : isEmpty,
@@ -109,6 +106,38 @@ void main() {
       await stage.drain(tester);
     });
   }
+
+  testWidgets('a hidden campfire is left alone, then burns again', (
+    WidgetTester tester,
+  ) async {
+    await stage.mount(tester);
+    final RiveStageViewState view = stage.key.currentState!;
+    List<double?> flame() => <double?>[
+      for (final String name in <String>['feu_ra', 'feu_e3y', 'hibou_y'])
+        view.numberValue(name),
+    ];
+    final List<double?> burning = flame();
+    await stage.frames(tester, 30);
+    expect(flame(), isNot(burning));
+
+    for (final AvatarScene scene in <AvatarScene>[
+      AvatarScene.library,
+      AvatarScene.mountainHut,
+    ]) {
+      await stage.go(tester, scene);
+      expect(view.numberValue('bgFeu'), 0, reason: scene.name);
+      final List<double?> hidden = flame();
+      await stage.frames(tester, 30);
+      expect(flame(), hidden, reason: scene.name);
+    }
+
+    await stage.go(tester, AvatarScene.campfire);
+    expect(view.numberValue('bgFeu'), 1);
+    final List<double?> back = flame();
+    await stage.frames(tester, 30);
+    expect(flame(), isNot(back));
+    await stage.drain(tester);
+  });
 
   testWidgets('a finger wipes the café window where it goes', (
     WidgetTester tester,

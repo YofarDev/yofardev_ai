@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Avatar {
 
- AvatarScene get background; AvatarHat get hat; AvatarTop get top; AvatarGlasses get glasses; AvatarSpecials get specials; AvatarCostume get costume;@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint get topTint;@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint get hatTint;
+@StoredSceneConverter() AvatarScene get background; AvatarHat get hat; AvatarTop get top; AvatarGlasses get glasses; AvatarSpecials get specials; AvatarCostume get costume;@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint get topTint;@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint get hatTint;
 /// Create a copy of Avatar
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -49,7 +49,7 @@ abstract mixin class $AvatarCopyWith<$Res>  {
   factory $AvatarCopyWith(Avatar value, $Res Function(Avatar) _then) = _$AvatarCopyWithImpl;
 @useResult
 $Res call({
- AvatarScene background, AvatarHat hat, AvatarTop top, AvatarGlasses glasses, AvatarSpecials specials, AvatarCostume costume,@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint topTint,@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint hatTint
+@StoredSceneConverter() AvatarScene background, AvatarHat hat, AvatarTop top, AvatarGlasses glasses, AvatarSpecials specials, AvatarCostume costume,@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint topTint,@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint hatTint
 });
 
 
@@ -158,7 +158,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AvatarScene background,  AvatarHat hat,  AvatarTop top,  AvatarGlasses glasses,  AvatarSpecials specials,  AvatarCostume costume, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint topTint, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint hatTint)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@StoredSceneConverter()  AvatarScene background,  AvatarHat hat,  AvatarTop top,  AvatarGlasses glasses,  AvatarSpecials specials,  AvatarCostume costume, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint topTint, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint hatTint)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Avatar() when $default != null:
 return $default(_that.background,_that.hat,_that.top,_that.glasses,_that.specials,_that.costume,_that.topTint,_that.hatTint);case _:
@@ -179,7 +179,7 @@ return $default(_that.background,_that.hat,_that.top,_that.glasses,_that.special
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AvatarScene background,  AvatarHat hat,  AvatarTop top,  AvatarGlasses glasses,  AvatarSpecials specials,  AvatarCostume costume, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint topTint, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint hatTint)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@StoredSceneConverter()  AvatarScene background,  AvatarHat hat,  AvatarTop top,  AvatarGlasses glasses,  AvatarSpecials specials,  AvatarCostume costume, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint topTint, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint hatTint)  $default,) {final _that = this;
 switch (_that) {
 case _Avatar():
 return $default(_that.background,_that.hat,_that.top,_that.glasses,_that.specials,_that.costume,_that.topTint,_that.hatTint);}
@@ -196,7 +196,7 @@ return $default(_that.background,_that.hat,_that.top,_that.glasses,_that.special
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AvatarScene background,  AvatarHat hat,  AvatarTop top,  AvatarGlasses glasses,  AvatarSpecials specials,  AvatarCostume costume, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint topTint, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint hatTint)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@StoredSceneConverter()  AvatarScene background,  AvatarHat hat,  AvatarTop top,  AvatarGlasses glasses,  AvatarSpecials specials,  AvatarCostume costume, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint topTint, @JsonKey(unknownEnumValue: AvatarTint.none)  AvatarTint hatTint)?  $default,) {final _that = this;
 switch (_that) {
 case _Avatar() when $default != null:
 return $default(_that.background,_that.hat,_that.top,_that.glasses,_that.specials,_that.costume,_that.topTint,_that.hatTint);case _:
@@ -211,10 +211,10 @@ return $default(_that.background,_that.hat,_that.top,_that.glasses,_that.special
 @JsonSerializable()
 
 class _Avatar extends Avatar {
-  const _Avatar({this.background = AvatarScene.defaultScene, this.hat = AvatarHat.noHat, this.top = AvatarTop.pinkHoodie, this.glasses = AvatarGlasses.glasses, this.specials = AvatarSpecials.onScreen, this.costume = AvatarCostume.none, @JsonKey(unknownEnumValue: AvatarTint.none) this.topTint = AvatarTint.none, @JsonKey(unknownEnumValue: AvatarTint.none) this.hatTint = AvatarTint.none}): super._();
+  const _Avatar({@StoredSceneConverter() this.background = AvatarScene.defaultScene, this.hat = AvatarHat.noHat, this.top = AvatarTop.pinkHoodie, this.glasses = AvatarGlasses.glasses, this.specials = AvatarSpecials.onScreen, this.costume = AvatarCostume.none, @JsonKey(unknownEnumValue: AvatarTint.none) this.topTint = AvatarTint.none, @JsonKey(unknownEnumValue: AvatarTint.none) this.hatTint = AvatarTint.none}): super._();
   factory _Avatar.fromJson(Map<String, dynamic> json) => _$AvatarFromJson(json);
 
-@override@JsonKey() final  AvatarScene background;
+@override@JsonKey()@StoredSceneConverter() final  AvatarScene background;
 @override@JsonKey() final  AvatarHat hat;
 @override@JsonKey() final  AvatarTop top;
 @override@JsonKey() final  AvatarGlasses glasses;
@@ -254,7 +254,7 @@ abstract mixin class _$AvatarCopyWith<$Res> implements $AvatarCopyWith<$Res> {
   factory _$AvatarCopyWith(_Avatar value, $Res Function(_Avatar) _then) = __$AvatarCopyWithImpl;
 @override @useResult
 $Res call({
- AvatarScene background, AvatarHat hat, AvatarTop top, AvatarGlasses glasses, AvatarSpecials specials, AvatarCostume costume,@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint topTint,@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint hatTint
+@StoredSceneConverter() AvatarScene background, AvatarHat hat, AvatarTop top, AvatarGlasses glasses, AvatarSpecials specials, AvatarCostume costume,@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint topTint,@JsonKey(unknownEnumValue: AvatarTint.none) AvatarTint hatTint
 });
 
 

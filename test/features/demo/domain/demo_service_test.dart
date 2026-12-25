@@ -67,7 +67,7 @@ void main() {
       final Map<String, dynamic> reply =
           jsonDecode(response.jsonBody) as Map<String, dynamic>;
       expect(reply.keys, everyElement(anyOf('message', 'background')));
-      expect(reply['background'], anyOf(isNull, 'rooftop'));
+      expect(reply['background'], anyOf(isNull, 'livingRoom'));
     }
   });
 

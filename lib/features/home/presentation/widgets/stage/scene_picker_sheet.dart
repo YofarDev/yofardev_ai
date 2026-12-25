@@ -33,12 +33,10 @@ String sceneName(AppLocalizations l10n, AvatarScene scene) => switch (scene) {
   AvatarScene.beach => l10n.sceneBeach,
   AvatarScene.deepSpace => l10n.sceneDeepSpace,
   AvatarScene.cafe => l10n.sceneCafe,
-  AvatarScene.rooftop => l10n.sceneRooftop,
   AvatarScene.mountainHut => l10n.sceneMountainHut,
   AvatarScene.forestCabin => l10n.sceneForestCabin,
   AvatarScene.trainCompartment => l10n.sceneTrainCompartment,
   AvatarScene.library => l10n.sceneLibrary,
-  AvatarScene.workshop => l10n.sceneWorkshop,
   AvatarScene.greenhouse => l10n.sceneGreenhouse,
 };
 

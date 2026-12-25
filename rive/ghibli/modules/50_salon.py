@@ -3,8 +3,12 @@ import copy
 import json
 import math
 import os
+import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from decor import quand_visible  # noqa: E402
 
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = json.load(open(os.path.join(ICI, 'salon_boites.json')))
@@ -186,9 +190,8 @@ def applique(g):
     g['anims']['salon_nuages'] = nuages_qui_glissent()
     g['anims']['salon_calme'] = au_vent(False)
     g['anims']['salon_rafale'] = au_vent(True)
-    g['couches'].append(g['loop']('SalonNuages', 'salon_nuages'))
-    g['couches'].append(dict(name='SalonVent', entry='on',
-                             states=dict(on=dict(blend='vent', animations=dict(salon_calme=0, salon_rafale=1))), transitions=[]))
+    quand_visible(g, 'SalonNuages', 'bgSalon', 'salon_nuages', g['anims']['salon_nuages']['tracks'])
+    quand_visible(g, 'SalonVent', 'bgSalon', dict(blend='vent', animations=dict(salon_calme=0, salon_rafale=1)), g['anims']['salon_calme']['tracks'])
     g['vm'].update(bgSalon=num(0), lumiereGauche=num(0), salonLampe=num(1), salonHalo=num(.3), salonChatSouffle=num(0), salonChatTete=num(0),
                    salonChatYeux=num(.35), salonChatClos=num(0), salonChatOreille=num(0),
                    **{f'salonQueue{i}': num(0) for i in range(3)}, **{f'salonFen{i}': num(0) for i in range(len(FENETRES))})

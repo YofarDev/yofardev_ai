@@ -108,8 +108,7 @@ HB=dict(z0=(640.62,240.33,753.12,404.75),z=(642.78,242.49,729.32,324.7))
 hib=lambda i:dict(image=f'hibou_{i}',src=f'assets/hibou-{i}.webp',position=[round((HB['z' if i else 'z0'][0]+HB['z' if i else 'z0'][2])/2,2),round((HB['z' if i else 'z0'][1]+HB['z' if i else 'z0'][3])/2,2)],size=[round(HB['z' if i else 'z0'][2]-HB['z' if i else 'z0'][0],2),round(HB['z' if i else 'z0'][3]-HB['z' if i else 'z0'][1],2)],opacity=0 if i else 1)
 back=dict(group='back',children=[
     dict(group='sc_feu',bind=dict(opacity='bgFeu'),children=[dict(group='a_fond',children=[full('bg-feu-sans-hibou')]),dict(group='a_feu',children=[patch('flamme',(500,560,832,968),[14,18]),glow('glow_feu',662,820,430,WARM),FL,dict(group='sparks',children=sp),GA,GB]),dict(group='a_hibou',children=[dict(group='hibou',children=[hib(i) for i in range(6)])]),dict(group='a_devant',children=[]),dict(ellipse='nuit',position=[662,820],size=[760,760],blend='multiply',opacity=0,bind=dict(opacity='nuit'),fill=dict(gradient=dict(type='radial',center=[0,0],radius=380,stops=[[0,'#B98C86'],[.45,'#A58E9A'],[1,'#FFFFFF']])))]),
-    dict(group='sc_refuge',opacity=0,bind=dict(opacity='bgRefuge'),children=[full('bg-refuge'),patch('foyer',(680,610,832,880),[8,12]),glow('glow_foyer',790,770,330,WARM)]),
-    dict(group='sc_toits',opacity=0,bind=dict(opacity='bgToits'),children=[full('bg-toits')])])
+    dict(group='sc_refuge',opacity=0,bind=dict(opacity='bgRefuge'),children=[full('bg-refuge'),patch('foyer',(680,610,832,880),[8,12]),glow('glow_foyer',790,770,330,WARM)])])
 nodes=[dict(group='cam',position=[W/2,H/2],bind=dict(x='camX',y='camY',scaleX='zoom',scaleY='zoom'),children=[dict(group='world',position=[-W/2,-H/2],children=[
     dict(group='bg_p',bind=par(12),children=[dict(group='cadre_g',bind=dict(x='cadre'),children=[dict(group='bg_s',position=[W/2,H/2],scale=1.05,children=[dict(group='bg_o',position=[-W/2,-H/2],children=[back])])])]),char])])]
 def drop(x):  # hors du test : tenue de Noel
@@ -172,7 +171,7 @@ L_=sm['Main']['layers']; sm['Main']['layers']=[l for l in L_ if l['name'] not in
   dict(name='Hibou',entry='repos',states=dict(repos='h_repos',**{k:'h_'+k for k in ('clin','tourne','penche','hulule')}),transitions=[t for k in ('clin','tourne','penche','hulule') for t in ({'from':'repos','to':k,'when':'hibou_'+k},{'from':k,'to':'repos','after':'100%'})])]
 col=lambda d:dict(type='color',default=d)
 trig=dict(type='trigger')
-vm=scene['viewModel']['properties']; vm.pop('noel'); vm.update(cLit=col('#FFC2A8'),cShade=col('#6696FA'),cRim=col('#FFAE58'),rimA=num(1),light=num(1),fire=num(1),gust=num(0),bgFeu=num(1),bgRefuge=num(0),bgToits=num(0),nuit=num(0),flambe=num(0),cadre=num(0),vent=num(.3),braisesA=trig,braisesB=trig,hibou_clin=trig,hibou_tourne=trig,hibou_penche=trig,hibou_hulule=trig)
+vm=scene['viewModel']['properties']; vm.pop('noel'); vm.update(cLit=col('#FFC2A8'),cShade=col('#6696FA'),cRim=col('#FFAE58'),rimA=num(1),light=num(1),fire=num(1),gust=num(0),bgFeu=num(1),bgRefuge=num(0),nuit=num(0),flambe=num(0),cadre=num(0),vent=num(.3),braisesA=trig,braisesB=trig,hibou_clin=trig,hibou_tourne=trig,hibou_penche=trig,hibou_hulule=trig)
 # ---- modules : chacun remplace SES calques, animations et couches (voir outil/LISEZMOI.md)
 def cherche(nom,ns=None):   # le noeud qui porte ce nom (group, image, path, ellipse, rect...)
     for n in (nodes if ns is None else ns):

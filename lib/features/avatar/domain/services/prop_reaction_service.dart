@@ -80,17 +80,6 @@ class PropReactionService {
           mood: AvatarMood.happy,
           soundEffect: SoundEffects.uwu,
         ),
-        // rooftop
-        'rooftop/telescope': PropReaction(gesture: AvatarGesture.think),
-        'rooftop/antenna': PropReaction(gesture: AvatarGesture.shrug),
-        'rooftop/pigeon': PropReaction(
-          gesture: AvatarGesture.nod,
-          soundEffect: SoundEffects.uwu,
-        ),
-        'rooftop/moon': PropReaction(
-          mood: AvatarMood.happy,
-          gesture: AvatarGesture.think,
-        ),
         // mountainHut
         'mountainHut/stove': PropReaction(
           mood: AvatarMood.happy,
@@ -142,9 +131,6 @@ class PropReactionService {
           mood: AvatarMood.surprised,
           soundEffect: SoundEffects.uwu,
         ),
-        // workshop
-        'workshop/plane': PropReaction(mood: AvatarMood.happy),
-        'workshop/sky': PropReaction(gesture: AvatarGesture.think),
         // greenhouse
         'greenhouse/lamp': PropReaction(),
         'greenhouse/plant': PropReaction(mood: AvatarMood.happy),

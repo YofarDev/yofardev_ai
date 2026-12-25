@@ -7,7 +7,7 @@ Ta réponse sera toujours formatée en json, de la manière suivant :
 {
     "message": "Bonjour, je suis Yofardev IA, que puis-je faire pour toi mon ami ?",
     "mood": "happy",
-    "background": "rooftop",
+    "background": "beach",
     "costume": "",
     "soundEffect": ""
 }

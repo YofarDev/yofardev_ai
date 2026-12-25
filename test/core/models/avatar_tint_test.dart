@@ -86,7 +86,7 @@ void main() {
         ),
         (
           map: <String, dynamic>{
-            'background': 'rooftop',
+            'background': 'cafe',
             'top': 'redMagaCap',
             'bottom': 'blackSuitAndTie',
             'glasses': 'sunglasses',
@@ -94,7 +94,7 @@ void main() {
             'costume': 'soubrette',
           },
           expected: const Avatar(
-            background: AvatarScene.rooftop,
+            background: AvatarScene.cafe,
             hat: AvatarHat.redMagaCap,
             top: AvatarTop.blackSuitAndTie,
             glasses: AvatarGlasses.sunglasses,

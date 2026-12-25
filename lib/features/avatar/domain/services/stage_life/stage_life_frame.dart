@@ -4,7 +4,6 @@ import 'dart:math' as math;
 enum StagePlace {
   campfire,
   mountainHut,
-  rooftop,
   livingRoom,
   trainCompartment,
   library,
@@ -12,13 +11,12 @@ enum StagePlace {
   beach,
   forestCabin,
   deepSpace,
-  workshop,
   greenhouse,
 }
 
 /// What the user can touch in a place, or an event can set off there ([storm]:
-/// a flash of lightning, [warp]: the ship rushes on, [seagull] in the
-/// workshop, [lamp] in the forest).
+/// a flash of lightning, [warp]: the ship rushes on, [lamp] in
+/// the forest).
 enum StageTouch {
   fire,
   owl,
@@ -36,8 +34,6 @@ enum StageTouch {
   planet,
   shuttle,
   warp,
-  plane,
-  sky,
   plant,
   water,
 }
@@ -65,7 +61,6 @@ enum StageSound {
   scurry,
   click,
   radio,
-  propeller,
   drip;
 
   /// The kind the app plays: the embers are one sound with two strengths.

@@ -30,15 +30,17 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 
 - One file, `assets/rive/stage.riv`, holds the place **and** the avatar (832 x 1248, `Fit.cover`). Sources and build: [rive/ghibli/README.md](../rive/ghibli/README.md). Reasons and light values: [the design](superpowers/specs/2026-12-24-ghibli-stage-design.md).
 - The file has no logic. `StageLife` (`avatar/domain/services/stage_life/`, pure Dart) computes every number of a frame; `RiveStageView` writes them, maps touches and reports the mouth.
-- All twelve places are drawn. `workshop` and `greenhouse` exist only on this stage (no old `.riv`, `isDiorama` is false). Offer `AvatarScene.drawn` only; `scene.onStage` turns any other stored scene into the campfire.
+- All ten places are drawn. `greenhouse` exists only on this stage (no old `.riv`, `isDiorama` is false). Offer `AvatarScene.drawn` only; `scene.onStage` turns any other stored scene into the campfire.
+- Rooftop and workshop were removed: `sceneFromStoredBackground` opens a chat stored there in the living room or on the beach. Read a stored scene through it (`StoredSceneConverter` in models), never `byName`.
 - A change of place is a cross-fade in the file. DI passes `thresholdJourneys: false` to `AvatarCubit`; the hold ends at `onSceneShown`.
 - Gestures: `wave` is drawn; `nod`, `headshake`, `think`, `laugh` are head moves. Any other ends at once, and all of them answer `gesture_done`.
 - Touches at the campfire: the fire flares, a rub stirs the embers, the owl turns its head and hoots. The avatar reacts to both.
 - Touches in the living room: the lamp goes on or off (so do the `lightsOn` and `lightsOff` events) and the light on the avatar follows; the cat purrs. The lamp keeps its state when the place changes, not when the app restarts.
 - In the train (`TrainLife`), a touch on either curtain, or anywhere on the drawn curtains, closes or opens them, and the light on the avatar follows. The curtains keep their state when the place changes, not when the app restarts.
 - The train's tunnel comes by itself (50 to 110 s after boarding, then every 150 to 330 s, about ten seconds long), never from a touch or the LLM. `RiveStageView.onTunnel` tells `AmbientBedService.setTunnel` to close the sound in. With reduced motion there is no tunnel and the landscape goes by at 8 % of its speed. Tests and captures start one with `StageLife.startTunnel()`.
-- The seven newest places each have a class in `stage_life/` (`LibraryLife`, `CafeLife`, `BeachLife`, `ForestLife`, `ShipLife`, `WorkshopLife`, `GreenhouseLife`), a `CoveringLife`: it writes its own numbers, gives its light and answers its touches. What each does: [the design](superpowers/specs/2026-12-24-ghibli-stage-design.md#what-is-on-screen). Touch zones: `RiveStageView.zones`.
+- The six newest places each have a class in `stage_life/` (`LibraryLife`, `CafeLife`, `BeachLife`, `ForestLife`, `ShipLife`, `GreenhouseLife`), a `CoveringLife`: it writes its own numbers, gives its light and answers its touches. What each does: [the design](superpowers/specs/2026-12-24-ghibli-stage-design.md#what-is-on-screen). Touch zones: `RiveStageView.zones`.
 - Their pictures are not in the file: `StagePictures` loads them from `assets/rive/stage/` when the place is wanted and frees them once it has left the screen. The cross-fade waits for them.
+- What does not show must not be computed, it is most of the frame cost: a hidden place writes no numbers (its `CoveringLife` stops; the view skips `feu_*` and `hibou_*` when `bgFeu` is 0) and its own loops stop ([how](../rive/ghibli/README.md)).
 - To add a place: a module in `rive/ghibli/modules/`, a `CoveringLife` in `StageLife`, its touch zones, its sound bed, its look and lamps in `core/design/`, its words in `stage_semantics.dart`, a poster, and an entry in `AvatarScene.drawn`.
 - Three costumes are drawn: `batman`, `robocop`, `singularity`. Offer `AvatarCostume.drawn` only; `costume.onStage` turns any other into the pink hoodie. `CostumeLife` moves them and recolours the avatar for the Singularity. RoboCop and Batman hide the arm of the drawn salute: `wave` becomes a nod and a move of the costume. The voice filter follows the costume too ([voice](voice.md)).
 - Not drawn yet: other clothes and tints, held props, the walk-off, weather, seasons, time of day.
@@ -46,7 +48,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 
 ## Basics
 
-- The character is `assets/rive/avatar.riv`. The ten scenes are `assets/rive/scenes/<sceneId>.riv`: livingRoom, campfire, beach, deepSpace, cafe, rooftop, mountainHut, forestCabin, trainCompartment, library. All are bundled.
+- The character is `assets/rive/avatar.riv`. The nine old scenes are `assets/rive/scenes/<sceneId>.riv`: livingRoom, campfire, beach, deepSpace, cafe, mountainHut, forestCabin, trainCompartment, library. All are bundled.
 - Legacy scene ids map as `library` → library and `forest` → forestCabin.
 - Each scene has a poster, `assets/rive/posters/<sceneId>.webp`.
 - Rive types stay in `lib/features/avatar/presentation/` and `lib/core/design/rive/`. `test/architecture_test.dart` enforces it.
@@ -77,7 +79,6 @@ Home is the Stage: `lib/features/home/presentation/widgets/stage/`, assembled by
 | beach | `#FF9478` |
 | deepSpace | `#B79CFF` |
 | cafe | `#E8956B` |
-| rooftop | `#7CB8FF` |
 | mountainHut | `#86D4C4` |
 | forestCabin | `#A6CF6E` |
 | trainCompartment | `#F59AB5` |
