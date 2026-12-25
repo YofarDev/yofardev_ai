@@ -11,7 +11,7 @@ Names are case-sensitive and must match exactly, both in the files and in Dart.
 
 Design: `docs/superpowers/specs/2026-10-22-rive-v4-design.md`.
 
-## `assets/rive/stage.riv` (v18, living room v19, train v20, costumes v21, seven places v22)
+## `assets/rive/stage.riv` (v18, living room v19, train v20, costumes v21, later places v22, two places removed v23)
 
 The stage on the home screen: one artboard `Main` (832 x 1248, `Fit.cover`), state
 machine `Main`, view model `Ghibli`, with the place **and** the avatar. It replaces
@@ -24,17 +24,18 @@ range and who writes it: `docs/superpowers/specs/2026-12-24-ghibli-stage-design.
   asset, `<StagePlace>-<name>`): they are bundled as
   `assets/rive/stage/<StagePlace>-<name>.webp`, and the app loads them when the place is
   wanted and frees them when it has left the screen. `build.sh` writes that folder.
-- Places: campfire, hut, rooftop, since v19 the living room (`bgSalon`,
+- Places: campfire, hut, since v19 the living room (`bgSalon`,
   `lumiereGauche`, `salon*`) and since v20 the train compartment (`bgTrain`,
   `train*`). At their defaults these leave the other places as in v18.
-- Seven places since v22, each over all the others at its opacity number: the library
+- Six places since v22, each over all the others at its opacity number: the library
   (`bgBiblio`, `biblio*`, `eclair`, `foudre`, `foudreVue`), the café (`bgCafe`, `cafe*`),
   the beach (`bgPlage`, `plage*`), the forest cabin (`bgForet`, `foret*`), the spaceship
-  (`bgVaisseau`, `vaisseau*`), the seaplane workshop (`bgAtelier`, `atelier*`) and the
-  greenhouse (`bgSerre`, `serre*`). `pluieA` and `pluieB` are the rain of the three rainy
+  (`bgVaisseau`, `vaisseau*`) and the greenhouse (`bgSerre`, `serre*`). `pluieA` and `pluieB` are the rain of the three rainy
   ones. The `bg*` numbers are 0 by default, which leaves the file as in v21.
-- The workshop and the greenhouse exist only here: no `scenes/<sceneId>.riv`, no
-  `SceneVM`.
+- The greenhouse exists only here: no `scenes/<sceneId>.riv`, no `SceneVM`.
+- v23 removes the rooftop (`bgToits`, and `scenes/rooftop.riv`) and the seaplane workshop
+  (`bgAtelier`, `atelier*`). A chat stored in one of them opens in the living room, or on
+  the beach.
 - The train's landscape does not move by itself: the app writes one phase (0 to 1, it
   wraps) per depth. `trainRideau` picks one of five drawings of the curtains, it is
   never between two.
@@ -198,9 +199,9 @@ One file per scene. The app loads them lazily.
     - Its existing prop tap (`cat`, `owl`, `crab`, `ufo`) is how the user pokes it.
     At `npc` rest, `npcX` 0, `npcLook` 0 a scene looks as it did in v10.
     v12 NPCs of the new scenes: cafe **fish** (a goldfish in a bowl on the counter; path = its swim
-    across the bowl), rooftop **pigeon** (on the parapet; path = its walk along it), mountainHut
+    across the bowl), mountainHut
     **dog** (by the stove; path = the stove rug, 0, to the avatar's feet, 1). Their pokes: `fish`,
-    `pigeon`, `dog`.
+    `dog`.
     v14 NPCs: forestCabin **squirrel** (on the porch rail; path = the rail, 0, to the maple's trunk, 1;
     react a tail-puff hop), trainCompartment **ladybug** (on the window sill; path = along the sill;
     react a wing flutter), library **mouse** (by the bottom shelf; path = the shelf, 0, to the reading
@@ -213,7 +214,7 @@ One file per scene. The app loads them lazily.
   - `moonPhase`: number, default −1 (v12): −1 draws the moon as it was drawn before v12; 0–1 draws
     that phase of the moon (0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter; the northern
     hemisphere's view: waxing lit on the right). History-free. livingRoom (the window), campfire,
-    cafe (the window), rooftop, mountainHut (the window), v14 forestCabin (the sky over the forest),
+    cafe (the window), mountainHut (the window), v14 forestCabin (the sky over the forest),
     trainCompartment (the window) and library (the tall window) bind it; beach and deepSpace ignore it.
     The app writes it from the local date.
   - `festive`: number, 0–1, default 0 (v12): December dressing, written by the app from the local
@@ -249,9 +250,9 @@ One file per scene. The app loads them lazily.
   the weather that falls *in front of* the avatar (a near rain sheet, rain mist, splashes at the
   bottom edge) and binds only `rain`, `parallaxX`, `parallaxY` and `lightFog`; at `rain` 0 it draws
   nothing. It has no listeners and emits no events. The app draws it above the avatar with the same
-  fit as `Scene`, never hit-tests it, and creates it only while `rain` > 0. campfire, beach and
-  rooftop have one; livingRoom, cafe, mountainHut (the weather is outside the window) and deepSpace
-  do not (rooftop's is v12). v14: forestCabin has one (the porch is open to the rain);
+  fit as `Scene`, never hit-tests it, and creates it only while `rain` > 0. campfire and
+  beach have one; livingRoom, cafe, mountainHut (the weather is outside the window) and deepSpace
+  do not. v14: forestCabin has one (the porch is open to the rain);
   trainCompartment and library do not (their rain is on the glass).
 
 | sceneId | eventId values | propId values |
@@ -261,14 +262,13 @@ One file per scene. The app loads them lazily.
 | beach | bigWave, seagulls, sunset, rain | crab, umbrella, seagull |
 | deepSpace | meteor, warp, alienShip, nebulaPulse | planet, ufo, rubberDuck |
 | cafe | espresso, doorbell, rain, neonFlicker | cup, espresso, window, fish |
-| rooftop | fireworks, plane, shootingStar, windowsLit | telescope, antenna, pigeon, moon |
 | mountainHut | snowfall, flare, aurora, bell | stove, window, dog, bell |
 | forestCabin | gust, fireflies, rain, lanternFlicker | lantern, pinwheel, squirrel, woodpile |
 | trainCompartment | tunnel, whistle, station, rain | window, lamp, suitcase, ladybug |
 | library | lightning, bookFlutter, clockChime, rain | book, globe, clock, mouse |
 
 v12 scenes: cafe (a rainy café: rain on the window, the wet street, the window's sky and fog),
-rooftop (a rooftop at night: rain with a `SceneFront`, the sky, fog), mountainHut (a snowy mountain
+mountainHut (a snowy mountain
 hut, inside: snow outside the window from `rain`, the window's sky, fog, the stove's firelight
 flicker). Each binds `parallaxX/Y`, its light rig, `daylight`, `dusk`, `fog`, `npc*` like the others.
 
@@ -298,13 +298,12 @@ are artboard px.
 | beach | sand | trail | (830, 1230, 980, 1700) | 4 | `trailN` 0–16 (0), `trailX0`…`trailX15`, `trailY0`…`trailY15` (0), `trailFade` 0–1 (1) | dots in the wet sand ≥ 22 px apart, oldest recycled; `bigWave` washes them away |
 | deepSpace | spin | spin | (150, 440, 450, 740) | 2 | `spin` 0–1 (0), wraps | a horizontal drag turns the planet's bands; inertia |
 | cafe | wipe | trail | (330, 260, 750, 760) | 2 | `trailN`, `trailX*`, `trailY*`, `trailFade` as beach | wipes the misted window; it mists back over 20 s |
-| rooftop | aim | aim | (710, 1011, 978, 1317) | 4 | `aim` −1–1 (0) | a horizontal drag swivels the telescope ±35°; it holds |
 | mountainHut | rope | pull | (172, 470, 252, 980) | 3 | `rope` 0–1 (0) | pull down; springs back; past 0.6 once per pull: the `bell` event |
 | forestCabin | pinwheel | spin | (883, 908, 987, 1068) | 3 | `pinwheel` 0–1 (0), wraps | a horizontal drag turns the pinwheel on the rail post; inertia |
 | trainCompartment | chain | pull | (893, 292, 974, 807) | 3 | `chain` 0–1 (0) | pull down; springs back; past 0.6 once per pull: the `whistle` event |
 | library | ladder | aim | (671, 278, 1080, 1221) | 3 | `ladder` −1–1 (0) | a horizontal drag slides the ladder along its rail; it holds |
 
-The rects are measured from the built art: each covers the prop as it rests and everything its drag moves. The cord and the poke stick draw at rest (v12 affordances); a gull's, the fish's and the pigeon's facing follows the sign of `npc2Look` / `npcLook` (+ = right) while they move.
+The rects are measured from the built art: each covers the prop as it rests and everything its drag moves. The cord and the poke stick draw at rest (v12 affordances); a gull's and the fish's facing follows the sign of `npc2Look` / `npcLook` (+ = right) while they move.
 
 `livingRoom` is the default scene.
 
@@ -371,7 +370,7 @@ several artboards. The app loads it lazily, once, and creates one controller per
 - error: one dim pulse.
 
 **Scene posters:** `assets/rive/posters/<sceneId>.webp`, one per scene in the table above, plus
-`workshop` and `greenhouse`, 540×960, at most 40 KB each. Rendered from the rest pose of the drawn
+`greenhouse`, 540×960, at most 40 KB each. Rendered from the rest pose of the drawn
 stage (`stage.riv`), with no avatar. Used by
 the Stage's scene picker (v12).
 
@@ -437,7 +436,7 @@ it when the journey ends.
 | `destBeach` | number | v15, 0–1, default 0: the vignette and the medallion of the beach. |
 | `destDeepSpace` | number | v15, 0–1, default 0: the vignette and the medallion of deep space. |
 | `destCafe` | number | v15, 0–1, default 0: the vignette and the medallion of the cafe. |
-| `destRooftop` | number | v15, 0–1, default 0: the vignette and the medallion of the rooftop. |
+| `destRooftop` | number | v15, 0–1, default 0: the vignette and the medallion of the rooftop (removed in v23: the app never writes it). |
 | `destMountainHut` | number | v15, 0–1, default 0: the vignette and the medallion of the mountain hut. |
 | `destForestCabin` | number | v15, 0–1, default 0: the vignette and the medallion of the forest cabin. |
 | `destTrainCompartment` | number | v15, 0–1, default 0: the vignette and the medallion of the compartment. |
