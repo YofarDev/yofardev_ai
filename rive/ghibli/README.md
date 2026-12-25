@@ -20,9 +20,12 @@ that rigs them into a myotion scene. Rebuild with `./build.sh` (needs `uv` and
   `rig/assets/train-*.webp` and `train_boites.json`; `modules/60_train.py` rigs them.
   Each strip of landscape is one drawing repeated, moved by a 0..1 phase: it loops on
   the length written in `train_life.dart`, so change both together.
+- `tenues_prep.py` cuts the costumes, drawn on green over the avatar, into
+  `rig/assets/{robo,bat}-*.webp`, `espace.webp` and `tenues.json`;
+  `modules/70_costumes.py` rigs them. Run by hand, in the folder of the drawings.
 - `boxes.json`, `light.json`, `ciel_boites.json`: where each layer sits, and the
   shape of the light.
-- `sounds/sons.py`, `sounds/salon.py`, `sounds/train.py`: how the sounds of the
+- `sounds/costumes.py` computes RoboCop's motor. `sounds/sons.py`, `sounds/salon.py`, `sounds/train.py`: how the sounds of the
   campfire, the living room and the train in `assets/foley/` were mixed. The
   raw recordings are not kept here.
 
