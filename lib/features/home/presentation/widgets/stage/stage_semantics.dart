@@ -16,10 +16,8 @@ import './scene_picker_sheet.dart';
 /// "speaking" or "idle", from the composer's mode). Not a live region: the
 /// caption already is one.
 ///
-/// Its custom actions are what can be touched on the drawn stage: the fire and
-/// the owl at the campfire, the lamp and the cat in the living room, the
-/// curtains in the train, nothing elsewhere ([onProp] runs what a tap on it
-/// runs). The Rive view in [child] is excluded from semantics, so no stray node
+/// Its custom actions are what can be touched on the drawn stage, such as the
+/// fire and the owl at the campfire ([onProp] runs what a tap on it runs). The Rive view in [child] is excluded from semantics, so no stray node
 /// comes from it.
 ///
 /// Needs an [AvatarCubit] above it (the scene on screen).
@@ -68,7 +66,14 @@ class StageSemantics extends StatelessWidget {
     AvatarScene.campfire => const <String>['fire', 'owl'],
     AvatarScene.livingRoom => const <String>['lamp', 'cat'],
     AvatarScene.trainCompartment => const <String>['curtain'],
-    _ => const <String>[],
+    AvatarScene.library => const <String>['lamp', 'clock', 'storm'],
+    AvatarScene.cafe => const <String>['espresso', 'window'],
+    AvatarScene.beach => const <String>['seagull', 'wave'],
+    AvatarScene.forestCabin => const <String>['squirrel', 'branch'],
+    AvatarScene.deepSpace => const <String>['lamp', 'planet'],
+    AvatarScene.workshop => const <String>['plane', 'sky'],
+    AvatarScene.greenhouse => const <String>['lamp', 'plant', 'water'],
+    AvatarScene.rooftop || AvatarScene.mountainHut => const <String>[],
   };
 
   @override
@@ -121,6 +126,10 @@ String? stagePropAction(AppLocalizations l10n, String propId) =>
       'lamp' => l10n.stagePropLamp,
       'cat' => l10n.stagePropCat,
       'curtain' => l10n.stagePropCurtain,
+      'wave' => l10n.stagePropWave,
+      'branch' => l10n.stagePropBranch,
+      'plane' => l10n.stagePropPlane,
+      'water' => l10n.stagePropWater,
       // the props of the scenes that have no drawing yet
       'tv' => l10n.stagePropTv,
       'plant' => l10n.stagePropPlant,
@@ -130,6 +139,7 @@ String? stagePropAction(AppLocalizations l10n, String propId) =>
       'umbrella' => l10n.stagePropUmbrella,
       'seagull' => l10n.stagePropSeagull,
       'planet' => l10n.stagePropPlanet,
+      'storm' => l10n.stagePropStorm,
       'ufo' => l10n.stagePropUfo,
       'rubberDuck' => l10n.stagePropRubberDuck,
       'cup' => l10n.stagePropCup,

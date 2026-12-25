@@ -61,6 +61,8 @@ const _$AvatarSceneEnumMap = {
   AvatarScene.forestCabin: 'forestCabin',
   AvatarScene.trainCompartment: 'trainCompartment',
   AvatarScene.library: 'library',
+  AvatarScene.workshop: 'workshop',
+  AvatarScene.greenhouse: 'greenhouse',
 };
 
 const _$AvatarHatEnumMap = {

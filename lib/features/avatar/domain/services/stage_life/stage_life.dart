@@ -3,12 +3,20 @@ import 'dart:math' as math;
 import '../../../../../core/models/avatar_config.dart';
 import '../../../../../core/models/avatar_gesture.dart';
 import 'avatar_life.dart';
+import 'beach_life.dart';
+import 'cafe_life.dart';
 import 'costume_life.dart';
+import 'covering_life.dart';
 import 'fire_life.dart';
+import 'forest_life.dart';
+import 'greenhouse_life.dart';
+import 'library_life.dart';
 import 'living_room_life.dart';
 import 'owl_life.dart';
+import 'ship_life.dart';
 import 'stage_life_frame.dart';
 import 'train_life.dart';
+import 'workshop_life.dart';
 
 /// What the performance asks of the avatar this frame (all -1..1, but
 /// [viseme] and [speaking]). It takes over from the idle life while
@@ -51,7 +59,7 @@ class StageActing {
 // Cross-fade of a place, and how close to its end it counts as done.
 const double _fadeSpeed = 6, _fadeDone = .005;
 // Light of the hut and of the rooftop (the campfire's comes from the fire, the
-// living room's from its lamp, the train's from its window).
+// other places' from their own life).
 const int _hutLit = 0xFFFFC1A6, _hutShade = 0xFF6B9FF8, _hutRim = 0xFFFFB060;
 const int _roofLit = 0xFFFFD0B4, _roofShade = 0xFF7F9BE0;
 const int _roofRim = 0xFFFFB46A;
@@ -97,7 +105,7 @@ class _Offset {
   }
 }
 
-/// The whole stage's life: the fire, the owl, the living room, the train, the
+/// The whole stage's life: the fire, the owl, the places drawn over them, the
 /// avatar's idle life, the place on screen, what the performance asks and the
 /// costume. One [step] per frame gives every value to write.
 class StageLife {
@@ -112,13 +120,35 @@ class StageLife {
       _avatar = AvatarLife(seeds.nextInt(1 << 30)),
       _room = LivingRoomLife(seeds.nextInt(1 << 30)),
       _train = TrainLife(seeds.nextInt(1 << 30)),
-      _costume = CostumeLife(seeds.nextInt(1 << 30));
+      _costume = CostumeLife(seeds.nextInt(1 << 30)),
+      _later = <CoveringLife>[
+        LibraryLife(seeds.nextInt(1 << 30)),
+        CafeLife(seeds.nextInt(1 << 30)),
+        BeachLife(seeds.nextInt(1 << 30)),
+        ForestLife(seeds.nextInt(1 << 30)),
+        ShipLife(seeds.nextInt(1 << 30)),
+        WorkshopLife(seeds.nextInt(1 << 30)),
+        GreenhouseLife(seeds.nextInt(1 << 30)),
+      ];
 
   final List<StageLifePart> _campfire;
   final AvatarLife _avatar;
   final LivingRoomLife _room;
   final TrainLife _train;
   final CostumeLife _costume;
+
+  /// The places whose pictures are loaded when they are wanted.
+  final List<CoveringLife> _later;
+
+  /// The places drawn over the campfire, the hut and the rooftop, each over the
+  /// ones before it, and how much of each shows (0..1).
+  late final List<CoveringLife> _covers = <CoveringLife>[
+    _room,
+    _train,
+    ..._later,
+  ];
+  late final List<double> _shown = List<double>.filled(_covers.length, 0);
+
   final StageLifeFrame _frame = StageLifeFrame();
 
   /// Reduced motion: no wind in the hair, small idle head moves, a steady
@@ -128,7 +158,7 @@ class StageLife {
   // ---- place
   StagePlace _place = StagePlace.campfire;
   StagePlace? _settled = StagePlace.campfire;
-  double _w1 = 0, _w2 = 0, _w3 = 0, _w4 = 0;
+  double _w1 = 0, _w2 = 0;
 
   // ---- the fire's light, smoothed under reduced motion
   bool _lightKnown = false;
@@ -170,14 +200,11 @@ class StageLife {
         _frame.glow = 1;
       }
     }
-    if (place == StagePlace.livingRoom || _w3 > 0) {
-      _room
-        ..calm = reduceMotion
-        ..advance(_frame);
-    }
-    if (place == StagePlace.trainCompartment || _w4 > 0) {
-      if (_w4 == 0) _train.board();
-      _train
+    for (int i = 0; i < _covers.length; i++) {
+      final CoveringLife cover = _covers[i];
+      if (place != cover.place && _shown[i] == 0) continue;
+      if (_shown[i] == 0) cover.arrive();
+      cover
         ..calm = reduceMotion
         ..advance(_frame);
     }
@@ -196,24 +223,42 @@ class StageLife {
 
   /// The user touched [touch] (ignored in a place that does not have it).
   void touch(StageTouch touch) {
-    if (_place == _placeOf(touch)) _frame.touches.add(touch);
+    if (_touchable.contains(touch)) _frame.touches.add(touch);
   }
 
-  static StagePlace _placeOf(StageTouch touch) => switch (touch) {
-    StageTouch.fire || StageTouch.owl => StagePlace.campfire,
-    StageTouch.lamp || StageTouch.cat => StagePlace.livingRoom,
-    StageTouch.curtain => StagePlace.trainCompartment,
+  /// A finger wipes the window at ([x], [y]), in the place's own px (ignored in
+  /// a place without a window to wipe).
+  void wipe(double x, double y) {
+    if (!_touchable.contains(StageTouch.window)) return;
+    _frame.rubs.add((x, y));
+    _frame.touches.add(StageTouch.window);
+  }
+
+  /// The life of the place on screen, or null for the ones drawn first.
+  CoveringLife? get _here =>
+      _covers.where((CoveringLife cover) => cover.place == _place).firstOrNull;
+
+  Set<StageTouch> get _touchable =>
+      _here?.touches ??
+      (_place == StagePlace.campfire
+          ? const <StageTouch>{StageTouch.fire, StageTouch.owl}
+          : const <StageTouch>{});
+
+  /// The lamp of the place on screen, or the living room's.
+  LampLife get _lamp => switch (_here) {
+    final LampLife here => here,
+    _ => _room,
   };
 
-  /// Whether the living room's lamp is lit.
-  bool get lampOn => _room.lampOn;
+  /// Whether that lamp is lit.
+  bool get lampOn => _lamp.lampOn;
 
-  /// Lights the lamp or puts it out, as a touch would; from another place,
-  /// the living room will be found that way.
+  /// Lights the lamp or puts it out, as a touch would; from a place without
+  /// one, the living room will be found that way.
   void setLamp({required bool on}) {
-    if (_place != StagePlace.livingRoom) {
+    if (_here is! LampLife) {
       _room.lampOn = on;
-    } else if (_room.lampOn != on) {
+    } else if (_lamp.lampOn != on) {
       touch(StageTouch.lamp);
     }
   }
@@ -269,6 +314,20 @@ class StageLife {
   /// The place whose picture is fully on screen, or null while two mix.
   StagePlace? get settledPlace => _settled;
 
+  /// The place the avatar is in or on its way to.
+  StagePlace get place => _place;
+
+  /// Every place that shows, whole or in part.
+  Set<StagePlace> get onScreen => <StagePlace>{
+    _place,
+    for (int i = 0; i < _covers.length; i++)
+      if (_shown[i] > 0) _covers[i].place,
+  };
+
+  /// The view model numbers of the places that do not move sideways.
+  Iterable<String> get coveringNumbers =>
+      _covers.map((CoveringLife cover) => cover.opacity);
+
   bool get _away => _settled != null && _settled != StagePlace.campfire;
 
   /// Shows [place] at once, without a cross-fade (the first frame).
@@ -277,12 +336,12 @@ class StageLife {
     _settled = place;
     _w1 = _hutWeight(place);
     _w2 = _roofWeight(place);
-    _w3 = place == StagePlace.livingRoom ? 1 : 0;
-    _w4 = place == StagePlace.trainCompartment ? 1 : 0;
+    for (int i = 0; i < _covers.length; i++) {
+      _shown[i] = place == _covers[i].place ? 1 : 0;
+    }
   }
 
-  // The rooftop is drawn over the hut, the hut over the campfire. The living
-  // room covers all three, the train covers everything.
+  // The rooftop is drawn over the hut, the hut over the campfire.
   static double _hutWeight(StagePlace place) =>
       place == StagePlace.mountainHut || place == StagePlace.rooftop ? 1 : 0;
   static double _roofWeight(StagePlace place) =>
@@ -460,25 +519,31 @@ class StageLife {
   /// Eases the cross-fade towards [place] and writes what depends on it.
   void _show(double dt, StagePlace place) {
     _place = place;
-    final bool room = place == StagePlace.livingRoom;
-    final bool train = place == StagePlace.trainCompartment;
-    // On the way to the living room or the train, what it covers stays as it
-    // is.
-    final double t1 = room || train ? _w1 : _hutWeight(place);
-    final double t2 = room || train ? _w2 : _roofWeight(place);
-    final double t3 = train ? _w3 : (room ? 1 : 0);
-    final double t4 = train ? 1 : 0;
-    // On the way out, the next place is already there underneath.
-    final bool hidden = _w3 == 1 || _w4 == 1;
-    _w1 = hidden ? t1 : glide(_w1, t1, _fadeSpeed, dt);
-    _w2 = hidden ? t2 : glide(_w2, t2, _fadeSpeed, dt);
-    _w3 = _w4 == 1 ? t3 : glide(_w3, t3, _fadeSpeed, dt);
-    _w4 = glide(_w4, t4, _fadeSpeed, dt);
-    if (reduceMotion ||
-        ((_w1 - t1).abs() < _fadeDone &&
-            (_w2 - t2).abs() < _fadeDone &&
-            (_w3 - t3).abs() < _fadeDone &&
-            (_w4 - t4).abs() < _fadeDone)) {
+    final int count = _covers.length;
+    final int over = _covers.indexWhere(
+      (CoveringLife cover) => cover.place == place,
+    );
+    // On the way to a covering place, what it covers stays as it is.
+    final double t1 = over < 0 ? _hutWeight(place) : _w1;
+    final double t2 = over < 0 ? _roofWeight(place) : _w2;
+    // On the way out, the next place is already there underneath: what a whole
+    // place hides changes at once.
+    bool hidden = false;
+    bool there = true;
+    double ease(double from, double to) {
+      final double next = hidden ? to : glide(from, to, _fadeSpeed, dt);
+      if ((next - to).abs() >= _fadeDone) there = false;
+      return next;
+    }
+
+    for (int i = count - 1; i >= 0; i--) {
+      final double from = _shown[i];
+      _shown[i] = ease(from, i == over ? 1 : (i < over ? from : 0));
+      hidden = hidden || from == 1;
+    }
+    _w1 = ease(_w1, t1);
+    _w2 = ease(_w2, t2);
+    if (reduceMotion || there) {
       jumpTo(place);
     } else {
       _settled = null;
@@ -486,33 +551,34 @@ class StageLife {
 
     final Map<String, double> n = _frame.numbers;
     final Map<String, int> c = _frame.colors;
-    int light(int fire, int hut, int roof, int room, int train) => mixColor(
-      mixColor(mixColor(mixColor(fire, hut, _w1), roof, _w2), room, _w3),
-      train,
-      _w4,
+    double strength = n['rimA']!;
+    strength += (_hutRimStrength - strength) * _w1;
+    strength += (_roofRimStrength - strength) * _w2;
+    PlaceLight light = (
+      lit: mixColor(mixColor(c['cLit']!, _hutLit, _w1), _roofLit, _w2),
+      shade: mixColor(mixColor(c['cShade']!, _hutShade, _w1), _roofShade, _w2),
+      rim: mixColor(mixColor(c['cRim']!, _hutRim, _w1), _roofRim, _w2),
+      rimStrength: strength,
     );
-    c['cLit'] = light(c['cLit']!, _hutLit, _roofLit, _room.lit, _train.lit);
-    c['cShade'] = light(
-      c['cShade']!,
-      _hutShade,
-      _roofShade,
-      _room.shade,
-      _train.shade,
-    );
-    c['cRim'] = light(c['cRim']!, _hutRim, _roofRim, _room.rim, _train.rim);
-    final double hutRim = n['rimA']! + (_hutRimStrength - n['rimA']!) * _w1;
-    final double roofRim = hutRim + (_roofRimStrength - hutRim) * _w2;
-    final double roomRim = roofRim + (_room.rimStrength - roofRim) * _w3;
-    n['rimA'] = roomRim + (_train.rimStrength - roomRim) * _w4;
-    n['fire'] = n['fire']! * (1 - _w2) * (1 - _w3) * (1 - _w4);
+    double open = 1, left = 0;
+    for (int i = 0; i < count; i++) {
+      final CoveringLife cover = _covers[i];
+      final double k = _shown[i];
+      light = mixLight(light, cover.light, k);
+      left += (cover.leftLight - left) * k;
+      open *= 1 - k;
+      n[cover.opacity] = k;
+    }
+    c['cLit'] = light.lit;
+    c['cShade'] = light.shade;
+    c['cRim'] = light.rim;
+    n['rimA'] = light.rimStrength;
+    n['lumiereGauche'] = left;
+    n['fire'] = n['fire']! * (1 - _w2) * open;
     // What is fully covered is not drawn.
-    n['bgFeu'] = _w3 == 1 || _w4 == 1 ? 0 : 1;
+    n['bgFeu'] = open == 0 ? 0 : 1;
     n['bgRefuge'] = _w2 > .99 ? 0 : _w1;
     n['bgToits'] = _w2;
-    n['bgSalon'] = _w3;
-    n['bgTrain'] = _w4;
-    // The lamp stands on the other side of the avatar than the fire.
-    n['lumiereGauche'] = _w3 * (1 - _w4);
     n['zoom'] = 1;
     n['camX'] = 416;
     n['camY'] = 624;

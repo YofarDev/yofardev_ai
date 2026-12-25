@@ -15,6 +15,8 @@ ROOT: Path = Path(__file__).resolve().parents[3]
 PALETTE: Path = ROOT / "lib/core/design/tokens/app_palette.dart"
 AVATAR_SCENE: Path = ROOT / "lib/core/models/avatar_scene.dart"
 V14_SCENES: tuple[str, ...] = ("forestCabin", "trainCompartment", "library")
+# On the drawn stage only (rive/ghibli): no file of their own, so no script here.
+DRAWN_ONLY: set[str] = {"workshop", "greenhouse"}
 
 
 def dart_scenes() -> set[str]:
@@ -147,7 +149,7 @@ def test_scene_lights_match_art_bible() -> None:
     art_bible.SCENES (key x/y = cos/sin of key_dir to 3 digits)."""
     palette: dict[str, str] = dart_palette()
     lights: dict[str, dict[str, str]] = dart_scene_lights()
-    assert set(lights) == {sc for sc in SCENES if not dart_pending(sc)}
+    assert set(lights) - DRAWN_ONLY == {sc for sc in SCENES if not dart_pending(sc)}
     for scene, s in SCENES.items():
         if dart_pending(scene):
             continue

@@ -162,6 +162,30 @@ abstract final class SceneLights {
         fogColor: AppPalette.libraryFog.toARGB32(),
         flicker: 0.1,
       ),
+      AvatarScene.workshop => LightRig(
+        keyColor: AppPalette.workshopKey.toARGB32(),
+        keyIntensity: 0.85,
+        keyX: 0.866,
+        keyY: 0.5,
+        rimColor: AppPalette.workshopRim.toARGB32(),
+        rimIntensity: _rimIntensity,
+        ambientColor: AppPalette.workshopAmbient.toARGB32(),
+        ambientAmount: _ambientAmount,
+        fogColor: AppPalette.workshopFog.toARGB32(),
+        flicker: 0.0,
+      ),
+      AvatarScene.greenhouse => LightRig(
+        keyColor: AppPalette.greenhouseKey.toARGB32(),
+        keyIntensity: 0.8,
+        keyX: 0.643,
+        keyY: 0.766,
+        rimColor: AppPalette.greenhouseRim.toARGB32(),
+        rimIntensity: _rimIntensity,
+        ambientColor: AppPalette.greenhouseAmbient.toARGB32(),
+        ambientAmount: _ambientAmount,
+        fogColor: AppPalette.greenhouseFog.toARGB32(),
+        flicker: 0.05,
+      ),
     };
   }
 }

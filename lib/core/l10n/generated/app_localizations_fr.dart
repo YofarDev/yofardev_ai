@@ -821,4 +821,25 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stagePropCurtain => 'Tirer le rideau';
+
+  @override
+  String get sceneWorkshop => 'Atelier d’hydravions';
+
+  @override
+  String get sceneGreenhouse => 'Serre';
+
+  @override
+  String get stagePropWave => 'Appeler une vague';
+
+  @override
+  String get stagePropBranch => 'Secouer la branche';
+
+  @override
+  String get stagePropPlane => 'Lancer l’hélice';
+
+  @override
+  String get stagePropWater => 'Toucher l’eau';
+
+  @override
+  String get stagePropStorm => 'Appeler un éclair';
 }

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'covering_life.dart';
 import 'stage_life_frame.dart';
 
 // ---- the landscape: how long one strip is before it repeats (px of the
@@ -34,25 +35,21 @@ const double _drawingsPerSecond = 10, _lightSpeed = 8;
 // How much of the sun a passing shade takes.
 const double _passingShade = .16;
 
-/// The light on the avatar: lit side, shaded side, rim, and the rim's
-/// strength.
-typedef _Light = ({int lit, int shade, int rim, double rimStrength});
-
-const _Light _day = (
+const PlaceLight _day = (
   lit: 0xFFFFF6EE,
   shade: 0xFFF4E8E2,
   rim: 0xFFFFFFFF,
   rimStrength: .45,
 );
 // Warm and soft, through the cloth.
-const _Light _curtained = (
+const PlaceLight _curtained = (
   lit: 0xFFE8CCB2,
   shade: 0xFFC8ACA2,
   rim: 0xFFFFE2B8,
   rimStrength: .2,
 );
 // Only the ceiling lamp, dim.
-const _Light _tunnel = (
+const PlaceLight _tunnel = (
   lit: 0xFFB29A86,
   shade: 0xFF9690A6,
   rim: 0xFFFFD9A0,
@@ -62,11 +59,17 @@ const _Light _tunnel = (
 /// The train by day: the landscape going by, the curtains, the tunnel, and the
 /// light the window throws on the avatar.
 ///
-/// The light is given by [lit], [shade], [rim] and [rimStrength], not written
-/// in the frame: the place on screen decides which light the avatar gets.
-class TrainLife implements StageLifePart {
-  TrainLife([int? seed]) : _random = math.Random(seed) {
-    board();
+/// Under reduced motion the landscape barely drifts, nothing shakes, no tunnel.
+class TrainLife extends CoveringLife {
+  TrainLife([int? seed])
+    : _random = math.Random(seed),
+      super(
+        place: StagePlace.trainCompartment,
+        opacity: 'bgTrain',
+        light: _day,
+        touches: const <StageTouch>{StageTouch.curtain},
+      ) {
+    arrive();
     for (int i = 0; i < _strips.length; i++) {
       _phases[i] = _random.nextDouble();
     }
@@ -74,16 +77,8 @@ class TrainLife implements StageLifePart {
 
   final math.Random _random;
 
-  /// Reduced motion: the landscape barely drifts, nothing shakes, no tunnel.
-  bool calm = false;
-
   /// Whether the curtains are open (or on their way there).
   bool curtainOpen = true;
-
-  int lit = _day.lit;
-  int shade = _day.shade;
-  int rim = _day.rim;
-  double rimStrength = _day.rimStrength;
 
   final List<double> _phases = List<double>.filled(_strips.length, 0);
 
@@ -104,7 +99,8 @@ class TrainLife implements StageLifePart {
 
   /// The avatar gets on: daylight, and a while before the first tunnel. The
   /// curtains stay as they were left.
-  void board() {
+  @override
+  void arrive() {
     _tunnelAt = null;
     _dark = 0;
     _tunnelIn = _between(_firstMin, _firstMax);
@@ -128,7 +124,7 @@ class TrainLife implements StageLifePart {
     _pass(frame);
     _enterTunnel(frame);
     _curtains(frame);
-    _light(frame);
+    _shine(frame);
   }
 
   void _pass(StageLifeFrame frame) {
@@ -178,7 +174,7 @@ class TrainLife implements StageLifePart {
     _open = glide(_open, 1 - _curtain / _closed, _lightSpeed, frame.dt);
   }
 
-  void _light(StageLifeFrame frame) {
+  void _shine(StageLifeFrame frame) {
     final double t = frame.t;
     final double cloud = calm
         ? 0
@@ -186,16 +182,6 @@ class TrainLife implements StageLifePart {
               (.5 + .3 * math.sin(t * .43) + .2 * math.sin(t * 1.13 + 2));
     final double sun = _open * (1 - cloud);
     frame.numbers['trainJour'] = sun * (1 - _dark);
-    lit = mixColor(mixColor(_curtained.lit, _day.lit, sun), _tunnel.lit, _dark);
-    shade = mixColor(
-      mixColor(_curtained.shade, _day.shade, sun),
-      _tunnel.shade,
-      _dark,
-    );
-    rim = mixColor(mixColor(_curtained.rim, _day.rim, sun), _tunnel.rim, _dark);
-    final double strength =
-        _curtained.rimStrength +
-        (_day.rimStrength - _curtained.rimStrength) * sun;
-    rimStrength = strength + (_tunnel.rimStrength - strength) * _dark;
+    light = mixLight(mixLight(_curtained, _day, sun), _tunnel, _dark);
   }
 }

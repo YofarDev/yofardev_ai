@@ -20,6 +20,8 @@ const Map<AvatarScene, Color> _accents = <AvatarScene, Color>{
   AvatarScene.forestCabin: Color(0xFFA6CF6E),
   AvatarScene.trainCompartment: Color(0xFFF59AB5),
   AvatarScene.library: Color(0xFFE9CF6A),
+  AvatarScene.workshop: Color(0xFFFFB38A),
+  AvatarScene.greenhouse: Color(0xFF8FD6A4),
 };
 
 Color _container(Color accent) =>

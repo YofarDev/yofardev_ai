@@ -24,6 +24,8 @@ class AppPalette {
   static const Color forestCabinAccent = Color(0xFFA6CF6E);
   static const Color trainCompartmentAccent = Color(0xFFF59AB5);
   static const Color libraryAccent = Color(0xFFE9CF6A);
+  static const Color workshopAccent = Color(0xFFFFB38A);
+  static const Color greenhouseAccent = Color(0xFF8FD6A4);
 
   /// [livingRoomAccent] at the look's 35 % glow alpha (0x59).
   static const Color livingRoomGlow = Color(0x59F4B860);
@@ -74,6 +76,16 @@ class AppPalette {
   static const Color libraryRim = Color(0xFF8AA4CC);
   static const Color libraryAmbient = Color(0xFF1C1612);
   static const Color libraryFog = Color(0x33706A78);
+
+  // The seaplane workshop and the greenhouse (drawn stage only).
+  static const Color workshopKey = Color(0xFFFFD48A);
+  static const Color workshopRim = Color(0xFF9CC4DC);
+  static const Color workshopAmbient = Color(0xFF2A2230);
+  static const Color workshopFog = Color(0x33E8C4A0);
+  static const Color greenhouseKey = Color(0xFFFFE0A0);
+  static const Color greenhouseRim = Color(0xFFBFE8D0);
+  static const Color greenhouseAmbient = Color(0xFF1A2A26);
+  static const Color greenhouseFog = Color(0x33A8C4B4);
 
   // The neutral daylight the scene rigs lean toward by day
   // (`SceneLights.at`): a pale warm key and a cool sky fill.

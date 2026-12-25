@@ -68,7 +68,7 @@ void main() {
     scene: scene,
   );
 
-  testWidgets('shows the five drawn scenes with their English names', (
+  testWidgets('shows the twelve scenes with their English names', (
     WidgetTester tester,
   ) async {
     await openSheet(tester);
@@ -79,17 +79,24 @@ void main() {
       'Rooftop',
       'Living room',
       'Train compartment',
+      'Library',
+      'Café',
+      'Beach',
+      'Forest cabin',
+      'Deep space',
+      'Seaplane workshop',
+      'Greenhouse',
     ]) {
       expect(find.text(name), findsOneWidget, reason: name);
     }
     for (final AvatarScene scene in AvatarScene.values) {
       expect(
         find.byKey(ValueKey<String>('scene-tile-${scene.name}')),
-        AvatarScene.drawn.contains(scene) ? findsOneWidget : findsNothing,
+        findsOneWidget,
         reason: scene.name,
       );
     }
-    // a row of three, a row of two
+    // four rows of three
     final Set<double> rows = <double>{
       for (final AvatarScene scene in AvatarScene.drawn)
         tester
@@ -98,7 +105,7 @@ void main() {
             )
             .dy,
     };
-    expect(rows, hasLength(2));
+    expect(rows, hasLength(4));
     expect(tester.takeException(), isNull);
   });
 
@@ -114,17 +121,6 @@ void main() {
     ]) {
       expect(find.text(name), findsOneWidget, reason: name);
     }
-  });
-
-  testWidgets('a stored scene without a drawing marks the campfire', (
-    WidgetTester tester,
-  ) async {
-    h.avatar.state = state(scene: AvatarScene.beach);
-    await openSheet(tester);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    await tester.tap(find.text('Campfire'));
-    await tester.pumpAndSettle();
-    expect(requests, isEmpty);
   });
 
   // A 1x1 transparent PNG: a poster that is bundled and decodes.

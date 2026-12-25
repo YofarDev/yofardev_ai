@@ -2,11 +2,11 @@
 
 Decision of 2026-12-24: the avatar and the scenes are redone in a retro Ghibli
 style, 2D, drawn as images and animated in one Rive file. This document says how
-the new stage replaces the old one in the app. New places come later.
+the new stage replaces the old one in the app.
 
 ## What is on screen
 
-`assets/rive/stage.riv` (3.4 MB, generator in `rive/ghibli/`, `./build.sh`) holds
+`assets/rive/stage.riv` (3.7 MB, generator in `rive/ghibli/`, `./build.sh`) holds
 **one artboard, 832 x 1248, with the place and the avatar together**, drawn with
 `Fit.cover`. It has no logic of its own: Dart writes every number, every frame.
 
@@ -16,12 +16,21 @@ the new stage replaces the old one in the app. New places come later.
 | Hut | `mountainHut` | the avatar |
 | Rooftop | `rooftop` | the avatar |
 | Living room, at night | `livingRoom` | the lamp, the cat, clouds, plants, the windows of the city; the lamp and the cat can be touched |
+| Train | `trainCompartment` | the landscape, the curtains, a tunnel now and then; the curtains can be touched |
+| Library, stormy night | `library` | rain, clouds, lightning that lights the room, a clock at the real time and its pendulum; touch the lamp, the clock (it chimes), the window (a flash, then the thunder) |
+| Café, rainy evening | `cafe` | rain, people in the street, steam, a cat asleep; the window fogs up and a finger wipes it; touch the machine for an espresso |
+| Beach | `beach` | clouds, waves that wet the sand, birds far away, a gull; touch the gull (it flies off and comes back) or the sea |
+| Forest cabin | `forestCabin` | wind in the branches, rays of sun, falling leaves, birds, a squirrel; touch the squirrel (it runs away) or the branch (leaves fall) |
+| Spaceship | `deepSpace` | a planet and its clouds, meteors, a shuttle, a radio, a fern; touch the lamp on its chain (day or night in the cabin) or the porthole (the shuttle goes by) |
+| Seaplane workshop | `workshop` | a red plane that hangs, the sea in the doorway, dust in the light, gulls, a seaplane that goes by; touch the propeller or the doorway |
+| Greenhouse in the rain | `greenhouse` | mist, ivy, big leaves, drops in a basin, a butterfly; touch the bulb, the plant or the water |
 
-The other five scenes have no drawing yet. The avatar wears the pink hoodie or one of three
+Every one of these seven rests under reduced motion: no flash, nobody passing, small sways.
+The last two are new values of `AvatarScene`, only drawn here. The avatar wears the pink hoodie or one of three
 costumes: Batman, RoboCop, the Singularity (`AvatarCostume.drawn`); no other clothes are drawn.
 A stored costume that is not drawn shows the hoodie (`costume.onStage`).
 The enums keep all their values (stored chats stay readable). What the app offers is
-`AvatarScene.drawn` (these five). A stored scene that is not drawn shows the
+`AvatarScene.drawn` (all twelve now). A stored scene that is not drawn shows the
 campfire (`scene.onStage`), which is also the new default.
 
 ## View model `Ghibli`
@@ -45,6 +54,21 @@ compartment is), `trainSecousse` (0..1, how much the train rocks the small thing
 `rimA`, `zoom` (1), `camX` (416), `camY` (624), `parallax`, `nuit`, `gust`,
 `flambe` (leave them alone). Boolean `wave`. Colours `cLit`, `cShade`,
 `cRim`. Triggers `braisesA`, `braisesB`.
+
+The seven later places. Each has its opacity (`bg*`, 0..1) and is written by its own life,
+only while it shows. Unless said otherwise a number goes from 0 to 1; those that say
+"phase" wrap. `pluieA`, `pluieB` (phases) are the rain of the library, the café and the
+greenhouse. The exact range of each is checked by `places_life_test.dart`.
+
+| Place | Numbers |
+| --- | --- |
+| Library `bgBiblio` | `biblioLampe`, `biblioHalo` (the lamp), `biblioNuagesA`, `biblioNuagesB` (phases), `eclair` (the flash), `foudreVue` and `foudre` (0, 1, 2: which bolt), `biblioHeure`, `biblioMinute` (one turn of each hand), `biblioBalancier` (-1..1) |
+| Café `bgCafe` | `cafeNuagesA`, `cafeNuagesB` (phases), `cafePassant` (where the passer-by is), `cafePassantPas`, `cafeBuee0` to `23` (the fog, one square each), `cafeTasse`, `cafeCoule`, `cafePlein`, `cafeServie`, `cafeFumet`, `cafeVapeur` (the espresso), `cafeChatSouffle`, `cafeLampes`, `cafeReverbere` |
+| Beach `bgPlage` | `plageNuagesA` to `C` (phases), `plageVague` (0..1.5), `plageVagueB`, `plageMouille` (wet sand), `plageOiseaux`, `plageMouette` (1 on its post), `plageMouetteTete`, `plageMouetteCorps`, `plageVol` (1 in flight), `plageVolX`, `plageVolY` (px), `plageVolTaille`, `plageVolSens`, `plageVolPente`, `plageAiles` |
+| Forest `bgForet` | `foretVentA` to `C` (sways, signed), `foretRayonA`, `foretRayonB`, `foretTaches`, `foretPoussiere`, `foretLampe`, `foretOiseaux`, `foretFeuille0` to `9` + `X`, `Y`, `R`, `T` (the falling leaves), `foretEcureuil`, and + `X`, `Y`, `R`, `Pose` (0, 1, 2), `Sens`, `Queue`, `Souffle` |
+| Spaceship `bgVaisseau` | `vaisseauNuit` (the cabin's lamps out), `vaisseauLampes`, `vaisseauEtoiles`, `vaisseauNuages` (phase), `vaisseauMeteore`, `vaisseauMeteoreT`, `vaisseauNavette` (where the shuttle is), `vaisseauChaine` (radians), `vaisseauChaineY` (px), `vaisseauFougere` (radians), `vaisseauRadio` |
+| Workshop `bgAtelier` | `atelierNuages` (phase), `atelierVol`, `atelierMouettes` (how far each has gone), `atelierHelice` (radians), `atelierFlou` (the propeller's blur), `atelierBalance` (radians), `atelierSoleil`, `atelierPoussiere`, `atelierLampe` |
+| Greenhouse `bgSerre` | `serreAmpoule` (the bulb), `serreLampe`, `serreBrumeA`, `serreBrumeB`, `serreLierre` (-1..1), `serreFeuilleA` to `C`, `serrePot` (radians), `serreGoutte`, `serreGoutteY`, `serreOndeA`, `serreOndeB` (the drop and its rings), `serrePapillonX`, `Y` (px), `R`, `serreAiles` |
 
 Costumes (the costume's life writes these): `tenue_corps` (0 the hoodie, 1 Batman, 2
 RoboCop; whole numbers only), `tenue_robot`, `tenue_espace` (1 while RoboCop, the
@@ -75,6 +99,17 @@ Light per place (lit, shade, rim, rim strength):
 | Train, daylight | FFF6EE | F4E8E2 | FFFFFF | 0.45 |
 | Train, curtains drawn | E8CCB2 | C8ACA2 | FFE2B8 | 0.20 |
 | Train, tunnel | B29A86 | 9690A6 | FFD9A0 | 0.12 |
+| Library, lamp on | F6D3B2 | 7A83AE | FFC272 | 0.74 |
+| Library, lamp off | 7F90C6 | B2BCE2 | 6F96E0 | 0.34 |
+| Library, lightning | E2ECFF | 8FA2D4 | F4F8FF | 1 |
+| Café | F9DAB8 | 8E86AC | FFC884 | 0.68 |
+| Beach | FFF7E8 | A6B8DC | FFF2CC | 0.60 |
+| Forest cabin | F4F2CE | 7F9E94 | FFF0B0 | 0.66 |
+| Spaceship, lamps on (from the left) | F7D9BE | 7C8CBA | FFC284 | 0.68 |
+| Spaceship, lamps out | 7591C4 | A0BCE4 | 7CCBF4 | 0.62 |
+| Workshop | F6D2AC | 8C7F9C | FFD894 | 0.86 |
+| Greenhouse, bulb on | F1E6C6 | 7C9E92 | FFDC98 | 0.66 |
+| Greenhouse, bulb off | B4CFBE | 6F8E90 | C2EAD4 | 0.42 |
 
 A change of place is a cross-fade: `w1` goes to 1 for the hut and the rooftop, `w2`
 for the rooftop, `w3` for the living room, `w4` for the train, all eased at 6 per second. On the way to
@@ -82,6 +117,9 @@ the living room `w1` and `w2` stay where they are, and on the way out they are s
 once: the place underneath never changes in view. The train does the same over all of them. Colours and
 `rimA` go from the fire's to the hut's by `w1`, then to the rooftop's by `w2`,
 then to the living room's by `w3`, then to the train's by `w4`.
+The seven later places come after the train in the same way, one over the other
+(`StageLife._covers`): each mixes its light over what is under it, and what is fully
+covered is not drawn.
 `bgRefuge` = `w1` (0 once `w2` > 0.99), `bgToits` = `w2`, `fire` x (1 - `w2`) x
 (1 - `w3`) x (1 - `w4`), `bgSalon` = `w3`, `lumiereGauche` = `w3` x (1 - `w4`), `bgTrain` = `w4`.
 
@@ -121,8 +159,10 @@ bgToits) x (1 - bgSalon) x (1 - bgTrain), where `visible` is the width of the ar
   `bed_tunnel.wav` (0.050) inside the tunnel, all halved while the voice speaks; one-shots `owl_0`
   (0.45), `embers_0`, `embers_1` (0.8), `lamp_0`, `purr_0`, `curtain_0` (0.6), `cloth_*`
   on a change of costume, `servo_0`, `servo_1` (0.3) for RoboCop's neck. The beds
-  are quiet on purpose, like the old ones: they never compete with the voice. No
-  rain: the new places do not draw it.
+  are quiet on purpose, like the old ones: they never compete with the voice. The
+  later places have one bed each (`AmbientBedService.placeBeds`) and their own one-shots
+  (`FoleyService.variants`): thunder, chime, steam, wipe, gull, wings, leaves, scurry,
+  switch, radio, propeller, drip.
 
 ## Left out on purpose, for now
 

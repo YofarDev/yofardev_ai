@@ -10,19 +10,28 @@ enum AvatarScene {
   mountainHut,
   forestCabin,
   trainCompartment,
-  library;
+  library,
+  workshop,
+  greenhouse;
 
   /// The scene used when nothing else is set (new chats, unmappable values).
   static const AvatarScene defaultScene = AvatarScene.campfire;
 
-  /// The scenes the stage has a drawing for: the only ones offered to the user
-  /// and the LLM. The others stay in the enum so stored chats still load.
+  /// The scenes the stage has a drawing for, in the order they are offered to
+  /// the user and the LLM.
   static const List<AvatarScene> drawn = <AvatarScene>[
     AvatarScene.campfire,
     AvatarScene.mountainHut,
     AvatarScene.rooftop,
     AvatarScene.livingRoom,
     AvatarScene.trainCompartment,
+    AvatarScene.library,
+    AvatarScene.cafe,
+    AvatarScene.beach,
+    AvatarScene.forestCabin,
+    AvatarScene.deepSpace,
+    AvatarScene.workshop,
+    AvatarScene.greenhouse,
   ];
 
   /// What the stage shows for this scene: itself when drawn, else the
@@ -40,12 +49,44 @@ enum AvatarScene {
       SceneEvent.lightsOff,
       SceneEvent.lightsOn,
     ],
-    _ => const <SceneEvent>[],
+    AvatarScene.library => const <SceneEvent>[
+      SceneEvent.lightning,
+      SceneEvent.clockChime,
+      SceneEvent.lightsOff,
+      SceneEvent.lightsOn,
+    ],
+    AvatarScene.cafe => const <SceneEvent>[SceneEvent.espresso],
+    AvatarScene.beach => const <SceneEvent>[
+      SceneEvent.bigWave,
+      SceneEvent.seagulls,
+    ],
+    AvatarScene.forestCabin => const <SceneEvent>[
+      SceneEvent.gust,
+      SceneEvent.lanternFlicker,
+    ],
+    AvatarScene.deepSpace => const <SceneEvent>[
+      SceneEvent.meteor,
+      SceneEvent.warp,
+      SceneEvent.alienShip,
+      SceneEvent.lightsOff,
+      SceneEvent.lightsOn,
+    ],
+    AvatarScene.workshop => const <SceneEvent>[
+      SceneEvent.plane,
+      SceneEvent.seagulls,
+    ],
+    AvatarScene.greenhouse => const <SceneEvent>[
+      SceneEvent.lightsOff,
+      SceneEvent.lightsOn,
+    ],
+    AvatarScene.rooftop ||
+    AvatarScene.mountainHut ||
+    AvatarScene.trainCompartment => const <SceneEvent>[],
   };
 
   /// Whether the scene is a diorama with depth planes, so its file reads the
-  /// parallax numbers (and the sensors are worth running). Every scene is one
-  /// today; the getter stays for a future scene without planes.
+  /// parallax numbers (and the sensors are worth running). The scenes that only
+  /// exist on the drawn stage are not.
   bool get isDiorama => switch (this) {
     AvatarScene.livingRoom ||
     AvatarScene.campfire ||
@@ -57,6 +98,7 @@ enum AvatarScene {
     AvatarScene.forestCabin ||
     AvatarScene.trainCompartment ||
     AvatarScene.library => true,
+    AvatarScene.workshop || AvatarScene.greenhouse => false,
   };
 
   /// The scene events this scene's `.riv` state machine can play.
@@ -121,6 +163,8 @@ enum AvatarScene {
       SceneEvent.clockChime,
       SceneEvent.rain,
     ],
+    // drawn stage only
+    AvatarScene.workshop || AvatarScene.greenhouse => drawnEvents,
   };
 }
 
@@ -204,6 +248,8 @@ const Map<String, AvatarScene> _legacyBackgroundToScene = <String, AvatarScene>{
   'forestCabin': AvatarScene.forestCabin,
   'trainCompartment': AvatarScene.trainCompartment,
   'library': AvatarScene.library,
+  'workshop': AvatarScene.workshop,
+  'greenhouse': AvatarScene.greenhouse,
   // Space and the rest of the urban set → deepSpace
   'deepSpace': AvatarScene.deepSpace,
   'street': AvatarScene.deepSpace,

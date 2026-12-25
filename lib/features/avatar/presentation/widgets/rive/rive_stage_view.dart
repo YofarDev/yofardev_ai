@@ -19,6 +19,7 @@ import '../../../domain/services/stage_life/stage_life_frame.dart';
 import '../../bloc/avatar_state.dart';
 import '../../rive/ghibli_stage_contract.dart';
 import '../../rive/mouth_anchor_source.dart';
+import '../../rive/stage_pictures.dart';
 import '../stage_camera.dart';
 import 'avatar_zone_hit_gate.dart';
 import 'mouth_anchor_reader.dart';
@@ -65,6 +66,69 @@ class RiveStageView extends StatefulWidget {
   /// not move sideways).
   static const Rect lampZone = Rect.fromLTRB(62, 535, 216, 795);
   static const Rect catZone = Rect.fromLTRB(577, 655, 756, 778);
+
+  /// The same for the places without a rule of their own.
+  static const Map<StagePlace, Map<StageTouch, Rect>> zones =
+      <StagePlace, Map<StageTouch, Rect>>{
+        StagePlace.livingRoom: <StageTouch, Rect>{
+          StageTouch.lamp: lampZone,
+          StageTouch.cat: catZone,
+        },
+        StagePlace.library: <StageTouch, Rect>{
+          StageTouch.clock: Rect.fromLTRB(113, 268, 300, 830),
+          StageTouch.lamp: Rect.fromLTRB(608, 515, 765, 815),
+          StageTouch.storm: Rect.fromLTRB(300, 70, 530, 520),
+        },
+        StagePlace.cafe: <StageTouch, Rect>{
+          StageTouch.espresso: Rect.fromLTRB(600, 470, 832, 840),
+          StageTouch.window: Rect.fromLTRB(273, 137, 551, 530),
+        },
+        StagePlace.beach: <StageTouch, Rect>{
+          StageTouch.seagull: Rect.fromLTRB(625, 720, 725, 840),
+          StageTouch.wave: Rect.fromLTRB(0, 690, 832, 900),
+        },
+        StagePlace.forestCabin: <StageTouch, Rect>{
+          StageTouch.squirrel: Rect.fromLTRB(520, 58, 654, 190),
+          StageTouch.branch: Rect.fromLTRB(230, 30, 560, 310),
+        },
+        StagePlace.deepSpace: <StageTouch, Rect>{
+          StageTouch.lamp: Rect.fromLTRB(150, 120, 225, 350),
+          StageTouch.planet: Rect.fromLTRB(226, 130, 645, 530),
+        },
+        StagePlace.workshop: <StageTouch, Rect>{
+          StageTouch.plane: Rect.fromLTRB(150, 185, 690, 380),
+          StageTouch.sky: Rect.fromLTRB(245, 415, 585, 535),
+        },
+        StagePlace.greenhouse: <StageTouch, Rect>{
+          StageTouch.lamp: Rect.fromLTRB(560, 170, 745, 430),
+          StageTouch.plant: Rect.fromLTRB(127, 535, 260, 710),
+          StageTouch.water: Rect.fromLTRB(615, 760, 832, 900),
+        },
+      };
+
+  /// What the avatar stands in front of: a touch on both is for the avatar.
+  static const Set<StageTouch> behindAvatar = <StageTouch>{
+    StageTouch.wave,
+    StageTouch.storm,
+  };
+
+  /// What a scene event sets off, as a touch would.
+  static const Map<SceneEvent, StageTouch> eventTouches =
+      <SceneEvent, StageTouch>{
+        SceneEvent.flare: StageTouch.fire,
+        SceneEvent.owlHoot: StageTouch.owl,
+        SceneEvent.lightning: StageTouch.storm,
+        SceneEvent.clockChime: StageTouch.clock,
+        SceneEvent.espresso: StageTouch.espresso,
+        SceneEvent.bigWave: StageTouch.wave,
+        SceneEvent.seagulls: StageTouch.seagull,
+        SceneEvent.gust: StageTouch.branch,
+        SceneEvent.lanternFlicker: StageTouch.lamp,
+        SceneEvent.meteor: StageTouch.planet,
+        SceneEvent.alienShip: StageTouch.shuttle,
+        SceneEvent.warp: StageTouch.warp,
+        SceneEvent.plane: StageTouch.sky,
+      };
 
   /// The train's curtains, in artboard px: tied on each side of the window, or
   /// drawn across it.
@@ -125,7 +189,7 @@ class RiveStageView extends StatefulWidget {
   /// The scene's place is fully on screen (also after a failed load).
   final ValueChanged<AvatarScene>? onSceneShown;
 
-  /// `fire`, `owl`, `lamp`, `cat` or `curtain`.
+  /// The name of the [StageTouch].
   final ValueChanged<String>? onPropTapped;
 
   /// `head` or `body`.
@@ -133,7 +197,7 @@ class RiveStageView extends StatefulWidget {
   final VoidCallback? onGestureDone;
   final ValueChanged<String>? onPresenceDone;
 
-  /// `owl`, `embers`, `lamp`, `purr`, `curtain`, `cloth` or `servo`.
+  /// The [StageSound.kind].
   final ValueChanged<String>? onSound;
 
   /// The train goes into its tunnel (true) or is out of it.
@@ -162,10 +226,15 @@ class RiveStageViewState extends State<RiveStageView>
   static const double _headRange = 0.8;
   static const double _browRange = 0.9;
   static const double _rubStride = 28;
+  static const Set<String> _rubs = <String>{'fire', 'window'};
 
   late final HeadMotionSolver _solver = widget.headSolver ?? HeadMotionSolver();
   late final StageLife _life = widget.life ?? StageLife();
   late final Ticker _ticker;
+
+  final StagePictures _pictures = StagePictures();
+  StagePlace? _asked;
+  bool _askedAlone = false;
 
   File? _file;
   _StageController? _controller;
@@ -191,7 +260,10 @@ class RiveStageViewState extends State<RiveStageView>
   bool _tunnel = false;
 
   Offset? _down;
-  Offset? _rubbedAt;
+
+  /// What the finger rubs (the fire, the café's window) and where it was last.
+  String? _rubbed;
+  Offset _rubbedAt = Offset.zero;
 
   /// The number [name] as the file holds it now (tests).
   @visibleForTesting
@@ -221,7 +293,14 @@ class RiveStageViewState extends State<RiveStageView>
     AvatarScene.rooftop => StagePlace.rooftop,
     AvatarScene.livingRoom => StagePlace.livingRoom,
     AvatarScene.trainCompartment => StagePlace.trainCompartment,
-    _ => StagePlace.campfire,
+    AvatarScene.library => StagePlace.library,
+    AvatarScene.cafe => StagePlace.cafe,
+    AvatarScene.beach => StagePlace.beach,
+    AvatarScene.forestCabin => StagePlace.forestCabin,
+    AvatarScene.deepSpace => StagePlace.deepSpace,
+    AvatarScene.workshop => StagePlace.workshop,
+    AvatarScene.greenhouse => StagePlace.greenhouse,
+    AvatarScene.campfire => StagePlace.campfire,
   };
 
   @override
@@ -286,16 +365,15 @@ class RiveStageViewState extends State<RiveStageView>
     if (state.sceneEvent.seq != _sceneSeq) {
       _sceneSeq = state.sceneEvent.seq;
       switch (state.sceneEvent.sceneEvent) {
-        case SceneEvent.flare:
-          _life.touch(StageTouch.fire);
-        case SceneEvent.owlHoot:
-          _life.touch(StageTouch.owl);
         case SceneEvent.lightsOn:
           _life.setLamp(on: true);
         case SceneEvent.lightsOff:
           _life.setLamp(on: false);
-        default:
-          break;
+        case final SceneEvent event:
+          final StageTouch? touch = RiveStageView.eventTouches[event];
+          if (touch != null) {
+            _life.touch(touch);
+          }
       }
     }
   }
@@ -315,6 +393,7 @@ class RiveStageViewState extends State<RiveStageView>
     _mouth?.dispose();
     _vm?.dispose();
     _controller?.dispose();
+    _pictures.dispose();
     _file?.dispose();
     super.dispose();
   }
@@ -325,9 +404,19 @@ class RiveStageViewState extends State<RiveStageView>
       file = await File.asset(
         GhibliStageContract.assetPath,
         riveFactory: widget.riveFactory ?? Factory.rive,
+        assetLoader: _pictures.keep,
       );
       if (file == null) {
         _fail('could not be decoded');
+        return;
+      }
+      final StagePlace first = _place;
+      if (mounted) {
+        await _pictures.want(<StagePlace>{first});
+      }
+      if (!mounted) {
+        _pictures.dispose();
+        file.dispose();
         return;
       }
       final _StageController controller = _StageController(
@@ -337,11 +426,6 @@ class RiveStageViewState extends State<RiveStageView>
           GhibliStageContract.stateMachine,
         ),
       );
-      if (!mounted) {
-        controller.dispose();
-        file.dispose();
-        return;
-      }
       _file = file;
       _controller = controller;
       final ViewModelInstance vm = controller.dataBind(DataBind.auto());
@@ -358,7 +442,7 @@ class RiveStageViewState extends State<RiveStageView>
       _gestureSeq = widget.avatarState.gestureEvent.seq;
       _sceneSeq = widget.avatarState.sceneEvent.seq;
       setState(() => _vm = vm);
-      _life.jumpTo(_place);
+      _life.jumpTo(first);
       _life.dress(widget.avatarState.avatar.costume, now: true);
       _step(0);
       // From the first advance on: before it the world transforms are not
@@ -427,7 +511,7 @@ class RiveStageViewState extends State<RiveStageView>
     final ActionUnits au = face.au;
     final StageLifeFrame frame = _life.step(
       lifeStep,
-      place: _place,
+      place: _nextPlace(),
       acting: StageActing(
         speaking: speaking,
         held:
@@ -452,6 +536,19 @@ class RiveStageViewState extends State<RiveStageView>
     _report(frame);
   }
 
+  /// The place to go to: the wanted one, or while its pictures load, the one
+  /// already there. Once arrived, the pictures of the others are freed.
+  StagePlace _nextPlace() {
+    final StagePlace wanted = _place;
+    final bool alone = _life.settledPlace == wanted;
+    if (wanted != _asked || alone != _askedAlone) {
+      _asked = wanted;
+      _askedAlone = alone;
+      _pictures.want(<StagePlace>{wanted, if (!alone) ..._life.onScreen});
+    }
+    return _pictures.ready(wanted) ? wanted : _life.place;
+  }
+
   static double _turn(double value) =>
       (value * _headRange).clamp(-_headRange, _headRange);
 
@@ -465,9 +562,10 @@ class RiveStageViewState extends State<RiveStageView>
     );
     _indoors =
         (1 - (frame.numbers['bgRefuge'] ?? 0)) *
-        (1 - (frame.numbers['bgToits'] ?? 0)) *
-        (1 - (frame.numbers['bgSalon'] ?? 0)) *
-        (1 - (frame.numbers['bgTrain'] ?? 0));
+        (1 - (frame.numbers['bgToits'] ?? 0));
+    for (final String name in _life.coveringNumbers) {
+      _indoors *= 1 - (frame.numbers[name] ?? 0);
+    }
     _writeCadre(vm);
     frame.colors.forEach((String name, int argb) {
       final _Colour? colour = _colours.putIfAbsent(name, () {
@@ -518,15 +616,7 @@ class RiveStageViewState extends State<RiveStageView>
   /// What the frame tells the app: sounds, the gesture's end, the place shown.
   void _report(StageLifeFrame frame) {
     for (final StageSound sound in frame.sounds) {
-      widget.onSound?.call(switch (sound) {
-        StageSound.owl => 'owl',
-        StageSound.embers0 || StageSound.embers1 => 'embers',
-        StageSound.lamp => 'lamp',
-        StageSound.purr => 'purr',
-        StageSound.curtain => 'curtain',
-        StageSound.cloth => 'cloth',
-        StageSound.servo => 'servo',
-      });
+      widget.onSound?.call(sound.kind);
     }
     if (_life.inTunnel != _tunnel) {
       _tunnel = _life.inTunnel;
@@ -559,12 +649,6 @@ class RiveStageViewState extends State<RiveStageView>
           return 'owl';
         }
         return RiveStageView.fireZone.contains(p) ? 'fire' : null;
-      case StagePlace.livingRoom:
-        final Offset p = RiveStageView.toArtboard(local, _size);
-        if (RiveStageView.lampZone.contains(p)) {
-          return 'lamp';
-        }
-        return RiveStageView.catZone.contains(p) ? 'cat' : null;
       case StagePlace.trainCompartment:
         final Offset p = RiveStageView.toArtboard(local, _size);
         if (!_life.curtainOpen) {
@@ -578,8 +662,16 @@ class RiveStageViewState extends State<RiveStageView>
                 RiveStageView.rightCurtainZone.contains(p)
             ? 'curtain'
             : null;
-      case StagePlace.mountainHut || StagePlace.rooftop:
-        return null;
+      case final StagePlace place:
+        final Offset p = RiveStageView.toArtboard(local, _size);
+        final StageTouch? touch = RiveStageView.zones[place]?.entries
+            .where((MapEntry<StageTouch, Rect> zone) => zone.value.contains(p))
+            .firstOrNull
+            ?.key;
+        return RiveStageView.behindAvatar.contains(touch) &&
+                _zoneAt(local) != null
+            ? null
+            : touch?.name;
     }
   }
 
@@ -609,7 +701,7 @@ class RiveStageViewState extends State<RiveStageView>
     final String? zone = _zoneAt(details.localPosition);
     final String? prop = _propAt(details.localPosition);
     if (prop != null) {
-      _touch(prop);
+      _rub(prop, details.localPosition);
       widget.onPropTapped?.call(prop);
     } else if (zone != null) {
       widget.onAvatarTapped?.call(zone);
@@ -618,21 +710,38 @@ class RiveStageViewState extends State<RiveStageView>
 
   void _onPanStart(DragStartDetails details) {
     final Offset? down = _down;
-    if (down == null || _propAt(down) != 'fire') {
-      _rubbedAt = null;
+    final String? prop = down == null ? null : _propAt(down);
+    _rubbed = _rubs.contains(prop) ? prop : null;
+    if (down == null || _rubbed == null) {
       return;
     }
-    _rubbedAt = details.localPosition;
-    _touch('fire');
-    widget.onPropTapped?.call('fire');
+    _rubbedAt = down;
+    _rub(prop!, down);
+    widget.onPropTapped?.call(prop);
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
-    final Offset? last = _rubbedAt;
-    if (last != null && (details.localPosition - last).distance > _rubStride) {
-      _rubbedAt = details.localPosition;
-      _touch('fire');
+    final String? prop = _rubbed;
+    if (prop == null) {
+      return;
     }
+    // A fast finger leaves no gap behind.
+    final Offset gone = details.localPosition - _rubbedAt;
+    final int steps = gone.distance ~/ _rubStride;
+    for (int i = 0; i < steps; i++) {
+      _rubbedAt += Offset.fromDirection(gone.direction, _rubStride);
+      _rub(prop, _rubbedAt);
+    }
+  }
+
+  /// Touches [prop] under [local]; the window is wiped there.
+  void _rub(String prop, Offset local) {
+    if (prop != StageTouch.window.name) {
+      _touch(prop);
+      return;
+    }
+    final Offset p = RiveStageView.toPlace(local, _size, _cadre);
+    _life.wipe(p.dx, p.dy);
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
@@ -35,7 +36,6 @@ class _FakeBed implements BedPlayer {
 void main() {
   late List<_FakeBed> beds;
   late ValueNotifier<bool> enabled;
-  late ValueNotifier<double> rain;
   late StreamController<bool> speaking;
   late StreamController<void> flares;
   late ValueNotifier<double?> wind;
@@ -59,7 +59,6 @@ void main() {
       enabled: enabled,
       flickerOf: flicker,
       now: () => start.add(async.elapsed),
-      rain: rain,
       speaking: speaking.stream,
       flares: flares.stream,
       wind: wind,
@@ -72,7 +71,6 @@ void main() {
   setUp(() {
     beds = <_FakeBed>[];
     enabled = ValueNotifier<bool>(true);
-    rain = ValueNotifier<double>(0);
     speaking = StreamController<bool>.broadcast(sync: true);
     flares = StreamController<void>.broadcast(sync: true);
     wind = ValueNotifier<double?>(null);
@@ -80,7 +78,6 @@ void main() {
   });
   tearDown(() {
     enabled.dispose();
-    rain.dispose();
     wind.dispose();
   });
 
@@ -100,75 +97,40 @@ void main() {
       async.elapse(const Duration(milliseconds: 450));
       expect(service.crackleVolumeNow, closeTo(0.080, 1e-9));
       expect(bed('bed_fire').volume, closeTo(0.080, 1e-9));
-      expect(service.rainPlaying, isFalse);
       service.dispose();
     });
   });
 
-  test(
-    'rain volume per scene: outdoors 0.05 ×, behind glass 0.024 ×, space 0',
-    () {
-      fakeAsync((FakeAsync async) {
-        rain.value = 0.8;
-        final AmbientBedService service = build(
-          async,
-          scene: AvatarScene.library,
-        );
-        async.elapse(const Duration(seconds: 1));
-        expect(service.rainVolumeNow, closeTo(0.0192, 1e-9));
-        expect(service.crackleVolumeNow, 0);
-        service.setScene(AvatarScene.beach);
-        async.elapse(const Duration(seconds: 1));
-        expect(service.rainVolumeNow, closeTo(0.04, 1e-9));
-        service.setScene(AvatarScene.deepSpace);
-        async.elapse(const Duration(seconds: 1));
-        expect(service.rainVolumeNow, 0);
-        expect(service.rainPlaying, isFalse);
-        expect(bed('rain').log.last, 'stop');
-        service.dispose();
-      });
-    },
-  );
-
-  test('cafe rain bed: 0.024 ×; rooftop and mountainHut have none', () {
+  test('each place with a bed of its own plays it, and only there', () {
     fakeAsync((FakeAsync async) {
-      rain.value = 1;
-      final AmbientBedService service = build(async, scene: AvatarScene.cafe);
-      async.elapse(const Duration(seconds: 1));
-      expect(service.rainVolumeNow, closeTo(0.024, 1e-9));
-      expect(service.crackleVolumeNow, 0);
-      service.setScene(AvatarScene.rooftop);
-      async.elapse(const Duration(seconds: 1));
-      expect(service.rainVolumeNow, 0);
-      expect(service.crackleVolumeNow, 0);
-      service.setScene(AvatarScene.mountainHut);
-      async.elapse(const Duration(seconds: 1));
-      expect(service.rainVolumeNow, 0);
-      expect(service.rainPlaying, isFalse);
-      service.dispose();
-    });
-  });
-
-  test('the v14 scenes: forestCabin is outdoors (0.05 ×), the train and the '
-      'library hear it behind glass (0.024 ×); none crackles', () {
-    fakeAsync((FakeAsync async) {
-      rain.value = 1;
       final AmbientBedService service = build(
         async,
-        scene: AvatarScene.forestCabin,
+        scene: AvatarScene.campfire,
       );
-      async.elapse(const Duration(seconds: 1));
-      expect(service.rainVolumeNow, closeTo(0.05, 1e-9));
-      expect(service.crackleVolumeNow, 0);
-      for (final AvatarScene scene in <AvatarScene>[
-        AvatarScene.cafe,
-        AvatarScene.library,
-      ]) {
+      expect(AmbientBedService.placeBeds, hasLength(7));
+      for (final AvatarScene scene in AmbientBedService.placeBeds.keys) {
         service.setScene(scene);
         async.elapse(const Duration(seconds: 1));
-        expect(service.rainVolumeNow, closeTo(0.024, 1e-9), reason: scene.name);
+        final (String asset, double level) =
+            AmbientBedService.placeBeds[scene]!;
+        expect(
+          service.placeVolumeNow(scene),
+          closeTo(level, 1e-9),
+          reason: scene.name,
+        );
+        expect(
+          beds.where((_FakeBed b) => b.playing && b.log.last == 'start $asset'),
+          hasLength(1),
+          reason: scene.name,
+        );
+        for (final AvatarScene other in AvatarScene.values) {
+          expect(
+            service.placePlaying(other),
+            other == scene,
+            reason: '${other.name} in ${scene.name}',
+          );
+        }
         expect(service.crackleVolumeNow, 0, reason: scene.name);
-        expect(service.cracklePlaying, isFalse, reason: scene.name);
       }
       // a flare in a scene without a fire does not crackle
       flares.add(null);
@@ -176,6 +138,12 @@ void main() {
       expect(service.crackleVolumeNow, 0);
       service.dispose();
     });
+  });
+
+  test('the loop of every bed is bundled', () {
+    for (final (String asset, double _) in AmbientBedService.placeBeds.values) {
+      expect(File('assets/$asset').existsSync(), isTrue, reason: asset);
+    }
   });
 
   test('mountainHut: the stove crackles at 0.6 × the campfire level, a flare '
@@ -223,7 +191,6 @@ void main() {
 
   test('the beds duck to 50 % while the avatar speaks', () {
     fakeAsync((FakeAsync async) {
-      rain.value = 1;
       final AmbientBedService service = build(
         async,
         scene: AvatarScene.campfire,
@@ -235,17 +202,17 @@ void main() {
       expect(service.cricketsVolumeNow, closeTo(0.06, 1e-9));
       service.setScene(AvatarScene.beach);
       async.elapse(const Duration(seconds: 1));
-      expect(service.rainVolumeNow, closeTo(0.025, 1e-9));
+      expect(service.placeVolumeNow(AvatarScene.beach), closeTo(0.026, 1e-9));
       speaking.add(false);
       async.elapse(const Duration(seconds: 1));
-      expect(service.rainVolumeNow, closeTo(0.05, 1e-9));
+      expect(service.placeVolumeNow(AvatarScene.beach), closeTo(0.052, 1e-9));
       service.dispose();
     });
   });
 
-  test('a scene change cross-fades: the crackle leaves as the rain grows', () {
+  test('a scene change cross-fades: the crackle leaves as the rain on the '
+      'library windows grows', () {
     fakeAsync((FakeAsync async) {
-      rain.value = 1;
       final AmbientBedService service = build(
         async,
         scene: AvatarScene.campfire,
@@ -254,11 +221,14 @@ void main() {
       service.setScene(AvatarScene.library);
       async.elapse(const Duration(milliseconds: 400));
       expect(service.crackleVolumeNow, closeTo(0.040, 0.005));
-      expect(service.rainVolumeNow, closeTo(0.012, 0.005));
+      expect(
+        service.placeVolumeNow(AvatarScene.library),
+        closeTo(0.020, 0.005),
+      );
       async.elapse(const Duration(milliseconds: 450));
       expect(service.crackleVolumeNow, 0);
       expect(service.cracklePlaying, isFalse);
-      expect(service.rainVolumeNow, closeTo(0.024, 1e-9));
+      expect(service.placeVolumeNow(AvatarScene.library), closeTo(0.040, 1e-9));
       service.dispose();
     });
   });
@@ -407,37 +377,8 @@ void main() {
     expect(bed('crickets').log.last, 'dispose');
   });
 
-  test('the drawn scenes show no rain: its bed is silent there', () {
-    fakeAsync((FakeAsync async) {
-      rain.value = 1;
-      final AmbientBedService service = build(
-        async,
-        scene: AvatarScene.campfire,
-      );
-      for (final AvatarScene scene in AvatarScene.drawn) {
-        service.setScene(scene);
-        async.elapse(const Duration(seconds: 1));
-        expect(service.rainPlaying, isFalse, reason: scene.name);
-      }
-      service.dispose();
-    });
-  });
-
-  test('dry and outside the campfire: nothing plays, no timer runs', () {
-    fakeAsync((FakeAsync async) {
-      final AmbientBedService service = build(
-        async,
-        scene: AvatarScene.library,
-      );
-      async.elapse(const Duration(seconds: 2));
-      expect(beds, isEmpty);
-      expect(async.pendingTimers, isEmpty);
-      service.dispose();
-    });
-  });
-
   group('wind bed', () {
-    test('forestCabin: 0.044 × 0.5 without a report, × (0.5 + 0.5 × wind) '
+    test('forestCabin: 0.020 × 0.5 without a report, × (0.5 + 0.5 × wind) '
         'with one', () {
       fakeAsync((FakeAsync async) {
         final AmbientBedService service = build(
@@ -445,19 +386,19 @@ void main() {
           scene: AvatarScene.forestCabin,
         );
         async.elapse(const Duration(seconds: 1));
-        expect(service.windVolumeNow, closeTo(0.022, 1e-9));
+        expect(service.windVolumeNow, closeTo(0.010, 1e-9));
         expect(service.windPlaying, isTrue);
         expect(bed('wind').log.first, 'start foley/bed_wind.wav');
         wind.value = 1;
         async.elapse(const Duration(seconds: 1));
-        expect(service.windVolumeNow, closeTo(0.044, 1e-9));
-        expect(bed('wind').volume, closeTo(0.044, 1e-9));
+        expect(service.windVolumeNow, closeTo(0.020, 1e-9));
+        expect(bed('wind').volume, closeTo(0.020, 1e-9));
         wind.value = 0.5;
         async.elapse(const Duration(seconds: 1));
-        expect(service.windVolumeNow, closeTo(0.033, 1e-9));
+        expect(service.windVolumeNow, closeTo(0.015, 1e-9));
         wind.value = 0;
         async.elapse(const Duration(seconds: 1));
-        expect(service.windVolumeNow, closeTo(0.022, 1e-9));
+        expect(service.windVolumeNow, closeTo(0.010, 1e-9));
         service.dispose();
       });
     });
@@ -474,12 +415,14 @@ void main() {
           AvatarScene.beach: 0.024,
           AvatarScene.campfire: 0,
           AvatarScene.mountainHut: 0,
-          AvatarScene.forestCabin: 0.044,
+          AvatarScene.forestCabin: 0.020,
           AvatarScene.livingRoom: 0,
           AvatarScene.deepSpace: 0,
           AvatarScene.cafe: 0,
           AvatarScene.trainCompartment: 0,
           AvatarScene.library: 0,
+          AvatarScene.workshop: 0,
+          AvatarScene.greenhouse: 0,
         };
         expect(base.keys.toSet(), AvatarScene.values.toSet());
         base.forEach((AvatarScene scene, double expected) {
@@ -505,10 +448,10 @@ void main() {
         async.elapse(const Duration(seconds: 1));
         gusts.add(null);
         async.elapse(const Duration(milliseconds: 900));
-        expect(service.windVolumeNow, closeTo(0.044 * 1.5, 1e-9));
+        expect(service.windVolumeNow, closeTo(0.020 * 1.5, 1e-9));
         async.elapse(const Duration(milliseconds: 1200));
         async.elapse(const Duration(milliseconds: 900));
-        expect(service.windVolumeNow, closeTo(0.022, 1e-9));
+        expect(service.windVolumeNow, closeTo(0.010, 1e-9));
         expect(async.pendingTimers, isEmpty);
         service.setScene(AvatarScene.library);
         async.elapse(const Duration(seconds: 1));
@@ -556,7 +499,7 @@ void main() {
           async.elapse(const Duration(seconds: 1));
           speaking.add(true);
           async.elapse(const Duration(seconds: 1));
-          expect(service.windVolumeNow, closeTo(0.022, 1e-9));
+          expect(service.windVolumeNow, closeTo(0.010, 1e-9));
           service.setPaused(true);
           expect(service.windPlaying, isFalse);
           expect(bed('wind').playing, isFalse);
@@ -574,7 +517,6 @@ void main() {
     test('a missing asset: the wind bed never starts, the others still do', () {
       fakeAsync((FakeAsync async) {
         final List<String> asked = <String>[];
-        rain.value = 1;
         final AmbientBedService service = build(
           async,
           scene: AvatarScene.forestCabin,
@@ -587,7 +529,7 @@ void main() {
         expect(asked, <String>[AmbientBedService.windAsset]);
         expect(service.windPlaying, isFalse);
         expect(service.windVolumeNow, 0);
-        expect(service.rainPlaying, isTrue);
+        expect(service.placePlaying(AvatarScene.forestCabin), isTrue);
         expect(
           beds.any((_FakeBed b) => b.log.contains('start foley/bed_wind.wav')),
           isFalse,
@@ -609,7 +551,7 @@ void main() {
         found.complete(true);
         async.elapse(const Duration(seconds: 1));
         expect(service.windPlaying, isTrue);
-        expect(service.windVolumeNow, closeTo(0.022, 1e-9));
+        expect(service.windVolumeNow, closeTo(0.010, 1e-9));
         service.dispose();
       });
     });

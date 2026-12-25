@@ -247,5 +247,12 @@
   "commonLoading": "Chargement…",
   "llmConfigUseTools": "Utiliser les outils",
   "llmConfigUseToolsHelper": "Météo, alarme, recherche… À désactiver pour un petit modèle qui les appelle sans raison.",
-  "stagePropCurtain": "Tirer le rideau"
+  "stagePropCurtain": "Tirer le rideau",
+  "sceneWorkshop": "Atelier d’hydravions",
+  "sceneGreenhouse": "Serre",
+  "stagePropWave": "Appeler une vague",
+  "stagePropBranch": "Secouer la branche",
+  "stagePropPlane": "Lancer l’hélice",
+  "stagePropWater": "Toucher l’eau",
+  "stagePropStorm": "Appeler un éclair"
 }

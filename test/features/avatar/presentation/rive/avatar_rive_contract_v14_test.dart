@@ -39,7 +39,10 @@ void main() {
       'library',
     ]);
     expect(
-      AvatarScene.values.map((AvatarScene s) => s.name).toList(),
+      AvatarScene.values
+          .where((AvatarScene s) => s.isDiorama)
+          .map((AvatarScene s) => s.name)
+          .toList(),
       AvatarRiveContract.sceneIds,
     );
   });

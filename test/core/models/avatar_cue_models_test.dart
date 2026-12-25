@@ -25,9 +25,13 @@ void main() {
       );
     });
 
-    test('AvatarScene values match the contract scene ids in order', () {
+    test('the scenes with a file of their own match the contract scene ids '
+        'in order', () {
       expect(
-        AvatarScene.values.map((AvatarScene s) => s.name).toList(),
+        AvatarScene.values
+            .where((AvatarScene s) => s.isDiorama)
+            .map((AvatarScene s) => s.name)
+            .toList(),
         AvatarRiveContract.sceneIds,
       );
     });
@@ -71,22 +75,25 @@ void main() {
         AvatarScene.rooftop,
         AvatarScene.livingRoom,
         AvatarScene.trainCompartment,
+        AvatarScene.library,
+        AvatarScene.cafe,
+        AvatarScene.beach,
+        AvatarScene.forestCabin,
+        AvatarScene.deepSpace,
+        AvatarScene.workshop,
+        AvatarScene.greenhouse,
       ]);
+      expect(AvatarScene.drawn.toSet(), AvatarScene.values.toSet());
       expect(AvatarScene.defaultScene, AvatarScene.campfire);
     });
 
-    test('onStage: itself when drawn, else the campfire', () {
+    test('onStage: every scene shows itself', () {
       for (final AvatarScene scene in AvatarScene.values) {
-        expect(
-          scene.onStage,
-          AvatarScene.drawn.contains(scene) ? scene : AvatarScene.campfire,
-          reason: scene.name,
-        );
+        expect(scene.onStage, scene, reason: scene.name);
       }
     });
 
-    test('drawnEvents: the campfire’s flare and owl, the living room’s '
-        'lamp, nothing elsewhere', () {
+    test('drawnEvents: what the stage plays in each scene', () {
       for (final AvatarScene scene in AvatarScene.values) {
         expect(scene.drawnEvents, switch (scene) {
           AvatarScene.campfire => <SceneEvent>[
@@ -97,7 +104,39 @@ void main() {
             SceneEvent.lightsOff,
             SceneEvent.lightsOn,
           ],
-          _ => isEmpty,
+          AvatarScene.library => <SceneEvent>[
+            SceneEvent.lightning,
+            SceneEvent.clockChime,
+            SceneEvent.lightsOff,
+            SceneEvent.lightsOn,
+          ],
+          AvatarScene.cafe => <SceneEvent>[SceneEvent.espresso],
+          AvatarScene.beach => <SceneEvent>[
+            SceneEvent.bigWave,
+            SceneEvent.seagulls,
+          ],
+          AvatarScene.forestCabin => <SceneEvent>[
+            SceneEvent.gust,
+            SceneEvent.lanternFlicker,
+          ],
+          AvatarScene.deepSpace => <SceneEvent>[
+            SceneEvent.meteor,
+            SceneEvent.warp,
+            SceneEvent.alienShip,
+            SceneEvent.lightsOff,
+            SceneEvent.lightsOn,
+          ],
+          AvatarScene.workshop => <SceneEvent>[
+            SceneEvent.plane,
+            SceneEvent.seagulls,
+          ],
+          AvatarScene.greenhouse => <SceneEvent>[
+            SceneEvent.lightsOff,
+            SceneEvent.lightsOn,
+          ],
+          AvatarScene.rooftop ||
+          AvatarScene.mountainHut ||
+          AvatarScene.trainCompartment => isEmpty,
         }, reason: scene.name);
       }
     });
@@ -169,10 +208,11 @@ void main() {
       });
     });
 
-    test('every scene is a diorama (it reads the parallax numbers)', () {
-      for (final AvatarScene scene in AvatarScene.values) {
-        expect(scene.isDiorama, isTrue, reason: scene.name);
-      }
+    test('only the scenes drawn for the stage alone are no diorama', () {
+      expect(
+        AvatarScene.values.where((AvatarScene s) => !s.isDiorama),
+        <AvatarScene>[AvatarScene.workshop, AvatarScene.greenhouse],
+      );
     });
 
     test('a scene does not accept another scene’s events', () {

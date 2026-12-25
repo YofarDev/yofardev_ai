@@ -49,6 +49,8 @@ void main() {
       AvatarScene.rooftop,
       AvatarScene.forestCabin,
       AvatarScene.trainCompartment,
+      AvatarScene.workshop,
+      AvatarScene.greenhouse,
     };
     for (final AvatarScene scene in AvatarScene.values) {
       run(scene, (FakeAsync async, NpcDirector npc) {

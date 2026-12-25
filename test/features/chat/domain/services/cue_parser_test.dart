@@ -147,11 +147,11 @@ void main() {
       ]);
     });
 
-    test('a stored scene without a drawing plays the campfire\'s events', () {
+    test('only the events the stage plays in the scene are kept', () {
       final CueParser parser = CueParser(currentScene: AvatarScene.beach);
       final ParsedChunk result = parser.parse('[s:bigWave] [s:rain] [s:flare]');
       expect(result.cues, <AvatarCue>[
-        const AvatarCue.sceneEvent(SceneEvent.flare),
+        const AvatarCue.sceneEvent(SceneEvent.bigWave),
       ]);
     });
 

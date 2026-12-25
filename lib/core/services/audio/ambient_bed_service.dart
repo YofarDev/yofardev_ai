@@ -62,8 +62,7 @@ Future<bool> bundledAssetExists(String asset) async {
   }
 }
 
-/// The seven ambient beds, driven by
-/// the scene state:
+/// The ambient beds, driven by the scene state:
 ///
 /// - **crackle** (campfire, and mountainHut's stove at [hutCrackleScale] of
 ///   the campfire's level): [crackleVolume] × (0.6 + 0.4 × the campfire's
@@ -74,12 +73,12 @@ Future<bool> bundledAssetExists(String asset) async {
 /// - **train**: [trainVolume], the train compartment rolling, and **tunnel**:
 ///   [tunnelVolume], the same train closed in; [setTunnel] cross-fades one
 ///   into the other;
-/// - **rain**: the world's rain × [rainVolumeOutdoors] in beach and on
-///   forestCabin's porch, × [rainVolumeBehindGlass] in the cafe and the
-///   library (behind their glass), 0 in deepSpace and in
-///   the drawn scenes (`AvatarScene.drawn`: they show no rain);
-/// - **wind**: the scene's base ([windBaseOf]: forestCabin 0.044, rooftop
-///   0.036, beach 0.024, every other scene 0) × (0.5 + 0.5 × the world's wind), × 0.5 while the wind is
+/// - **the place's own** ([placeBeds]): the rain on the library's and the
+///   cafe's window (with its clock, with its voices), the waves of the beach,
+///   the birds of the forest, the ship's hum. It is part of what the scene
+///   shows, so it follows no weather;
+/// - **wind**: the scene's base ([windBaseOf]: rooftop 0.036, beach 0.024,
+///   forestCabin 0.020, every other scene 0) × (0.5 + 0.5 × the world's wind), × 0.5 while the wind is
 ///   unknown (no own-location report); a `gust` ([onGust]) swells it to
 ///   [gustSwell] × the base for [gustLength]. When [assetAvailable] is given
 ///   the bed waits for it and never starts if [windAsset] is missing (logged
@@ -97,7 +96,6 @@ class AmbientBedService {
     required ValueListenable<bool> enabled,
     required double Function(AvatarScene scene) flickerOf,
     DateTime Function()? now,
-    ValueListenable<double>? rain,
     Stream<bool>? speaking,
     Stream<void>? flares,
     ValueListenable<double?>? wind,
@@ -108,7 +106,6 @@ class AmbientBedService {
        _enabled = enabled,
        _flickerOf = flickerOf,
        _now = now ?? DateTime.now,
-       _rainSource = rain,
        _windSource = wind,
        _scene = scene {
     _crackle = _Bed('foley/bed_fire.wav');
@@ -116,10 +113,8 @@ class AmbientBedService {
     _city = _Bed('foley/bed_city.wav');
     _train = _Bed('foley/bed_train.wav');
     _tunnel = _Bed('foley/bed_tunnel.wav');
-    _rain = _Bed('foley/bed_rain.wav');
     _wind = _Bed(windAsset);
     enabled.addListener(_update);
-    rain?.addListener(_update);
     wind?.addListener(_update);
     if (speaking != null) {
       _subscriptions.add(speaking.listen(setSpeaking));
@@ -150,8 +145,18 @@ class AmbientBedService {
   static const double trainVolume = 0.045;
   static const double tunnelVolume = 0.050;
   static const Duration flareLength = Duration(seconds: 2);
-  static const double rainVolumeOutdoors = 0.05;
-  static const double rainVolumeBehindGlass = 0.024;
+
+  /// The bed of each place that has one of its own: its loop and its level.
+  static const Map<AvatarScene, (String, double)> placeBeds =
+      <AvatarScene, (String, double)>{
+        AvatarScene.library: ('foley/bed_library.wav', 0.040),
+        AvatarScene.cafe: ('foley/bed_cafe.wav', 0.042),
+        AvatarScene.beach: ('foley/bed_waves.wav', 0.052),
+        AvatarScene.forestCabin: ('foley/bed_forest.wav', 0.052),
+        AvatarScene.deepSpace: ('foley/bed_ship.wav', 0.028),
+        AvatarScene.workshop: ('foley/bed_waves.wav', 0.026),
+        AvatarScene.greenhouse: ('foley/bed_greenhouse.wav', 0.050),
+      };
 
   /// A `gust` swells the wind to this many times the scene's base for
   /// [gustLength].
@@ -171,7 +176,6 @@ class AmbientBedService {
   final ValueListenable<bool> _enabled;
   final double Function(AvatarScene scene) _flickerOf;
   final DateTime Function() _now;
-  final ValueListenable<double>? _rainSource;
   final ValueListenable<double?>? _windSource;
   final List<StreamSubscription<dynamic>> _subscriptions =
       <StreamSubscription<dynamic>>[];
@@ -181,7 +185,11 @@ class AmbientBedService {
   late final _Bed _city;
   late final _Bed _train;
   late final _Bed _tunnel;
-  late final _Bed _rain;
+  final Map<AvatarScene, _Bed> _places = <AvatarScene, _Bed>{
+    for (final MapEntry<AvatarScene, (String, double)> place
+        in placeBeds.entries)
+      place.key: _Bed(place.value.$1),
+  };
   late final _Bed _wind;
   AvatarScene _scene;
   bool _speaking = false;
@@ -205,8 +213,9 @@ class AmbientBedService {
   double get trainVolumeNow => _train.volumeAt(_now());
   double get tunnelVolumeNow => _tunnel.volumeAt(_now());
 
-  /// The rain bed's current volume.
-  double get rainVolumeNow => _rain.volumeAt(_now());
+  /// The current volume of [scene]'s own bed; 0 when it has none.
+  double placeVolumeNow(AvatarScene scene) =>
+      _places[scene]?.volumeAt(_now()) ?? 0;
 
   /// The wind bed's current volume.
   double get windVolumeNow => _wind.volumeAt(_now());
@@ -217,7 +226,7 @@ class AmbientBedService {
   bool get cityPlaying => _city.playing;
   bool get trainPlaying => _train.playing;
   bool get tunnelPlaying => _tunnel.playing;
-  bool get rainPlaying => _rain.playing;
+  bool placePlaying(AvatarScene scene) => _places[scene]?.playing ?? false;
   bool get windPlaying => _wind.playing;
 
   List<_Bed> get _beds => <_Bed>[
@@ -226,7 +235,7 @@ class AmbientBedService {
     _city,
     _train,
     _tunnel,
-    _rain,
+    ..._places.values,
     _wind,
   ];
 
@@ -293,7 +302,6 @@ class AmbientBedService {
     _disposed = true;
     _timer?.cancel();
     _enabled.removeListener(_update);
-    _rainSource?.removeListener(_update);
     _windSource?.removeListener(_update);
     for (final StreamSubscription<dynamic> s in _subscriptions) {
       await s.cancel();
@@ -333,7 +341,7 @@ class AmbientBedService {
   /// The wind bed's level in [scene] at full wind. The campfire has its own
   /// bed (fire and crickets), the hut only its fire.
   static double windBaseOf(AvatarScene scene) => switch (scene) {
-    AvatarScene.forestCabin => 0.044,
+    AvatarScene.forestCabin => 0.020,
     AvatarScene.rooftop => 0.036,
     AvatarScene.beach => 0.024,
     AvatarScene.campfire ||
@@ -342,7 +350,9 @@ class AmbientBedService {
     AvatarScene.deepSpace ||
     AvatarScene.cafe ||
     AvatarScene.trainCompartment ||
-    AvatarScene.library => 0,
+    AvatarScene.library ||
+    AvatarScene.workshop ||
+    AvatarScene.greenhouse => 0,
   };
 
   static double _crackleScale(AvatarScene scene) => switch (scene) {
@@ -355,7 +365,9 @@ class AmbientBedService {
     AvatarScene.rooftop ||
     AvatarScene.forestCabin ||
     AvatarScene.trainCompartment ||
-    AvatarScene.library => 0,
+    AvatarScene.library ||
+    AvatarScene.workshop ||
+    AvatarScene.greenhouse => 0,
   };
 
   double _crackleTarget(DateTime now) {
@@ -386,20 +398,8 @@ class AmbientBedService {
       ? (tunnel ? tunnelVolume : trainVolume) * (_speaking ? duck : 1)
       : 0;
 
-  double _rainTarget() {
-    final double rain = (_rainSource?.value ?? 0).clamp(0.0, 1.0);
-    final double scale = switch (_scene) {
-      AvatarScene.beach || AvatarScene.forestCabin => rainVolumeOutdoors,
-      AvatarScene.cafe || AvatarScene.library => rainVolumeBehindGlass,
-      AvatarScene.campfire ||
-      AvatarScene.mountainHut ||
-      AvatarScene.rooftop ||
-      AvatarScene.livingRoom ||
-      AvatarScene.trainCompartment ||
-      AvatarScene.deepSpace => 0,
-    };
-    return rain * scale * (_speaking ? duck : 1);
-  }
+  double _placeTarget(AvatarScene scene) =>
+      scene == _scene ? placeBeds[scene]!.$2 * (_speaking ? duck : 1) : 0;
 
   double _windTarget(DateTime now) {
     final double base = windBaseOf(_scene);
@@ -432,7 +432,9 @@ class AmbientBedService {
     _city.aim(_cityTarget(), now);
     _train.aim(_trainTarget(tunnel: false), now);
     _tunnel.aim(_trainTarget(tunnel: true), now);
-    _rain.aim(_rainTarget(), now);
+    for (final MapEntry<AvatarScene, _Bed> place in _places.entries) {
+      place.value.aim(_placeTarget(place.key), now);
+    }
     _wind.aim(_windTarget(now), now);
     _apply(now);
   }

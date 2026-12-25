@@ -1766,12 +1766,11 @@ void main() {
 
     tearDown(() => cubit.close());
 
-    test('a place without a drawing shows the campfire, the stored avatar '
-        'untouched', () async {
+    test('the stored place is the one shown', () async {
       cubit.loadAvatar('chat1');
       await Future<void>.delayed(Duration.zero);
 
-      expect(cubit.state.scene, AvatarScene.campfire);
+      expect(cubit.state.scene, AvatarScene.beach);
       expect(cubit.state.avatar.background, AvatarScene.beach);
     });
 
@@ -1813,7 +1812,7 @@ void main() {
       });
     });
 
-    test('clothes or an undrawn place apply at once, nobody walks off', () {
+    test('clothes apply at once, nobody walks off', () {
       cubit.onNewAvatarConfig(
         'chat1',
         const AvatarConfig(
@@ -1824,17 +1823,6 @@ void main() {
       expect(cubit.state.avatar.top, AvatarTop.longCoat);
       expect(cubit.state.avatar.specials, AvatarSpecials.onScreen);
       expect(cubit.state.presence, AvatarSpecials.onScreen);
-
-      cubit.onNewAvatarConfig(
-        'chat1',
-        const AvatarConfig(
-          background: AvatarScene.cafe,
-          specials: AvatarSpecials.leaveAndComeBack,
-        ),
-      );
-      expect(cubit.state.journey, isNull);
-      expect(cubit.state.scene, AvatarScene.campfire);
-      expect(cubit.state.avatar.background, AvatarScene.cafe);
     });
 
     test('the fire cheers, the owl makes the avatar think', () {

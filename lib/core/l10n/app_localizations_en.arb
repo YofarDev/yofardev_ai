@@ -493,5 +493,12 @@
   "commonLoading": "Loading…",
   "llmConfigUseTools": "Use tools",
   "llmConfigUseToolsHelper": "Weather, alarm, search… Turn off for a small model that calls them for no reason.",
-  "stagePropCurtain": "Pull the curtain"
+  "stagePropCurtain": "Pull the curtain",
+  "sceneWorkshop": "Seaplane workshop",
+  "sceneGreenhouse": "Greenhouse",
+  "stagePropWave": "Call a wave",
+  "stagePropBranch": "Shake the branch",
+  "stagePropPlane": "Spin the propeller",
+  "stagePropWater": "Touch the water",
+  "stagePropStorm": "Call the lightning"
 }

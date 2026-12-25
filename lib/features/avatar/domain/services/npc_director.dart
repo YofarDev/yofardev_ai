@@ -39,6 +39,9 @@ enum NpcKind {
     AvatarScene.forestCabin => NpcKind.squirrel,
     AvatarScene.trainCompartment => NpcKind.ladybug,
     AvatarScene.library => NpcKind.mouse,
+    // drawn stage only: these have no NPC of their own
+    AvatarScene.workshop => NpcKind.pigeon,
+    AvatarScene.greenhouse => NpcKind.ladybug,
   };
 }
 
