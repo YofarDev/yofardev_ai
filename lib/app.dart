@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nested/nested.dart';
@@ -7,7 +8,9 @@ import 'core/l10n/app_localization_delegates.dart';
 import 'core/l10n/generated/app_localizations.dart';
 import 'core/services/audio/interruption_service.dart';
 import 'core/design/design.dart';
+import 'core/design/splash/app_splash_overlay.dart';
 import 'core/router/app_router.dart';
+import 'core/router/route_constants.dart';
 import 'core/models/avatar_scene.dart';
 import 'features/avatar/avatar.dart';
 import 'features/chat/chat.dart';
@@ -52,7 +55,11 @@ class App extends StatelessWidget {
         ),
         // DemoCubit moved to HomeScreen scope
       ],
-      child: AppView(routerConfig: AppRouter.router),
+      child: AppView(
+        routerConfig: AppRouter.router,
+        showSplash: true,
+        stageReady: AppRouter.firstStageShown,
+      ),
     );
   }
 }
@@ -64,10 +71,35 @@ class App extends StatelessWidget {
 ///
 /// The `BlocSelector<AvatarCubit…>` reads the cubit at app start, so
 /// AvatarCubit is created eagerly (`lazy:` on its provider has no effect).
-class AppView extends StatelessWidget {
-  const AppView({super.key, required this.routerConfig});
+class AppView extends StatefulWidget {
+  const AppView({
+    super.key,
+    required this.routerConfig,
+    this.showSplash = false,
+    this.stageReady,
+  });
 
   final RouterConfig<Object> routerConfig;
+
+  /// Shows the animated launch splash over the router until the first stage
+  /// frame is ready (or the splash timeout elapses).
+  final bool showSplash;
+
+  /// Notifier flipped to `true` once Home's stage has shown its first scene.
+  final ValueListenable<bool>? stageReady;
+
+  @override
+  State<AppView> createState() => _AppViewState();
+}
+
+class _AppViewState extends State<AppView> {
+  bool _splashDone = false;
+
+  bool get _waitForHomeStage {
+    final String? path =
+        widget.routerConfig.routeInformationProvider?.value.uri.path;
+    return path == null || path == RouteConstants.home;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +126,28 @@ class AppView extends StatelessWidget {
               themeMode: ThemeMode.dark,
               themeAnimationDuration: AppMotion.slow,
               themeAnimationCurve: AppMotion.standard,
-              routerConfig: routerConfig,
+              routerConfig: widget.routerConfig,
+              builder: widget.showSplash
+                  ? (BuildContext context, Widget? child) {
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: <Widget>[
+                          child ?? const SizedBox.shrink(),
+                          if (!_splashDone)
+                            AppSplashOverlay(
+                              title: AppLocalizations.of(context).appName,
+                              ready: widget.stageReady,
+                              waitForReady: _waitForHomeStage,
+                              onFinished: () {
+                                if (mounted) {
+                                  setState(() => _splashDone = true);
+                                }
+                              },
+                            ),
+                        ],
+                      );
+                    }
+                  : null,
             );
           },
         );

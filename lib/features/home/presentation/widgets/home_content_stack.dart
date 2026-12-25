@@ -70,6 +70,7 @@ class HomeContentStack extends StatefulWidget {
     this.quality,
     this.voiceEngine,
     this.llm,
+    this.onStageShown,
     required this.onStartDemo,
   });
 
@@ -111,6 +112,10 @@ class HomeContentStack extends StatefulWidget {
 
   /// The quality tier in force (null: ultra, nothing reported).
   final QualityTierService? quality;
+
+  /// Called when the stage has rendered its first scene.
+  final VoidCallback? onStageShown;
+
   final VoidCallback onStartDemo;
 
   /// The glow's width, relative to the composer pill (the art fills about
@@ -257,7 +262,10 @@ class _HomeContentStackState extends State<HomeContentStack>
                   beds: widget.beds,
                   mouthAnchor: _mouth,
                   tier: widget.quality?.tier,
-                  onStageShown: widget.quality?.notifyStageShown,
+                  onStageShown: () {
+                    widget.quality?.notifyStageShown();
+                    widget.onStageShown?.call();
+                  },
                 ),
               ),
             ),

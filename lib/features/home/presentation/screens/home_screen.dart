@@ -48,6 +48,7 @@ class HomeScreen extends StatefulWidget {
     this.quality,
     this.voiceEngine,
     this.llm,
+    this.onStageShown,
   });
 
   final SpeechInputService speech;
@@ -89,6 +90,9 @@ class HomeScreen extends StatefulWidget {
   /// The quality tier in force, told when the stage shows and is active
   /// (null: ultra, no benchmark from here).
   final QualityTierService? quality;
+
+  /// Called when the stage has rendered its first scene.
+  final VoidCallback? onStageShown;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -226,6 +230,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       quality: widget.quality,
       voiceEngine: widget.voiceEngine,
       llm: widget.llm,
+      onStageShown: widget.onStageShown,
       onStartDemo: _startDemoMode,
     );
     if (!kDebugMode) {
@@ -253,7 +258,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         widget.lifecycle != oldWidget.lifecycle ||
         widget.quality != oldWidget.quality ||
         widget.voiceEngine != oldWidget.voiceEngine ||
-        widget.llm != oldWidget.llm) {
+        widget.llm != oldWidget.llm ||
+        widget.onStageShown != oldWidget.onStageShown) {
       _stage = _buildStage();
     }
   }

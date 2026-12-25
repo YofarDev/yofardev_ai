@@ -53,6 +53,9 @@ class AppRouter {
   /// Debug service extension that opens the UI lab (`/ui-lab`).
   static const String openUiLabExtension = 'ext.yofardev.uiLab.open';
 
+  /// Becomes `true` once Home's stage has painted its first scene.
+  static final ValueNotifier<bool> firstStageShown = ValueNotifier<bool>(false);
+
   static bool _openExtensionRegistered = false;
 
   /// The app's router. In debug builds, the first access also registers the
@@ -84,6 +87,11 @@ class AppRouter {
             quality: getIt<QualityTierService>(),
             voiceEngine: getIt<TtsEngineStatusService>(),
             llm: getIt<LlmServiceInterface>(),
+            onStageShown: () {
+              if (!firstStageShown.value) {
+                firstStageShown.value = true;
+              }
+            },
           );
           return MaterialPage<void>(
             key: state.pageKey,
