@@ -944,6 +944,12 @@ class _LoggingFoleyPlayer implements FoleyPlayer {
   }
 
   @override
+  Future<void> setVolume(double volume) => _player.setVolume(volume);
+
+  @override
+  Future<void> stop() => _player.stop();
+
+  @override
   Future<void> dispose() => _player.dispose();
 }
 

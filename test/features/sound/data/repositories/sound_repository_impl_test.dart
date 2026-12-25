@@ -41,7 +41,7 @@ void main() {
 
     expect(result.isOk, isTrue);
     expect(sources.single, isA<AssetSource>());
-    expect((sources.single as AssetSource).path, 'sounds/whoosh.mp3');
+    expect((sources.single as AssetSource).path, 'sound_effects/whoosh.wav');
     verify(() => player.setVolume(1.0)).called(1);
     verify(() => player.resume()).called(1);
   });

@@ -13,6 +13,11 @@ abstract interface class FoleyPlayer {
   /// Plays the bundled [asset] (relative to `assets/`) at [volume] (0..1).
   Future<void> play(String asset, double volume);
 
+  Future<void> setVolume(double volume);
+
+  /// Cuts the sound; one still loading never starts.
+  Future<void> stop();
+
   Future<void> dispose();
 }
 
@@ -25,29 +30,63 @@ abstract interface class HapticsSink {
 
 /// [FoleyPlayer] over an `audioplayers` [AudioPlayer] in
 /// [PlayerMode.lowLatency] (Android's SoundPool: short sounds, no seek).
+///
+/// The last call wins: a [play] overtaken by a [stop] or by another [play]
+/// while the platform still prepares it never sounds.
 class AudioPlayersFoleyPlayer implements FoleyPlayer {
+  /// [mode]: [PlayerMode.lowLatency] suits short sounds only.
+  AudioPlayersFoleyPlayer({this.mode = PlayerMode.lowLatency});
+
+  final PlayerMode mode;
   AudioPlayer? _player;
+  Future<void>? _ready;
+  int _call = 0;
 
   @override
   Future<void> play(String asset, double volume) async {
-    AudioPlayer? player = _player;
-    if (player == null) {
-      player = _player = newAudioPlayer();
-      await player.setAudioContext(mixWithOthersContext());
-      await player.setReleaseMode(ReleaseMode.stop);
+    final int call = ++_call;
+    final AudioPlayer player = _player ??= newAudioPlayer();
+    await (_ready ??= _setUp(player));
+    if (call != _call) {
+      return;
     }
     await player.stop();
-    await player.play(
-      AssetSource(asset),
-      volume: volume,
-      mode: PlayerMode.lowLatency,
-    );
+    if (call != _call) {
+      return;
+    }
+    await player.setSource(AssetSource(asset));
+    if (call != _call) {
+      return;
+    }
+    await player.setVolume(volume);
+    if (call != _call) {
+      return;
+    }
+    await player.resume();
+  }
+
+  Future<void> _setUp(AudioPlayer player) async {
+    await player.setAudioContext(mixWithOthersContext());
+    await player.setReleaseMode(ReleaseMode.stop);
+    await player.setPlayerMode(mode);
+  }
+
+  @override
+  Future<void> setVolume(double volume) async => _player?.setVolume(volume);
+
+  @override
+  Future<void> stop() async {
+    _call++;
+    await _player?.stop();
   }
 
   @override
   Future<void> dispose() async {
-    await _player?.dispose();
+    _call++;
+    final AudioPlayer? player = _player;
     _player = null;
+    _ready = null;
+    await player?.dispose();
   }
 }
 
@@ -94,7 +133,8 @@ class SystemHaptics implements HapticsSink {
 /// rope.
 ///
 /// Silent, and without haptics, while [enabled] (the sound-effects setting)
-/// is off or the app is paused ([setPaused]).
+/// is off or the app is paused ([setPaused]): what was playing is cut (a
+/// thunder lasts 5 s). [leavePlace] fades the sounds of the place just left.
 class FoleyService {
   FoleyService({
     required FoleyPlayer Function() createPlayer,
@@ -105,7 +145,9 @@ class FoleyService {
   }) : _createPlayer = createPlayer,
        _haptics = haptics,
        _enabled = enabled,
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now {
+    enabled.addListener(_hush);
+  }
 
   /// Generated variants per kind (see `rive/tools/gen_foley.py` and
   /// `rive/ghibli/sounds/`).
@@ -174,6 +216,20 @@ class FoleyService {
     'radio': Duration(milliseconds: 1200),
   };
 
+  /// The kinds the avatar makes itself: they go on when the place changes.
+  static const Set<String> _avatarKinds = <String>{
+    'step',
+    'cloth',
+    'click',
+    'paper',
+    'servo',
+  };
+
+  /// How long the sounds of a place take to go once it is left (like its
+  /// beds), and how often their volume is stepped.
+  static const Duration fade = Duration(milliseconds: 800);
+  static const Duration fadeStep = Duration(milliseconds: 50);
+
   /// Drag haptics closer than this to the previous one are dropped.
   static const Duration dragHapticGap = Duration(milliseconds: 60);
   static const String assetDir = 'foley';
@@ -185,6 +241,10 @@ class FoleyService {
   final int poolSize;
 
   final List<FoleyPlayer> _pool = <FoleyPlayer>[];
+
+  /// What each player last played, and the ones fading out.
+  final Map<FoleyPlayer, String> _lastKind = <FoleyPlayer, String>{};
+  final Map<FoleyPlayer, Timer> _fades = <FoleyPlayer, Timer>{};
   int _nextPlayer = 0;
   final Map<String, int> _nextVariant = <String, int>{};
   final Map<String, DateTime> _lastPlayed = <String, DateTime>{};
@@ -195,7 +255,48 @@ class FoleyService {
   bool get _audible => _enabled.value && !_paused;
 
   /// The app went to the background (true) or came back (false).
-  void setPaused(bool paused) => _paused = paused;
+  void setPaused(bool paused) {
+    _paused = paused;
+    _hush();
+  }
+
+  /// Cuts every sound under way once nothing may be heard.
+  void _hush() {
+    if (_audible) {
+      return;
+    }
+    _pool.forEach(_stop);
+  }
+
+  /// The place on screen changes: the sounds it had started fade out, those
+  /// of the avatar go on.
+  void leavePlace() {
+    for (final FoleyPlayer player in _pool) {
+      final String? kind = _lastKind[player];
+      if (kind == null ||
+          _avatarKinds.contains(kind) ||
+          _fades.containsKey(player)) {
+        continue;
+      }
+      final double from = volumes[kind] ?? volume;
+      final int steps = fade.inMicroseconds ~/ fadeStep.inMicroseconds;
+      _fades[player] = Timer.periodic(fadeStep, (Timer timer) {
+        if (timer.tick >= steps) {
+          _stop(player);
+        } else {
+          _run(kind, player.setVolume(from * (1 - timer.tick / steps)));
+        }
+      });
+    }
+  }
+
+  void _stop(FoleyPlayer player) {
+    _fades.remove(player)?.cancel();
+    final String? kind = _lastKind.remove(player);
+    if (kind != null) {
+      _run(kind, player.stop());
+    }
+  }
 
   /// A `foley` event of [kind]; [haptic] false keeps `click` silent to the
   /// hand (a drag sends its own haptic).
@@ -217,15 +318,11 @@ class FoleyService {
     final int variant = (_nextVariant[kind] ?? 0) % count;
     _nextVariant[kind] = variant + 1;
     final FoleyPlayer player = _player();
-    unawaited(
-      player
-          .play('$assetDir/${kind}_$variant.wav', volumes[kind] ?? volume)
-          .catchError((Object e) {
-            AppLogger.warning(
-              'FoleyService: $kind failed ($e)',
-              tag: 'FoleyService',
-            );
-          }),
+    _fades.remove(player)?.cancel();
+    _lastKind[player] = kind;
+    _run(
+      kind,
+      player.play('$assetDir/${kind}_$variant.wav', volumes[kind] ?? volume),
     );
     if (kind == 'click' && haptic) {
       _haptics.lightImpact();
@@ -275,7 +372,19 @@ class FoleyService {
     return player;
   }
 
+  static void _run(String kind, Future<void> future) => unawaited(
+    future.catchError((Object e) {
+      AppLogger.warning('FoleyService: $kind failed ($e)', tag: 'FoleyService');
+    }),
+  );
+
   Future<void> dispose() async {
+    _enabled.removeListener(_hush);
+    for (final Timer timer in _fades.values) {
+      timer.cancel();
+    }
+    _fades.clear();
+    _lastKind.clear();
     for (final FoleyPlayer player in _pool) {
       await player.dispose();
     }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/models/avatar_cue.dart';
@@ -358,19 +359,32 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
       // said so or not.
       bool completionTimedOut = false;
       final Completer<void> completionWatch = Completer<void>();
-      final Timer completionTimer = Timer(
-        completionBudget + playbackCompletionMargin,
-        () {
-          completionTimedOut = true;
-          completionWatch.complete();
-        },
-      );
-      await Future.any(<Future<void>>[
-        _audioPlayerService.onPlaybackComplete.first,
-        stopSignal.future,
-        completionWatch.future,
-      ]);
-      completionTimer.cancel();
+      // While the app is away the player is held, not lost: the watch stops,
+      // and starts over when the sentence goes on.
+      final ValueListenable<bool> held = _audioPlayerService.paused;
+      Timer? completionTimer;
+      void watchCompletion() {
+        completionTimer?.cancel();
+        completionTimer = held.value
+            ? null
+            : Timer(completionBudget + playbackCompletionMargin, () {
+                completionTimedOut = true;
+                completionWatch.complete();
+              });
+      }
+
+      held.addListener(watchCompletion);
+      watchCompletion();
+      try {
+        await Future.any(<Future<void>>[
+          _audioPlayerService.onPlaybackComplete.first,
+          stopSignal.future,
+          completionWatch.future,
+        ]);
+      } finally {
+        held.removeListener(watchCompletion);
+        completionTimer?.cancel();
+      }
       sentenceOver = true;
 
       if (completionTimedOut) {

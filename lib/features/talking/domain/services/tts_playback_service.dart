@@ -104,6 +104,11 @@ class TtsPlaybackService {
 
   Timer? _animationTimer;
 
+  /// One tick of the sentence's animation; null when none runs. It outlives
+  /// [_animationTimer], which stops while the audio is held.
+  void Function()? _onTick;
+  bool _paused = false;
+
   /// The audio file of the sentence whose animation runs (null: none).
   String? _playingAudioPath;
   Stopwatch? _fallbackStopwatch;
@@ -118,10 +123,35 @@ class TtsPlaybackService {
   /// fallback stopwatch), the time base of its [SpeechTimelineEvent]; null
   /// when no animation runs (before start, after stop or completion).
   Duration? get speechPosition {
-    if (_animationTimer == null) {
+    if (_onTick == null) {
       return null;
     }
     return _clock?.position ?? _fallbackStopwatch?.elapsed;
+  }
+
+  /// The voice is held (true: the app is away) or goes on (false): the mouth
+  /// stops and starts again with it.
+  void setPaused(bool paused) {
+    if (paused == _paused) {
+      return;
+    }
+    _paused = paused;
+    _clock?.setPaused(paused);
+    if (paused) {
+      _fallbackStopwatch?.stop();
+      _animationTimer?.cancel();
+      _animationTimer = null;
+    } else {
+      _fallbackStopwatch?.start();
+      _armTick();
+    }
+  }
+
+  void _armTick() {
+    if (_onTick == null || _paused) {
+      return;
+    }
+    _animationTimer = Timer.periodic(tick, (Timer _) => _onTick?.call());
   }
 
   /// Fires cues for a queue item that has no speakable text: there is no
@@ -158,7 +188,7 @@ class TtsPlaybackService {
   /// a sentence that ended, was interrupted or was followed by another gets
   /// nothing. Returns whether the event went out.
   bool replaceTimeline(String audioPath, SpeechTimeline timeline) {
-    if (_animationTimer == null || _playingAudioPath != audioPath) {
+    if (_onTick == null || _playingAudioPath != audioPath) {
       return false;
     }
     _controller.add(SpeechTimelineEvent(timeline, replacesCurrent: true));
@@ -218,9 +248,11 @@ class TtsPlaybackService {
     if (clock != null) {
       clock.start();
     } else {
-      _fallbackStopwatch = _stopwatchFactory()
-        ..reset()
-        ..start();
+      final Stopwatch fallback = _fallbackStopwatch = _stopwatchFactory()
+        ..reset();
+      if (!_paused) {
+        fallback.start();
+      }
     }
 
     AppLogger.debug(
@@ -229,7 +261,7 @@ class TtsPlaybackService {
     );
 
     int lastMouthState = -1;
-    _animationTimer = Timer.periodic(tick, (Timer timer) {
+    _onTick = () {
       final Stopwatch? fallback = _fallbackStopwatch;
       final Duration position =
           clock?.position ?? fallback?.elapsed ?? Duration.zero;
@@ -237,7 +269,7 @@ class TtsPlaybackService {
           position.inMicroseconds ~/ frameDuration.inMicroseconds;
 
       if (frameIndex >= totalFrames) {
-        _completeAnimation(timer);
+        _completeAnimation();
         return;
       }
 
@@ -246,16 +278,18 @@ class TtsPlaybackService {
         lastMouthState = mouthState;
         _controller.add(MouthStateUpdatedEvent(mouthState));
       }
-    });
+    };
+    _armTick();
   }
 
   void cancelAnimation() {
     _cancelAnimation();
   }
 
-  void _completeAnimation(Timer timer) {
-    timer.cancel();
+  void _completeAnimation() {
+    _animationTimer?.cancel();
     _animationTimer = null;
+    _onTick = null;
     _playingAudioPath = null;
     _fallbackStopwatch?.stop();
     _fallbackStopwatch = null;
@@ -274,6 +308,7 @@ class TtsPlaybackService {
   void _cancelAnimation() {
     _animationTimer?.cancel();
     _animationTimer = null;
+    _onTick = null;
     _playingAudioPath = null;
     _fallbackStopwatch?.stop();
     _fallbackStopwatch = null;
