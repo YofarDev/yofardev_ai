@@ -1,0 +1,24 @@
+# Rebuild with ./assets/icon/src/build.sh
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/icon/icon_1024.png"
+  image_path_ios_dark_transparent: "assets/icon/ios_dark.png"
+  image_path_ios_tinted_grayscale: "assets/icon/ios_tinted.png"
+  adaptive_icon_foreground_inset: 0 # layers are already drawn on the 108dp canvas
+  adaptive_icon_foreground: "assets/icon/android_foreground.png"
+  adaptive_icon_background: "#E98EA4"
+  adaptive_icon_monochrome: "assets/icon/android_monochrome.png"
+  web:
+    generate: true
+    image_path: "assets/icon/icon_1024.png"
+    background_color: "#E98EA4"
+    theme_color: "#E98EA4"
+  windows:
+    generate: true
+    image_path: "assets/icon/src/macos.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/icon/src/macos.png"
