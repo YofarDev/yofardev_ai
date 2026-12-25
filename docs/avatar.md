@@ -32,6 +32,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 - The file has no logic. `StageLife` (`avatar/domain/services/stage_life/`, pure Dart) computes every number of a frame; `RiveStageView` writes them, maps touches and reports the mouth.
 - All ten places are drawn. `greenhouse` exists only on this stage (no old `.riv`, `isDiorama` is false). Offer `AvatarScene.drawn` only; `scene.onStage` turns any other stored scene into the campfire.
 - Rooftop and workshop were removed: `sceneFromStoredBackground` opens a chat stored there in the living room or on the beach. Read a stored scene through it (`StoredSceneConverter` in models), never `byName`.
+- The small living details (birds, drops, dust, breathing leaves…) are loops inside the file (`rive/ghibli/modules/88_details.py`), the one exception to "no logic": `StageLife` only writes `vivant`, 0 under reduced motion. `CostumeLife` times the glints: `lunettes_reflet` on the glasses, `tenue_reflet` on RoboCop's chest and Batman's emblem.
 - A change of place is a cross-fade in the file. DI passes `thresholdJourneys: false` to `AvatarCubit`; the hold ends at `onSceneShown`.
 - Gestures: `wave` is drawn; `nod`, `headshake`, `think`, `laugh` are head moves. Any other ends at once, and all of them answer `gesture_done`.
 - Touches at the campfire: the fire flares, a rub stirs the embers, the owl turns its head and hoots. The avatar reacts to both.

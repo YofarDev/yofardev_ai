@@ -265,10 +265,25 @@ void main() {
     }
   });
 
+  test('light crosses the glasses and the emblem, then leaves', () {
+    for (final (AvatarCostume costume, String key) in <(AvatarCostume, String)>[
+      (AvatarCostume.none, 'lunettes_reflet'),
+      (AvatarCostume.singularity, 'lunettes_reflet'),
+      (AvatarCostume.batman, 'tenue_reflet'),
+    ]) {
+      final StageLife life = _wearing(costume);
+      final (double low, double high) = _range(life, key, 60 * 45);
+      expect(low, -1, reason: '$costume');
+      expect(high, greaterThan(.9), reason: '$costume');
+    }
+  });
+
   test('reduced motion: no scan, sheen, drift, twinkle or cape swell', () {
     for (final (AvatarCostume costume, String key) in <(AvatarCostume, String)>[
       (AvatarCostume.robocop, 'tenue_balayage'),
       (AvatarCostume.robocop, 'tenue_reflet'),
+      (AvatarCostume.none, 'lunettes_reflet'),
+      (AvatarCostume.batman, 'tenue_reflet'),
       (AvatarCostume.batman, 'tenue_cape_g'),
       (AvatarCostume.singularity, 'tenue_derive_x'),
       (AvatarCostume.singularity, 'tenue_halo'),

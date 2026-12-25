@@ -581,6 +581,13 @@ void main() {
     expect(life.settledPlace, StagePlace.mountainHut);
   });
 
+  test('reduced motion stops the small loops of the file', () {
+    final StageLife life = StageLife(seed: 1);
+    expect(_steps(life, 1).numbers['vivant'], 1);
+    life.reduceMotion = true;
+    expect(_steps(life, 1).numbers['vivant'], 0);
+  });
+
   test('reduced motion makes gestures smaller', () {
     double nod(bool reduceMotion) {
       final StageLife life = StageLife(seed: 2)..reduceMotion = reduceMotion;

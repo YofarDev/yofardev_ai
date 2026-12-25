@@ -210,6 +210,8 @@ class StageLife {
     _act(step, acting);
     _gesturing(step);
     _show(step, place);
+    // The small loops the file plays by itself: birds, drops, dust, glints.
+    _frame.numbers['vivant'] = reduceMotion ? 0 : 1;
     _costume
       ..calm = reduceMotion
       ..advance(_frame, speaking: acting.speaking, gesturing: _gesture != null);

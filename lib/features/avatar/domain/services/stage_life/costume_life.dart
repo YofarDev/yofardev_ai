@@ -17,8 +17,11 @@ const double _moveMin = .09, _movePerUnit = .28;
 const double _servoFrom = .15, _servoGap = 2.2, _servoGapSpeaking = 4;
 const double _armTime = .42, _armMin = 4, _armMax = 9;
 const double _scanPeriod = 3.4, _scanPeriodSpeaking = 1.3;
-const double _sheenTime = 1.5, _sheenMin = 6, _sheenMax = 12;
 const double _metalBreath = .25;
+
+// ---- a glint of light: on a chest plate or an emblem, and on the glasses
+const double _sheenTime = 1.5, _sheenMin = 6, _sheenMax = 12;
+const double _glintTime = 1.1, _glintMin = 9, _glintMax = 20;
 
 // ---- Batman
 const double _capeRise = 2.2;
@@ -64,6 +67,7 @@ class CostumeLife {
     _nextArm = _between(1, 3);
     _nextSheen = _between(2, 5);
     _nextSurge = _between(3, 7);
+    _nextGlint = _between(4, 9);
   }
 
   final math.Random _random;
@@ -77,13 +81,16 @@ class CostumeLife {
 
   double _voice = 0;
 
+  // ---- glints
+  double _nextSheen = 3, _sheen = 9;
+  double _nextGlint = 5, _glint = 9;
+
   // ---- RoboCop
   final _Servo _headX = _Servo(), _headY = _Servo();
   final _Servo _armLeft = _Servo(), _armRight = _Servo();
   bool _headKnown = false;
   double _sinceMove = 9, _moving = 0, _sinceServo = 9;
   double _nextArm = 2, _scan = 0;
-  double _nextSheen = 3, _sheen = 9;
   double _greeting = 0;
 
   // ---- Batman
@@ -155,6 +162,8 @@ class CostumeLife {
       _robocop(frame, dt, speaking: speaking, gesturing: gesturing);
     }
     if (bat) _batman(frame, dt);
+    if (robot || bat) _shine(n, dt);
+    if (!robot && !bat) _glasses(n, dt);
     if (space) _singularity(frame, dt);
     _dim(frame);
   }
@@ -182,6 +191,30 @@ class CostumeLife {
     for (final String name in const <String>['cLit', 'cShade']) {
       frame.colors[name] = mixColor(frame.colors[name]!, _night, k);
     }
+  }
+
+  // ================= glints
+
+  /// The light crosses RoboCop's chest, or Batman's emblem.
+  void _shine(Map<String, double> n, double dt) {
+    _nextSheen -= dt;
+    _sheen += dt / _sheenTime;
+    if (_nextSheen <= 0) {
+      _nextSheen = _between(_sheenMin, _sheenMax);
+      _sheen = 0;
+    }
+    n['tenue_reflet'] = calm || _sheen >= 1 ? -1 : -1 + 2 * _sheen;
+  }
+
+  /// The light crosses the glasses.
+  void _glasses(Map<String, double> n, double dt) {
+    _nextGlint -= dt;
+    _glint += dt / _glintTime;
+    if (_nextGlint <= 0) {
+      _nextGlint = _between(_glintMin, _glintMax);
+      _glint = 0;
+    }
+    n['lunettes_reflet'] = calm || _glint >= 1 ? -1 : -1 + 2 * _glint;
   }
 
   // ================= RoboCop
@@ -222,14 +255,6 @@ class CostumeLife {
     _scan -= _scan.floorToDouble();
     n['tenue_balayage'] = calm ? 0 : math.sin(2 * math.pi * _scan);
     n['tenue_voyant'] = .72 + .28 * _voice;
-
-    _nextSheen -= dt;
-    _sheen += dt / _sheenTime;
-    if (_nextSheen <= 0) {
-      _nextSheen = _between(_sheenMin, _sheenMax);
-      _sheen = 0;
-    }
-    n['tenue_reflet'] = calm || _sheen >= 1 ? -1 : -1 + 2 * _sheen;
   }
 
   void _turnHead(

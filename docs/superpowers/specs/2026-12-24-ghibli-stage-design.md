@@ -73,8 +73,9 @@ RoboCop; whole numbers only), `tenue_robot`, `tenue_espace` (1 while RoboCop, th
 Singularity is worn, else 0: what is hidden is not computed), `tenue_visage` (1, 0 under
 a mask or a helmet: the light on the hair and the neck), `tenue_voix` (0..1, how much the
 costume glows with the voice), `tenue_balayage` (-1..1, where the light is in the visor),
-`tenue_voyant` (0..1, how bright it is), `tenue_reflet` (-1..1, a sheen that crosses the
-chest, -1 off), `tenue_bras_g`, `tenue_bras_d` (-1..1), `tenue_cape_g`, `tenue_cape_d`
+`tenue_voyant` (0..1, how bright it is), `tenue_reflet` (-1..1, a sheen that crosses
+RoboCop's chest or Batman's emblem, -1 off), `lunettes_reflet` (-1..1, a glint that
+crosses the glasses, -1 off), `tenue_bras_g`, `tenue_bras_d` (-1..1), `tenue_cape_g`, `tenue_cape_d`
 (-1..1, positive to the right of the screen), `tenue_halo` (0..1), `tenue_derive_x`,
 `tenue_derive_y` (-1..1, the starry sky slides inside the outline), `tenue_etoiles0-2`
 (0..1, three groups of stars twinkle).

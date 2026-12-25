@@ -29,6 +29,11 @@ that rigs them into a myotion scene. Rebuild with `./build.sh` (needs `uv` and
 - `tenues_prep.py` cuts the costumes, drawn on green over the avatar, into
   `rig/assets/{robo,bat}-*.webp`, `espace.webp` and `tenues.json`;
   `modules/70_costumes.py` rigs them. Run by hand, in the folder of the drawings.
+- `modules/88_details.py`: the small details of every place and costume. Each place has
+  one loop for its rare events (48 s), one for what moves all the time (24 s) and, where
+  leaves breathe, one for the meshes (16 s). Positions are the ones read on a render: the
+  module undoes the 1.05 scale of the place. `fondus.py` (by hand) makes the soft-edged
+  copies of two pictures whose straight edge showed through a window.
 - `modules/90_caches.py` runs last: it puts what the avatar hides (the salute's arm and
   body, the light from the other side) in solos. At opacity 0 Rive draws nothing but
   still deforms the meshes and paths; a solo stops them. An animation that runs by
