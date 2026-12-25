@@ -19,6 +19,7 @@ abstract interface class PlaybackPositionSource {
 ///   still until the real position catches up, so the mouth never moves
 ///   backwards. A larger backward correction is a seek and re-anchors.
 /// - A forward correction is applied immediately.
+/// - While [setPaused], the position holds where it is.
 class PlaybackClock {
   PlaybackClock({
     required PlaybackPositionSource source,
@@ -40,18 +41,44 @@ class PlaybackClock {
   Duration _anchor = Duration.zero;
   Duration _holdFloor = Duration.zero;
   bool _running = false;
+  bool _paused = false;
   bool _resyncInFlight = false;
   Timer? _resyncTimer;
 
   /// Starts (or restarts) the clock from zero and arms the periodic resync.
   void start() {
     _resyncTimer?.cancel();
-    _stopwatch
-      ..reset()
-      ..start();
+    _stopwatch.reset();
     _anchor = Duration.zero;
     _holdFloor = Duration.zero;
     _running = true;
+    if (_paused) {
+      _stopwatch.stop();
+      return;
+    }
+    _run();
+  }
+
+  /// The audio is held (true) or goes on (false).
+  void setPaused(bool paused) {
+    if (paused == _paused) {
+      return;
+    }
+    _paused = paused;
+    if (!_running) {
+      return;
+    }
+    if (paused) {
+      _stopwatch.stop();
+      _resyncTimer?.cancel();
+      _resyncTimer = null;
+    } else {
+      _run();
+    }
+  }
+
+  void _run() {
+    _stopwatch.start();
     _resyncTimer = Timer.periodic(resyncEvery, (Timer _) {
       unawaited(resync());
     });
@@ -70,13 +97,13 @@ class PlaybackClock {
   /// Re-anchors the estimate to the player's real position, applying the
   /// absorption and cold-start rules documented on the class.
   Future<void> resync() async {
-    if (!_running || _resyncInFlight) {
+    if (!_running || _paused || _resyncInFlight) {
       return;
     }
     _resyncInFlight = true;
     try {
       final Duration? real = await _source.currentPosition();
-      if (!_running || real == null) {
+      if (!_running || _paused || real == null) {
         return;
       }
       final Duration estimate = position;

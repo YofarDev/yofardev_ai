@@ -284,6 +284,9 @@ class MockStreamProcessorService extends Mock
 
 class MockTtsPlaybackService implements TtsPlaybackService {
   @override
+  void setPaused(bool paused) {}
+
+  @override
   void announceSpeech(Duration lead, {Viseme? onset}) {}
 
   @override

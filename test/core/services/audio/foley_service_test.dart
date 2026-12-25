@@ -8,11 +8,19 @@ class _FakePlayer implements FoleyPlayer {
 
   final int id;
   final List<String> log;
+  final List<double> volumes = <double>[];
+  int stops = 0;
   bool disposed = false;
 
   @override
   Future<void> play(String asset, double volume) async =>
       log.add('$id:$asset@$volume');
+
+  @override
+  Future<void> setVolume(double volume) async => volumes.add(volume);
+
+  @override
+  Future<void> stop() async => stops++;
 
   @override
   Future<void> dispose() async => disposed = true;
@@ -305,6 +313,54 @@ void main() {
         foley.haptic(DragHaptic.impact);
         expect(haptics.log, <String>['light']);
       });
+    });
+  });
+
+  test('the sound effects switched off cut what is playing', () {
+    fakeAsync((FakeAsync async) {
+      final FoleyService foley = build(async);
+      foley.play('thunder');
+
+      enabled.value = false;
+
+      expect(players.single.stops, 1);
+    });
+  });
+
+  test('a place left takes its sounds with it, the avatar keeps its own', () {
+    fakeAsync((FakeAsync async) {
+      final FoleyService foley = build(async);
+      foley
+        ..play('thunder')
+        ..play('step')
+        ..leavePlace();
+
+      async.elapse(FoleyService.fade ~/ 2);
+      expect(players[0].stops, 0);
+      expect(players[0].volumes.last, closeTo(FoleyService.volume / 2, .05));
+
+      async.elapse(FoleyService.fade);
+      expect(players[0].stops, 1);
+      expect(players[1].stops, 0);
+      expect(players[1].volumes, isEmpty);
+      expect(async.periodicTimerCount, 0);
+    });
+  });
+
+  test('a new sound on a player that fades is not cut by the fade', () {
+    fakeAsync((FakeAsync async) {
+      final FoleyService foley = build(async);
+      foley
+        ..play('thunder')
+        ..leavePlace()
+        ..play('step')
+        ..play('cloth')
+        ..play('gull');
+
+      async.elapse(FoleyService.fade * 2);
+
+      expect(plays.last, startsWith('0:foley/gull'));
+      expect(players[0].stops, 0);
     });
   });
 }

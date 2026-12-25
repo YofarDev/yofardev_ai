@@ -549,6 +549,12 @@ class _SilentPlayer implements FoleyPlayer {
   Future<void> play(String asset, double volume) async {}
 
   @override
+  Future<void> setVolume(double volume) async {}
+
+  @override
+  Future<void> stop() async {}
+
+  @override
   Future<void> dispose() async {}
 }
 

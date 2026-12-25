@@ -30,7 +30,9 @@ class _FakeStopwatch implements Stopwatch {
   bool get isRunning => _running;
 
   void advance(Duration duration) {
-    _elapsed += duration;
+    if (_running) {
+      _elapsed += duration;
+    }
   }
 
   @override
@@ -355,4 +357,59 @@ void main() {
       service.dispose();
     },
   );
+
+  test('while the voice is held the mouth stops where it is, then goes on', () {
+    fakeAsync((FakeAsync async) {
+      final _Harness h = _Harness(async);
+      h.service.startAmplitudeAnimation('/a.wav', const <int>[
+        1,
+        8,
+        16,
+        30,
+        0,
+      ], const Duration(milliseconds: 1000));
+      // 320 ms: the second frame.
+      for (int i = 0; i < 20; i++) {
+        h.advanceTick();
+      }
+      final Duration? before = h.service.speechPosition;
+
+      h.service.setPaused(true);
+      expect(async.periodicTimerCount, 0);
+      h.stopwatch.advance(const Duration(hours: 1));
+      async.elapse(const Duration(hours: 1));
+      expect(h.mouthStates, <int>[1, 2]);
+      expect(h.service.speechPosition, before);
+
+      h.service.setPaused(false);
+      for (int i = 0; i < 50; i++) {
+        h.advanceTick();
+      }
+      expect(h.mouthStates, <int>[1, 2, 3, 4, 0]);
+      h.service.dispose();
+    });
+  });
+
+  test('a sentence that starts while the voice is held waits', () {
+    fakeAsync((FakeAsync async) {
+      final _Harness h = _Harness(async);
+      h.service
+        ..setPaused(true)
+        ..startAmplitudeAnimation('/a.wav', const <int>[
+          1,
+          8,
+        ], const Duration(milliseconds: 400));
+      h.stopwatch.advance(const Duration(seconds: 10));
+      async.elapse(const Duration(seconds: 10));
+      expect(h.events.whereType<AnimationCompletedEvent>(), isEmpty);
+      expect(h.service.speechPosition, Duration.zero);
+
+      h.service.setPaused(false);
+      for (int i = 0; i < 30; i++) {
+        h.advanceTick();
+      }
+      expect(h.events.whereType<AnimationCompletedEvent>(), hasLength(1));
+      h.service.dispose();
+    });
+  });
 }

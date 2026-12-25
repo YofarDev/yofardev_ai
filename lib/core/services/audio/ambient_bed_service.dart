@@ -22,30 +22,88 @@ abstract interface class BedPlayer {
 }
 
 /// [BedPlayer] over an `audioplayers` [AudioPlayer] in loop mode.
+///
+/// The last call wins, whatever the platform is still doing: [start] takes
+/// several round trips (set the player up, load the loop, play it), and a
+/// [stop] in the middle of them must not be followed by the sound. So both
+/// only say what is wanted, and one loop ([_follow]) brings the player there,
+/// looking again after every answer.
 class AudioPlayersBedPlayer implements BedPlayer {
   AudioPlayer? _player;
+  bool _ready = false;
+
+  /// The loop that should be heard, and the one that is; null: none.
+  String? _wanted;
+  String? _looping;
+  double _volume = 0;
+  bool _following = false;
 
   @override
-  Future<void> start(String asset, double volume) async {
-    AudioPlayer? player = _player;
-    if (player == null) {
-      player = _player = newAudioPlayer();
-      await player.setAudioContext(mixWithOthersContext());
-      await player.setReleaseMode(ReleaseMode.loop);
-    }
-    await player.play(AssetSource(asset), volume: volume);
+  Future<void> start(String asset, double volume) {
+    _wanted = asset;
+    _volume = volume;
+    return _follow();
   }
 
   @override
-  Future<void> setVolume(double volume) async => _player?.setVolume(volume);
+  Future<void> setVolume(double volume) async {
+    _volume = volume;
+    if (_looping != null) {
+      await _player?.setVolume(volume);
+    }
+  }
 
   @override
-  Future<void> stop() async => _player?.stop();
+  Future<void> stop() {
+    _wanted = null;
+    return _follow();
+  }
 
   @override
   Future<void> dispose() async {
-    await _player?.dispose();
+    _wanted = _looping = null;
+    final AudioPlayer? player = _player;
     _player = null;
+    _ready = false;
+    await player?.dispose();
+  }
+
+  /// Brings the player to what is wanted; a call while it is on its way only
+  /// changes the goal.
+  Future<void> _follow() async {
+    if (_following) {
+      return;
+    }
+    _following = true;
+    try {
+      while (_wanted != _looping) {
+        final String? wanted = _wanted;
+        final AudioPlayer player = _player ??= newAudioPlayer();
+        if (_looping != null) {
+          _looping = null;
+          await player.stop();
+          continue;
+        }
+        if (!_ready) {
+          await player.setAudioContext(mixWithOthersContext());
+          await player.setReleaseMode(ReleaseMode.loop);
+          _ready = identical(player, _player);
+          continue;
+        }
+        await player.setSource(AssetSource(wanted!));
+        if (_wanted != wanted) {
+          continue;
+        }
+        // From here [setVolume] writes to the player itself.
+        _looping = wanted;
+        await player.setVolume(_volume);
+        if (_wanted == wanted) {
+          await player.resume();
+        }
+      }
+    } finally {
+      _following = false;
+    }
   }
 }
 
@@ -101,8 +159,10 @@ class AmbientBedService {
     ValueListenable<double?>? wind,
     Stream<void>? gusts,
     Future<bool> Function(String asset)? assetAvailable,
+    VoidCallback? onSceneLeft,
     AvatarScene scene = AvatarScene.defaultScene,
   }) : _createPlayer = createPlayer,
+       _onSceneLeft = onSceneLeft,
        _enabled = enabled,
        _flickerOf = flickerOf,
        _now = now ?? DateTime.now,
@@ -177,6 +237,10 @@ class AmbientBedService {
   final double Function(AvatarScene scene) _flickerOf;
   final DateTime Function() _now;
   final ValueListenable<double?>? _windSource;
+
+  /// Told when the scene changes: the sounds the old one had started fade
+  /// with its beds.
+  final VoidCallback? _onSceneLeft;
   final List<StreamSubscription<dynamic>> _subscriptions =
       <StreamSubscription<dynamic>>[];
 
@@ -247,6 +311,7 @@ class AmbientBedService {
     _scene = scene;
     _flareUntil = null;
     _gustUntil = null;
+    _onSceneLeft?.call();
     _update();
   }
 
