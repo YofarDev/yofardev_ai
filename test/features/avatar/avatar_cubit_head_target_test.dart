@@ -8,18 +8,19 @@ import 'package:yofardev_ai/core/models/avatar_mood.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/core/models/performance/avatar_prop.dart';
 import 'package:yofardev_ai/core/models/performance/gaze_target.dart';
-import 'package:yofardev_ai/core/models/result.dart';
 import 'package:yofardev_ai/core/services/presence/composer_activity_service.dart';
 import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
 import 'package:yofardev_ai/core/services/audio/audio_player_service.dart';
 import 'package:yofardev_ai/features/avatar/avatar.dart';
 import 'package:yofardev_ai/features/avatar/domain/models/avatar_animation.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/head_target_mapper.dart';
-import 'package:yofardev_ai/features/sound/sound.dart';
 
 class _MockAvatarRepository extends Mock implements AvatarRepository {}
 
-class _MockAudioPlayerService extends Mock implements AudioPlayerService {}
+class _MockAudioPlayerService extends Mock implements AudioPlayerService {
+  @override
+  Future<void> playAsset(String assetPath, {double volume = 1.0}) async {}
+}
 
 class _FakeAnimationService implements AvatarAnimationService {
   @override
@@ -45,14 +46,6 @@ class _FakeLifecycleService implements AppLifecycleService {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-class _FakeSoundRepository implements SoundRepository {
-  @override
-  Future<Result<void>> play(String soundPath) async => Result<void>.ok(null);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
-
 void main() {
   group('AvatarCubit head target', () {
     late PerformanceDirector director;
@@ -66,7 +59,6 @@ void main() {
         _MockAudioPlayerService(),
         _FakeLifecycleService(),
         PropReactionService(),
-        _FakeSoundRepository(),
         director: director,
       );
     });
@@ -202,7 +194,6 @@ void main() {
         _MockAudioPlayerService(),
         _FakeLifecycleService(),
         PropReactionService(),
-        _FakeSoundRepository(),
       );
       expect(plain.state.headTarget, HeadTarget.zero);
       await plain.close();

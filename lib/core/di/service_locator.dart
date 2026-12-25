@@ -40,10 +40,8 @@ import '../../features/sound/data/phonon/phonon_tts_datasource.dart';
 import '../../features/sound/data/phonon/phonon_tts_engine.dart';
 import '../../features/sound/data/phonon/phonon_tts_service.dart';
 import '../../features/sound/domain/services/tts_engine_status_service.dart';
-import '../../features/sound/data/repositories/sound_repository_impl.dart';
 import '../../features/sound/domain/services/tts_queue_service.dart';
 import '../../features/sound/domain/services/tts_synthesizer.dart';
-import '../../features/sound/domain/repositories/sound_repository.dart';
 import '../../features/talking/domain/services/playback_clock.dart';
 import '../../features/talking/domain/services/tts_playback_service.dart';
 import '../../features/talking/presentation/bloc/caption_cubit.dart';
@@ -231,7 +229,6 @@ Future<void> setupServiceLocator({
       datasource: getIt<GlobalMemoryLocalDatasource>(),
     ),
   );
-  getIt.registerLazySingleton<SoundRepository>(() => SoundRepositoryImpl());
   getIt.registerLazySingleton<DemoRepository>(
     () => DemoRepositoryImpl(chatRepository: getIt<ChatRepository>()),
   );
@@ -347,7 +344,6 @@ Future<void> setupServiceLocator({
       getIt<AudioPlayerService>(),
       getIt<AppLifecycleService>(),
       getIt<PropReactionService>(),
-      getIt<SoundRepository>(),
       director: getIt<PerformanceDirector>(),
       // Reduce motion turns a journey into a cross-fade cut.
       reduceMotion: () => getIt<ReduceMotionSource>().value,

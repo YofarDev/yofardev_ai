@@ -30,7 +30,6 @@ import 'package:yofardev_ai/features/chat/domain/services/global_memory_service.
 import 'package:yofardev_ai/features/demo/demo.dart';
 import 'package:yofardev_ai/features/settings/settings.dart';
 import 'package:yofardev_ai/features/sound/data/phonon/phonon_tts_datasource.dart';
-import 'package:yofardev_ai/features/sound/domain/repositories/sound_repository.dart';
 import 'package:yofardev_ai/features/sound/domain/services/tts_queue_service.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/caption_cubit.dart';
 import 'package:yofardev_ai/features/talking/presentation/bloc/talking_cubit.dart';
@@ -58,7 +57,6 @@ void main() {
     expect(getIt<SettingsRepository>(), isNotNull);
     expect(getIt<AvatarRepository>(), isNotNull);
     expect(getIt<GlobalMemoryRepository>(), isNotNull);
-    expect(getIt<SoundRepository>(), isNotNull);
     expect(getIt<DemoRepository>(), isNotNull);
     // fgen:resolve
 
