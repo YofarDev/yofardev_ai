@@ -48,6 +48,8 @@ class LabCaption extends StatelessWidget {
     AvatarScene.trainCompartment =>
       'A ladybug bought the cheapest ticket on board.',
     AvatarScene.library => 'The mouse has read every book on the bottom shelf.',
+    AvatarScene.workshop => 'She flies. Mostly downwards, but she flies.',
+    AvatarScene.greenhouse => 'This monstera grew while you were typing.',
   };
 
   @override

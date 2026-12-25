@@ -109,11 +109,4 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     expect(tilt.active, isFalse);
   });
-
-  test('every scene is a diorama', () {
-    expect(<AvatarScene>[
-      for (final AvatarScene s in AvatarScene.values)
-        if (s.isDiorama) s,
-    ], AvatarScene.values);
-  });
 }

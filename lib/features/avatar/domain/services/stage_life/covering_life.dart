@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'life_tools.dart';
 import 'stage_life_frame.dart';
 
 /// The light of a place on the avatar: lit side, shaded side, rim, and the
@@ -50,4 +53,28 @@ abstract class CoveringLife implements StageLifePart {
 
   /// The avatar comes in.
   void arrive() {}
+}
+
+/// A place with a lamp the user can light and put out.
+abstract interface class LampLife {
+  /// Whether it is lit (or on its way there).
+  abstract bool lampOn;
+}
+
+/// A lamp's light: it comes on at once with a short surge, and goes out softly.
+class LampLight {
+  static const double _switchOff = .3, _switchOn = .09;
+
+  double _level = 1, _surging = 0;
+
+  /// Just lit: a surge of light.
+  void surge() => _surging = 1;
+
+  /// How much it lights, 0..1, and what the surge adds (0..1).
+  ({double level, double surge}) advance(double dt, {required bool on}) {
+    _level = towards(_level, on ? 1 : 0, dt / (on ? _switchOn : _switchOff));
+    _surging *= math.exp(-dt * 6);
+    final double level = soften(_level);
+    return (level: level, surge: _surging * level);
+  }
 }

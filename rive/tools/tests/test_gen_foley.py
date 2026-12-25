@@ -123,7 +123,8 @@ def test_wind_bed_is_checked_in_and_fresh() -> None:
     assert path.exists(), "run gen_foley.py"
     _, data = _read(path)
     assert np.array_equal(np.round(np.clip(gf.sounds()["bed_wind"], -1, 1) * 32767) / 32767.0, data)
-    total = sum(p.stat().st_size for p in gf.OUT_DIR.glob("*.wav"))
+    # what this script writes; the drawn stage's sounds have their own (rive/ghibli/sounds)
+    total = sum((gf.OUT_DIR / f"{name}.wav").stat().st_size for name in gf.sounds())
     assert total <= 921_600
 
 

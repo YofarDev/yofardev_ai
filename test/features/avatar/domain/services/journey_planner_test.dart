@@ -4,7 +4,7 @@ import 'package:yofardev_ai/features/avatar/domain/models/journey.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/journey_planner.dart';
 
 void main() {
-  test('all 90 directed journeys of the ten scenes', () {
+  test('all 132 directed journeys of the twelve scenes', () {
     JourneyFamily expected(AvatarScene from, AvatarScene to) {
       if (to == AvatarScene.deepSpace) {
         return JourneyFamily.rocket;
@@ -30,26 +30,46 @@ void main() {
     const JourneyFamily p = JourneyFamily.portal;
     const JourneyFamily w = JourneyFamily.path;
     const JourneyFamily? o = null;
-    const Map<AvatarScene, List<JourneyFamily?>>
-    table = <AvatarScene, List<JourneyFamily?>>{
-      //                 lr cf be ds ca rt mh fc tc li
-      AvatarScene.livingRoom: <JourneyFamily?>[o, d, d, r, d, d, d, d, d, d],
-      AvatarScene.campfire: <JourneyFamily?>[d, o, w, r, d, d, d, w, d, d],
-      AvatarScene.beach: <JourneyFamily?>[d, w, o, r, d, d, d, w, d, d],
-      AvatarScene.deepSpace: <JourneyFamily?>[p, p, p, o, p, p, p, p, p, p],
-      AvatarScene.cafe: <JourneyFamily?>[d, d, d, r, o, d, d, d, d, d],
-      AvatarScene.rooftop: <JourneyFamily?>[d, d, d, r, d, o, d, d, d, d],
-      AvatarScene.mountainHut: <JourneyFamily?>[
-        d, d, d, r, d, d, o, d, d, d, //
-      ],
-      AvatarScene.forestCabin: <JourneyFamily?>[
-        d, w, w, r, d, d, d, o, d, d, //
-      ],
-      AvatarScene.trainCompartment: <JourneyFamily?>[
-        d, d, d, r, d, d, d, d, o, d, //
-      ],
-      AvatarScene.library: <JourneyFamily?>[d, d, d, r, d, d, d, d, d, o],
-    };
+    const Map<AvatarScene, List<JourneyFamily?>> table =
+        <AvatarScene, List<JourneyFamily?>>{
+          //                 lr cf be ds ca rt mh fc tc li wo gr
+          AvatarScene.livingRoom: <JourneyFamily?>[
+            o, d, d, r, d, d, d, d, d, d, d, d, //
+          ],
+          AvatarScene.campfire: <JourneyFamily?>[
+            d, o, w, r, d, d, d, w, d, d, d, d, //
+          ],
+          AvatarScene.beach: <JourneyFamily?>[
+            d, w, o, r, d, d, d, w, d, d, d, d, //
+          ],
+          AvatarScene.deepSpace: <JourneyFamily?>[
+            p, p, p, o, p, p, p, p, p, p, p, p, //
+          ],
+          AvatarScene.cafe: <JourneyFamily?>[
+            d, d, d, r, o, d, d, d, d, d, d, d, //
+          ],
+          AvatarScene.rooftop: <JourneyFamily?>[
+            d, d, d, r, d, o, d, d, d, d, d, d, //
+          ],
+          AvatarScene.mountainHut: <JourneyFamily?>[
+            d, d, d, r, d, d, o, d, d, d, d, d, //
+          ],
+          AvatarScene.forestCabin: <JourneyFamily?>[
+            d, w, w, r, d, d, d, o, d, d, d, d, //
+          ],
+          AvatarScene.trainCompartment: <JourneyFamily?>[
+            d, d, d, r, d, d, d, d, o, d, d, d, //
+          ],
+          AvatarScene.library: <JourneyFamily?>[
+            d, d, d, r, d, d, d, d, d, o, d, d, //
+          ],
+          AvatarScene.workshop: <JourneyFamily?>[
+            d, d, d, r, d, d, d, d, d, d, o, d, //
+          ],
+          AvatarScene.greenhouse: <JourneyFamily?>[
+            d, d, d, r, d, d, d, d, d, d, d, o, //
+          ],
+        };
     expect(table.keys.toList(), AvatarScene.values);
     for (final List<JourneyFamily?> row in table.values) {
       expect(row, hasLength(AvatarScene.values.length));
@@ -77,12 +97,12 @@ void main() {
         counts[family] = (counts[family] ?? 0) + 1;
       }
     }
-    expect(pairs, 90);
+    expect(pairs, 132);
     expect(counts, <JourneyFamily, int>{
-      JourneyFamily.rocket: 9,
-      JourneyFamily.portal: 9,
+      JourneyFamily.rocket: 11,
+      JourneyFamily.portal: 11,
       JourneyFamily.path: 6,
-      JourneyFamily.book: 66,
+      JourneyFamily.book: 104,
     });
   });
 

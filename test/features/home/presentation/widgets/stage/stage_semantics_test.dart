@@ -150,8 +150,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('every scene: two actions at the campfire and in the living '
-      'room, one in the train, none in another drawing, in both languages', (
+  testWidgets('every scene offers its props, in both languages', (
     WidgetTester tester,
   ) async {
     for (final Locale locale in const <Locale>[Locale('en'), Locale('fr')]) {
@@ -161,10 +160,17 @@ void main() {
       for (final AvatarScene scene in AvatarScene.values) {
         expect(
           StageSemantics.actionLabels(l10n, scene),
-          hasLength(switch (scene.onStage) {
-            AvatarScene.campfire || AvatarScene.livingRoom => 2,
+          hasLength(switch (scene) {
+            AvatarScene.library || AvatarScene.greenhouse => 3,
+            AvatarScene.campfire ||
+            AvatarScene.livingRoom ||
+            AvatarScene.cafe ||
+            AvatarScene.beach ||
+            AvatarScene.forestCabin ||
+            AvatarScene.deepSpace ||
+            AvatarScene.workshop => 2,
             AvatarScene.trainCompartment => 1,
-            _ => 0,
+            AvatarScene.mountainHut || AvatarScene.rooftop => 0,
           }),
           reason: '${scene.name} (${locale.languageCode})',
         );

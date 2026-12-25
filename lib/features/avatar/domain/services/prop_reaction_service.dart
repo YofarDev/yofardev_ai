@@ -55,12 +55,12 @@ class PropReactionService {
           mood: AvatarMood.happy,
           soundEffect: SoundEffects.frenchTheme,
         ),
-        'beach/seagull': PropReaction(
-          gesture: AvatarGesture.nod,
-          soundEffect: SoundEffects.crowdLaughing,
-        ),
+        // the gull and the waves are heard from the stage
+        'beach/seagull': PropReaction(gesture: AvatarGesture.nod),
+        'beach/wave': PropReaction(mood: AvatarMood.happy),
         // deepSpace
         'deepSpace/planet': PropReaction(gesture: AvatarGesture.think),
+        'deepSpace/lamp': PropReaction(),
         'deepSpace/ufo': PropReaction(
           mood: AvatarMood.surprised,
           soundEffect: SoundEffects.magicWand,
@@ -114,10 +114,9 @@ class PropReactionService {
           mood: AvatarMood.happy,
           soundEffect: SoundEffects.whoosh,
         ),
-        'forestCabin/squirrel': PropReaction(
-          mood: AvatarMood.happy,
-          soundEffect: SoundEffects.uwu,
-        ),
+        // the squirrel's run and the leaves are heard from the stage
+        'forestCabin/squirrel': PropReaction(mood: AvatarMood.happy),
+        'forestCabin/branch': PropReaction(),
         'forestCabin/woodpile': PropReaction(gesture: AvatarGesture.thumbsUp),
         // trainCompartment
         // the curtain's sound comes from the stage
@@ -135,11 +134,21 @@ class PropReactionService {
           mood: AvatarMood.happy,
           soundEffect: SoundEffects.whoosh,
         ),
+        // the lamp's click and the clock's chime come from the stage
+        'library/lamp': PropReaction(),
         'library/clock': PropReaction(gesture: AvatarGesture.nod),
+        'library/storm': PropReaction(mood: AvatarMood.surprised),
         'library/mouse': PropReaction(
           mood: AvatarMood.surprised,
           soundEffect: SoundEffects.uwu,
         ),
+        // workshop
+        'workshop/plane': PropReaction(mood: AvatarMood.happy),
+        'workshop/sky': PropReaction(gesture: AvatarGesture.think),
+        // greenhouse
+        'greenhouse/lamp': PropReaction(),
+        'greenhouse/plant': PropReaction(mood: AvatarMood.happy),
+        'greenhouse/water': PropReaction(),
       };
 
   static const Map<String, PropReaction>

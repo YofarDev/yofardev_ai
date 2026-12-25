@@ -309,7 +309,8 @@ void main() {
       expect(
         tool.parameters.first.description,
         'Scene. Options: campfire, mountainHut, rooftop, livingRoom, '
-        'trainCompartment',
+        'trainCompartment, library, cafe, beach, forestCabin, deepSpace, '
+        'workshop, greenhouse',
       );
     });
 
@@ -320,30 +321,6 @@ void main() {
         }, <String, dynamic>{});
         expect(result, startsWith('Successfully changed'), reason: scene.name);
       }
-    });
-
-    test('a known but undrawn scene is refused like an unknown one', () async {
-      final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
-      final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
-          .avatarChangeRequestedEvents
-          .listen(events.add);
-      for (final AvatarScene scene in AvatarScene.values) {
-        if (AvatarScene.drawn.contains(scene)) {
-          continue;
-        }
-        final String result = await tool.execute(<String, dynamic>{
-          'background': scene.name,
-        }, <String, dynamic>{});
-        expect(
-          result,
-          'Error: Invalid background "${scene.name}". '
-          'Valid options: campfire, mountainHut, rooftop, livingRoom, '
-          'trainCompartment',
-        );
-      }
-      await Future<void>.delayed(Duration.zero);
-      expect(events, isEmpty);
-      await sub.cancel();
     });
   });
 }

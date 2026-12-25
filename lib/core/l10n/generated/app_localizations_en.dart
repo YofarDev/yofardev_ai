@@ -810,4 +810,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stagePropCurtain => 'Pull the curtain';
+
+  @override
+  String get sceneWorkshop => 'Seaplane workshop';
+
+  @override
+  String get sceneGreenhouse => 'Greenhouse';
+
+  @override
+  String get stagePropWave => 'Call a wave';
+
+  @override
+  String get stagePropBranch => 'Shake the branch';
+
+  @override
+  String get stagePropPlane => 'Spin the propeller';
+
+  @override
+  String get stagePropWater => 'Touch the water';
+
+  @override
+  String get stagePropStorm => 'Call the lightning';
 }

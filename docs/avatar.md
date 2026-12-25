@@ -4,7 +4,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 
 ## Contents
 
-[The Ghibli stage](#the-ghibli-stage-contract-v21) ·
+[The Ghibli stage](#the-ghibli-stage-contract-v22) ·
 [Basics](#basics) ·
 [Home stage](#home-stage) ·
 [Scene colours and theme](#scene-colours-and-theme) ·
@@ -24,19 +24,22 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 [Accessibility](#accessibility) ·
 [UI lab](#ui-lab-debug-builds)
 
-## The Ghibli stage (contract v21)
+## The Ghibli stage (contract v22)
 
 **What Home and the lab show since December 2026.** The rest of this page describes the older vector stage where it talks about `avatar.riv`, `scenes/*.riv`, the wardrobe, the camera's parallax, journeys, thresholds, NPCs, drags and weather: that code is still in the repository, but nothing on Home uses it.
 
 - One file, `assets/rive/stage.riv`, holds the place **and** the avatar (832 x 1248, `Fit.cover`). Sources and build: [rive/ghibli/README.md](../rive/ghibli/README.md). Reasons and light values: [the design](superpowers/specs/2026-12-24-ghibli-stage-design.md).
 - The file has no logic. `StageLife` (`avatar/domain/services/stage_life/`, pure Dart) computes every number of a frame; `RiveStageView` writes them, maps touches and reports the mouth.
-- Five places are drawn: `campfire`, `mountainHut`, `rooftop`, `livingRoom`, `trainCompartment`. Offer `AvatarScene.drawn` only; `scene.onStage` turns any other stored scene into the campfire. A new place needs its light in `StageLife`, its sound bed and an entry in `drawn`.
+- All twelve places are drawn. `workshop` and `greenhouse` exist only on this stage (no old `.riv`, `isDiorama` is false). Offer `AvatarScene.drawn` only; `scene.onStage` turns any other stored scene into the campfire.
 - A change of place is a cross-fade in the file. DI passes `thresholdJourneys: false` to `AvatarCubit`; the hold ends at `onSceneShown`.
 - Gestures: `wave` is drawn; `nod`, `headshake`, `think`, `laugh` are head moves. Any other ends at once, and all of them answer `gesture_done`.
 - Touches at the campfire: the fire flares, a rub stirs the embers, the owl turns its head and hoots. The avatar reacts to both.
 - Touches in the living room: the lamp goes on or off (so do the `lightsOn` and `lightsOff` events) and the light on the avatar follows; the cat purrs. The lamp keeps its state when the place changes, not when the app restarts.
 - In the train (`TrainLife`), a touch on either curtain, or anywhere on the drawn curtains, closes or opens them, and the light on the avatar follows. The curtains keep their state when the place changes, not when the app restarts.
 - The train's tunnel comes by itself (50 to 110 s after boarding, then every 150 to 330 s, about ten seconds long), never from a touch or the LLM. `RiveStageView.onTunnel` tells `AmbientBedService.setTunnel` to close the sound in. With reduced motion there is no tunnel and the landscape goes by at 8 % of its speed. Tests and captures start one with `StageLife.startTunnel()`.
+- The seven newest places each have a class in `stage_life/` (`LibraryLife`, `CafeLife`, `BeachLife`, `ForestLife`, `ShipLife`, `WorkshopLife`, `GreenhouseLife`), a `CoveringLife`: it writes its own numbers, gives its light and answers its touches. What each does: [the design](superpowers/specs/2026-12-24-ghibli-stage-design.md#what-is-on-screen). Touch zones: `RiveStageView.zones`.
+- Their pictures are not in the file: `StagePictures` loads them from `assets/rive/stage/` when the place is wanted and frees them once it has left the screen. The cross-fade waits for them.
+- To add a place: a module in `rive/ghibli/modules/`, a `CoveringLife` in `StageLife`, its touch zones, its sound bed, its look and lamps in `core/design/`, its words in `stage_semantics.dart`, a poster, and an entry in `AvatarScene.drawn`.
 - Three costumes are drawn: `batman`, `robocop`, `singularity`. Offer `AvatarCostume.drawn` only; `costume.onStage` turns any other into the pink hoodie. `CostumeLife` moves them and recolours the avatar for the Singularity. RoboCop and Batman hide the arm of the drawn salute: `wave` becomes a nod and a move of the costume. The voice filter follows the costume too ([voice](voice.md)).
 - Not drawn yet: other clothes and tints, held props, the walk-off, weather, seasons, time of day.
 - `parallax` stays at 0: the place must not follow the head.

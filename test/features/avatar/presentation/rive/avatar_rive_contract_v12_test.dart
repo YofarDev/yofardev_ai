@@ -45,7 +45,10 @@ void main() {
     ]);
     expect(table.keys.toList(), AvatarRiveContract.sceneIds);
     expect(
-      AvatarScene.values.map((AvatarScene s) => s.name).toList(),
+      AvatarScene.values
+          .where((AvatarScene s) => s.isDiorama)
+          .map((AvatarScene s) => s.name)
+          .toList(),
       AvatarRiveContract.sceneIds,
     );
   });

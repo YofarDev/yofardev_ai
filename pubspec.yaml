@@ -89,6 +89,7 @@ flutter:
     - assets/foley/
     - assets/rive/
     - assets/rive/scenes/
+    - assets/rive/stage/
     - assets/rive/posters/
     - assets/rive/ui/
     - assets/rive/journeys/

@@ -3,13 +3,20 @@ import 'dart:math' as math;
 import '../../../../../core/models/avatar_config.dart';
 import '../../../../../core/models/avatar_gesture.dart';
 import 'avatar_life.dart';
+import 'beach_life.dart';
+import 'cafe_life.dart';
 import 'costume_life.dart';
 import 'covering_life.dart';
 import 'fire_life.dart';
+import 'forest_life.dart';
+import 'greenhouse_life.dart';
+import 'library_life.dart';
 import 'living_room_life.dart';
 import 'owl_life.dart';
+import 'ship_life.dart';
 import 'stage_life_frame.dart';
 import 'train_life.dart';
+import 'workshop_life.dart';
 
 /// What the performance asks of the avatar this frame (all -1..1, but
 /// [viseme] and [speaking]). It takes over from the idle life while
@@ -113,7 +120,16 @@ class StageLife {
       _avatar = AvatarLife(seeds.nextInt(1 << 30)),
       _room = LivingRoomLife(seeds.nextInt(1 << 30)),
       _train = TrainLife(seeds.nextInt(1 << 30)),
-      _costume = CostumeLife(seeds.nextInt(1 << 30));
+      _costume = CostumeLife(seeds.nextInt(1 << 30)),
+      _later = <CoveringLife>[
+        LibraryLife(seeds.nextInt(1 << 30)),
+        CafeLife(seeds.nextInt(1 << 30)),
+        BeachLife(seeds.nextInt(1 << 30)),
+        ForestLife(seeds.nextInt(1 << 30)),
+        ShipLife(seeds.nextInt(1 << 30)),
+        WorkshopLife(seeds.nextInt(1 << 30)),
+        GreenhouseLife(seeds.nextInt(1 << 30)),
+      ];
 
   final List<StageLifePart> _campfire;
   final AvatarLife _avatar;
@@ -121,9 +137,16 @@ class StageLife {
   final TrainLife _train;
   final CostumeLife _costume;
 
+  /// The places whose pictures are loaded when they are wanted.
+  final List<CoveringLife> _later;
+
   /// The places drawn over the campfire, the hut and the rooftop, each over the
   /// ones before it, and how much of each shows (0..1).
-  late final List<CoveringLife> _covers = <CoveringLife>[_room, _train];
+  late final List<CoveringLife> _covers = <CoveringLife>[
+    _room,
+    _train,
+    ..._later,
+  ];
   late final List<double> _shown = List<double>.filled(_covers.length, 0);
 
   final StageLifeFrame _frame = StageLifeFrame();
@@ -203,24 +226,39 @@ class StageLife {
     if (_touchable.contains(touch)) _frame.touches.add(touch);
   }
 
-  Set<StageTouch> get _touchable {
-    for (final CoveringLife cover in _covers) {
-      if (cover.place == _place) return cover.touches;
-    }
-    return _place == StagePlace.campfire
-        ? const <StageTouch>{StageTouch.fire, StageTouch.owl}
-        : const <StageTouch>{};
+  /// A finger wipes the window at ([x], [y]), in the place's own px (ignored in
+  /// a place without a window to wipe).
+  void wipe(double x, double y) {
+    if (!_touchable.contains(StageTouch.window)) return;
+    _frame.rubs.add((x, y));
+    _frame.touches.add(StageTouch.window);
   }
 
-  /// Whether the living room's lamp is lit.
-  bool get lampOn => _room.lampOn;
+  /// The life of the place on screen, or null for the ones drawn first.
+  CoveringLife? get _here =>
+      _covers.where((CoveringLife cover) => cover.place == _place).firstOrNull;
 
-  /// Lights the lamp or puts it out, as a touch would; from another place,
-  /// the living room will be found that way.
+  Set<StageTouch> get _touchable =>
+      _here?.touches ??
+      (_place == StagePlace.campfire
+          ? const <StageTouch>{StageTouch.fire, StageTouch.owl}
+          : const <StageTouch>{});
+
+  /// The lamp of the place on screen, or the living room's.
+  LampLife get _lamp => switch (_here) {
+    final LampLife here => here,
+    _ => _room,
+  };
+
+  /// Whether that lamp is lit.
+  bool get lampOn => _lamp.lampOn;
+
+  /// Lights the lamp or puts it out, as a touch would; from a place without
+  /// one, the living room will be found that way.
   void setLamp({required bool on}) {
-    if (_place != StagePlace.livingRoom) {
+    if (_here is! LampLife) {
       _room.lampOn = on;
-    } else if (_room.lampOn != on) {
+    } else if (_lamp.lampOn != on) {
       touch(StageTouch.lamp);
     }
   }

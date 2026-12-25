@@ -36,7 +36,7 @@ const PlaceLight _lampOff = (
 ///
 /// Under reduced motion no surge of light, and the cat only breathes and closes
 /// its eyes.
-class LivingRoomLife extends CoveringLife {
+class LivingRoomLife extends CoveringLife implements LampLife {
   LivingRoomLife([int? seed])
     : _random = math.Random(seed),
       super(
@@ -55,7 +55,7 @@ class LivingRoomLife extends CoveringLife {
 
   final math.Random _random;
 
-  /// Whether the lamp is lit (or on its way there).
+  @override
   bool lampOn = true;
 
   // ---- the lamp

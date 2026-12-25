@@ -20,7 +20,10 @@ void main() {
           AvatarRiveContract.sceneProps;
       expect(
         propsByScene.keys.toSet(),
-        AvatarScene.values.map((AvatarScene s) => s.name).toSet(),
+        AvatarScene.values
+            .where((AvatarScene s) => s.isDiorama)
+            .map((AvatarScene s) => s.name)
+            .toSet(),
       );
       propsByScene.forEach((String sceneId, List<String> props) {
         final AvatarScene scene = AvatarScene.values.byName(sceneId);
@@ -73,9 +76,8 @@ void main() {
         service.reactionForProp(AvatarScene.deepSpace, 'ufo')!.mood,
         AvatarMood.surprised,
       );
-      // The three v14 NPCs are cute too
+      // Two of the v14 NPCs are cute too
       for (final (AvatarScene scene, String npc) in <(AvatarScene, String)>[
-        (AvatarScene.forestCabin, 'squirrel'),
         (AvatarScene.trainCompartment, 'ladybug'),
         (AvatarScene.library, 'mouse'),
       ]) {
@@ -109,6 +111,22 @@ void main() {
     )!;
     expect(curtain.soundEffect, isNull);
     expect(curtain.gesture, isNull);
+  });
+
+  test('the later places: the stage plays every prop itself', () {
+    for (final (AvatarScene scene, List<String> props)
+        in <(AvatarScene, List<String>)>[
+          (AvatarScene.beach, <String>['seagull', 'wave']),
+          (AvatarScene.forestCabin, <String>['squirrel', 'branch']),
+          (AvatarScene.workshop, <String>['plane', 'sky']),
+          (AvatarScene.greenhouse, <String>['lamp', 'plant', 'water']),
+        ]) {
+      for (final String prop in props) {
+        final PropReaction? reaction = service.reactionForProp(scene, prop);
+        expect(reaction, isNotNull, reason: '${scene.name}/$prop');
+        expect(reaction!.soundEffect, isNull, reason: '${scene.name}/$prop');
+      }
+    }
   });
 
   group('PropReactionService avatar zones', () {

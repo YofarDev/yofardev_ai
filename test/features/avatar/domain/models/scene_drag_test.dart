@@ -93,7 +93,7 @@ void main() {
     late Map<String, _Row> table;
     setUpAll(() => table = _parseDragTable());
 
-    test('one handle per scene, every scene', () {
+    test('one handle per scene that has a file of its own', () {
       expect(table.keys.toSet(), AvatarRiveContract.sceneIds.toSet());
       expect(
         SceneDrags.handles.keys.map((AvatarScene s) => s.name).toSet(),
@@ -101,7 +101,7 @@ void main() {
       );
     });
 
-    for (final AvatarScene scene in AvatarScene.values) {
+    for (final AvatarScene scene in SceneDrags.handles.keys) {
       test('${scene.name}: id, kind, rect, plane, numbers', () {
         final SceneDragHandle handle = SceneDrags.of(scene)!;
         final _Row row = table[scene.name]!;
@@ -116,7 +116,7 @@ void main() {
     }
 
     test('the numbers are the Dart contract mirror\'s drag props', () {
-      for (final AvatarScene scene in AvatarScene.values) {
+      for (final AvatarScene scene in SceneDrags.handles.keys) {
         expect(
           SceneDrags.of(scene)!.numbers.map((DragNumber n) => n.name).toSet(),
           AvatarRiveContract.sceneDragProps[scene.name]!.toSet(),

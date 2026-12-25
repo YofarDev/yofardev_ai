@@ -1,16 +1,80 @@
 import 'dart:math' as math;
 
 /// The places drawn in `assets/rive/stage.riv`.
-enum StagePlace { campfire, mountainHut, rooftop, livingRoom, trainCompartment }
+enum StagePlace {
+  campfire,
+  mountainHut,
+  rooftop,
+  livingRoom,
+  trainCompartment,
+  library,
+  cafe,
+  beach,
+  forestCabin,
+  deepSpace,
+  workshop,
+  greenhouse,
+}
 
-/// What the user can touch in a place.
-enum StageTouch { fire, owl, lamp, cat, curtain }
+/// What the user can touch in a place, or an event can set off there ([storm]:
+/// a flash of lightning, [warp]: the ship rushes on, [seagull] in the
+/// workshop, [lamp] in the forest).
+enum StageTouch {
+  fire,
+  owl,
+  lamp,
+  cat,
+  curtain,
+  clock,
+  storm,
+  espresso,
+  window,
+  seagull,
+  wave,
+  squirrel,
+  branch,
+  planet,
+  shuttle,
+  warp,
+  plane,
+  sky,
+  plant,
+  water,
+}
 
 /// What a life did in this frame, for the other lives to react to.
 enum StageLifeEvent { fireCrack, owlHoot, owlTurn }
 
 /// A sound to play now.
-enum StageSound { owl, embers0, embers1, lamp, purr, curtain, cloth, servo }
+enum StageSound {
+  owl,
+  embers0,
+  embers1,
+  lamp,
+  purr,
+  curtain,
+  cloth,
+  servo,
+  thunder,
+  chime,
+  steam,
+  wipe,
+  gull,
+  flap,
+  leaves,
+  scurry,
+  click,
+  radio,
+  propeller,
+  drip;
+
+  /// The kind the app plays: the embers are one sound with two strengths.
+  String get kind => switch (this) {
+    embers0 || embers1 => 'embers',
+    click => 'switch',
+    _ => name,
+  };
+}
 
 /// One frame of the stage: the inputs, the signals the lives share, and the
 /// values to write to the Rive view model. Pure Dart.
@@ -26,6 +90,9 @@ class StageLifeFrame {
 
   /// What was just touched (emptied after each frame).
   final Set<StageTouch> touches = <StageTouch>{};
+
+  /// Where a finger rubs the place, in its own px (emptied after each frame).
+  final List<(double, double)> rubs = <(double, double)>[];
 
   // ---- shared signals
   /// The strength of the wind, 0..1.
@@ -58,7 +125,10 @@ class StageLifeFrame {
     numbers['vent'] = wind;
   }
 
-  void end() => touches.clear();
+  void end() {
+    touches.clear();
+    rubs.clear();
+  }
 
   /// A calm wind, with a soft gust every 9 to 14 s.
   static double windAt(double t) {

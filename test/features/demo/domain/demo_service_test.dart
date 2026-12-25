@@ -71,7 +71,7 @@ void main() {
     }
   });
 
-  test('an undrawn opening scene shows the campfire', () {
+  test('an opening scene of an old script is shown', () {
     fakeAsync((FakeAsync async) {
       service.activateDemo(
         chatId: 'c',
@@ -84,7 +84,7 @@ void main() {
       );
       async.elapse(const Duration(seconds: 3));
       verify(
-        () => repository.setAvatarBackground('c', AvatarScene.campfire),
+        () => repository.setAvatarBackground('c', AvatarScene.beach),
       ).called(1);
     });
   });

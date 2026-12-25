@@ -599,7 +599,6 @@ Future<void> setupServiceLocator({
       createPlayer: AudioPlayersBedPlayer.new,
       enabled: getIt<SoundEffectsSetting>().enabled,
       flickerOf: (AvatarScene scene) => SceneLights.of(scene).flicker,
-      rain: getIt<WorldStateService>().rain,
       speaking: getIt<PerformanceDirector>().intents
           .map((PerformanceIntent intent) => intent.speaking)
           .distinct(),

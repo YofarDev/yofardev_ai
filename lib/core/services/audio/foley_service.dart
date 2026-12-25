@@ -83,9 +83,8 @@ class SystemHaptics implements HapticsSink {
 
 /// Foley and haptics from the avatar's Rive events.
 ///
-/// [play] takes a `foley` event's `kind` (`step`, `cloth`, `click`, `paper`,
-/// `owl`, `embers`, `lamp`, `purr`, `curtain`, `servo`)
-/// and plays the next of its generated variants ([variants], round robin;
+/// [play] takes a `foley` event's `kind` (a key of [variants]) and plays the
+/// next of its generated variants ([variants], round robin;
 /// `assets/foley/<kind>_<n>.wav`) on the next of [poolSize] players, at
 /// [volume] (unless [volumes] gives the kind its own level); a kind repeating
 /// within its gap ([minGap], or [gaps]) is dropped (a looping clip can never spam it); `click` also fires a light
@@ -108,7 +107,8 @@ class FoleyService {
        _enabled = enabled,
        _now = now ?? DateTime.now;
 
-  /// Generated variants per kind (see `rive/tools/gen_foley.py`).
+  /// Generated variants per kind (see `rive/tools/gen_foley.py` and
+  /// `rive/ghibli/sounds/`).
   static const Map<String, int> variants = <String, int>{
     'step': 4,
     'cloth': 2,
@@ -121,6 +121,18 @@ class FoleyService {
     'purr': 1,
     'curtain': 1,
     'servo': 2,
+    'thunder': 2,
+    'chime': 1,
+    'steam': 1,
+    'wipe': 2,
+    'gull': 2,
+    'flap': 1,
+    'leaves': 2,
+    'scurry': 1,
+    'switch': 1,
+    'radio': 1,
+    'propeller': 1,
+    'drip': 2,
   };
 
   static const double volume = 0.5;
@@ -133,17 +145,36 @@ class FoleyService {
     'purr': 0.6,
     'curtain': 0.6,
     'servo': 0.3,
+    'chime': 0.4,
+    'steam': 0.45,
+    'wipe': 0.35,
+    'gull': 0.3,
+    'leaves': 0.45,
+    'scurry': 0.55,
+    'switch': 0.6,
+    'radio': 0.25,
+    'propeller': 0.6,
+    'drip': 0.4,
   };
   static const Duration minGap = Duration(milliseconds: 90);
 
-  /// Longer than [minGap]: a hoot, a burst of embers, a purr or a curtain never
-  /// stacks.
+  /// Longer than [minGap]: a sound that lasts never stacks on itself.
   static const Map<String, Duration> gaps = <String, Duration>{
     'owl': Duration(milliseconds: 400),
     'embers': Duration(milliseconds: 400),
     'purr': Duration(milliseconds: 3000),
     'curtain': Duration(milliseconds: 300),
     'servo': Duration(milliseconds: 1200),
+    'thunder': Duration(milliseconds: 4000),
+    'chime': Duration(milliseconds: 3000),
+    'steam': Duration(milliseconds: 2000),
+    'wipe': Duration(milliseconds: 450),
+    'gull': Duration(milliseconds: 1500),
+    'flap': Duration(milliseconds: 1500),
+    'leaves': Duration(milliseconds: 700),
+    'scurry': Duration(milliseconds: 900),
+    'radio': Duration(milliseconds: 1200),
+    'propeller': Duration(milliseconds: 2500),
   };
 
   /// Drag haptics closer than this to the previous one are dropped.

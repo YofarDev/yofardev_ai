@@ -28,6 +28,8 @@ abstract final class UiLooks {
       AvatarScene.forestCabin: AppPalette.forestCabinAccent,
       AvatarScene.trainCompartment: AppPalette.trainCompartmentAccent,
       AvatarScene.library: AppPalette.libraryAccent,
+      AvatarScene.workshop: AppPalette.workshopAccent,
+      AvatarScene.greenhouse: AppPalette.greenhouseAccent,
     },
     error: AppPalette.error,
     onError: AppPalette.onError,

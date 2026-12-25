@@ -199,6 +199,98 @@ void main() {
     });
   });
 
+  group('later places', () {
+    const Map<StagePlace, String> later = <StagePlace, String>{
+      StagePlace.library: 'bgBiblio',
+      StagePlace.cafe: 'bgCafe',
+      StagePlace.beach: 'bgPlage',
+      StagePlace.forestCabin: 'bgForet',
+      StagePlace.deepSpace: 'bgVaisseau',
+      StagePlace.workshop: 'bgAtelier',
+      StagePlace.greenhouse: 'bgSerre',
+    };
+
+    test('from any of them to any other: only two show, then one', () {
+      for (final StagePlace from in later.keys) {
+        for (final StagePlace to in later.keys) {
+          if (from == to) continue;
+          final StageLife life = StageLife(seed: 1)..jumpTo(from);
+          _steps(life, 2, place: from);
+          expect(life.onScreen, <StagePlace>{from});
+          final StageLifeFrame mixing = _steps(life, 8, place: to);
+          expect(life.onScreen, <StagePlace>{from, to});
+          expect(mixing.numbers['bgFeu'], 0, reason: '$from to $to');
+          final StageLifeFrame there = _steps(life, 120, place: to);
+          expect(life.settledPlace, to);
+          expect(life.onScreen, <StagePlace>{to});
+          for (final MapEntry<StagePlace, String> e in later.entries) {
+            expect(there.numbers[e.value], e.key == to ? 1 : 0);
+          }
+        }
+      }
+    });
+
+    test('back to the campfire, its fire burns again', () {
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.beach);
+      expect(_steps(life, 2, place: StagePlace.beach).numbers['fire'], 0);
+      final StageLifeFrame back = _steps(life, 120);
+      expect(back.numbers['bgPlage'], 0);
+      expect(back.numbers['fire'], greaterThan(.3));
+    });
+
+    test('each has its own light on the avatar', () {
+      final Set<int> lights = <int>{};
+      for (final StagePlace place in later.keys) {
+        final StageLife life = StageLife(seed: 1)..jumpTo(place);
+        final StageLifeFrame f = _steps(life, 60, place: place);
+        lights.add(f.colors['cLit']!);
+        expect(f.numbers['lumiereGauche'], inInclusiveRange(0, 1));
+      }
+      expect(lights, hasLength(later.length));
+    });
+
+    test('setLamp works the lamp of the place, else the living room\'s', () {
+      for (final StagePlace place in <StagePlace>[
+        StagePlace.library,
+        StagePlace.deepSpace,
+        StagePlace.greenhouse,
+      ]) {
+        final StageLife life = StageLife(seed: 1)..jumpTo(place);
+        _steps(life, 2, place: place);
+        expect(life.lampOn, isTrue, reason: place.name);
+        life.setLamp(on: false);
+        _steps(life, 2, place: place);
+        expect(life.lampOn, isFalse, reason: place.name);
+        life.setLamp(on: false);
+        _steps(life, 2, place: place);
+        expect(life.lampOn, isFalse, reason: place.name);
+        _steps(life, 120, place: StagePlace.livingRoom);
+        expect(life.lampOn, isTrue, reason: 'the living room is untouched');
+      }
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.beach);
+      _steps(life, 2, place: StagePlace.beach);
+      life.setLamp(on: false);
+      _steps(life, 120, place: StagePlace.livingRoom);
+      expect(life.lampOn, isFalse);
+    });
+
+    test('a finger wipes only the café window', () {
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.beach);
+      _steps(life, 2, place: StagePlace.beach);
+      life.wipe(307, 206);
+      expect(
+        _steps(life, 60, place: StagePlace.beach).numbers['cafeBuee0'],
+        anyOf(isNull, closeTo(.8, .01)),
+      );
+      _steps(life, 120, place: StagePlace.cafe);
+      life.wipe(307, 206);
+      expect(
+        _steps(life, 30, place: StagePlace.cafe).numbers['cafeBuee0'],
+        lessThan(.1),
+      );
+    });
+  });
+
   group('train', () {
     test('comes over the living room, already there when it leaves', () {
       final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.livingRoom);

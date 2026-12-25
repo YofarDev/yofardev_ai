@@ -57,8 +57,14 @@ void main() {
     );
     expect(
       prompt,
-      'scenes: campfire, mountainHut, rooftop, livingRoom, trainCompartment,  '
-      'events: campfire: flare, owlHoot, ; livingRoom: lightsOff, lightsOn, ; ',
+      'scenes: campfire, mountainHut, rooftop, livingRoom, trainCompartment, '
+      'library, cafe, beach, forestCabin, deepSpace, workshop, greenhouse,  '
+      'events: campfire: flare, owlHoot, ; livingRoom: lightsOff, lightsOn, ; '
+      'library: lightning, clockChime, lightsOff, lightsOn, ; '
+      'cafe: espresso, ; beach: bigWave, seagulls, ; '
+      'forestCabin: gust, lanternFlicker, ; '
+      'deepSpace: meteor, warp, alienShip, lightsOff, lightsOn, ; '
+      'workshop: plane, seagulls, ; greenhouse: lightsOff, lightsOn, ; ',
     );
   });
 

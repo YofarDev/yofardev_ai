@@ -1583,6 +1583,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pull the curtain'**
   String get stagePropCurtain;
+
+  /// No description provided for @sceneWorkshop.
+  ///
+  /// In en, this message translates to:
+  /// **'Seaplane workshop'**
+  String get sceneWorkshop;
+
+  /// No description provided for @sceneGreenhouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Greenhouse'**
+  String get sceneGreenhouse;
+
+  /// No description provided for @stagePropWave.
+  ///
+  /// In en, this message translates to:
+  /// **'Call a wave'**
+  String get stagePropWave;
+
+  /// No description provided for @stagePropBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake the branch'**
+  String get stagePropBranch;
+
+  /// No description provided for @stagePropPlane.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin the propeller'**
+  String get stagePropPlane;
+
+  /// No description provided for @stagePropWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch the water'**
+  String get stagePropWater;
+
+  /// No description provided for @stagePropStorm.
+  ///
+  /// In en, this message translates to:
+  /// **'Call the lightning'**
+  String get stagePropStorm;
 }
 
 class _AppLocalizationsDelegate
