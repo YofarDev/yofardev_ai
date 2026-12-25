@@ -116,7 +116,7 @@ def applique(g):
     avant = image('avant', [0, 0, 832, 1248])
     souples = [image(n, B[n], mesh=[2, 4]) for n in CIMES] + [image(n, B[n], mesh=[5, 4]) for n in BOUQUETS]
     g['cherche']('a_fond')['children'] = [fond, *nuages, avant, *souples,
-                                          dict(group='ciel_envols', bind=dict(opacity={'from': 'vent', 'map': [0, .2, 0, 1]}), children=feuilles)]
+                                          dict(group='ciel_envols', bind=dict(opacity='vent'), children=feuilles)]
     g['anims']['ciel_nuages'] = dict(duration=f'{T}s', loop=True, tracks=tr)
     g['anims']['ciel_calme'] = vent(False)
     g['anims']['ciel_rafale'] = vent(True)
