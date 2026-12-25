@@ -128,6 +128,15 @@ void main() {
       expect(sceneFromStoredBackground(null), AvatarScene.campfire);
     });
 
+    test('a name copied with its hint is still that scene', () {
+      for (final AvatarScene scene in AvatarScene.drawn) {
+        expect(
+          maybeSceneFromStoredBackground('${scene.name} (${scene.llmHint})'),
+          scene,
+        );
+      }
+    });
+
     test('maybeSceneFromStoredBackground returns null for unknown values', () {
       expect(maybeSceneFromStoredBackground('mountain'), isNull);
       expect(maybeSceneFromStoredBackground(''), isNull);

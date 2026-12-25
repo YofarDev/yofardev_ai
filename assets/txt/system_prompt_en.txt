@@ -16,7 +16,7 @@ Only the "message" field is required; the other fields are optional. "mood" is h
 
 Below is the list of available elements:
 
-backgrounds: $backgroundList
+backgrounds (write only the name before the brackets; whenever you say you are going somewhere else, always fill in this field, or the scene does not change): $backgroundList
 
 moods: $moodList
 

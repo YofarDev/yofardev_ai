@@ -34,6 +34,28 @@ enum AvatarScene {
   /// campfire. Stored data is never rewritten.
   AvatarScene get onStage => drawn.contains(this) ? this : AvatarScene.campfire;
 
+  /// What the place is, for the LLM, with the words a user would say in French
+  /// and in English: the name alone does not tell it that the "refuge" is
+  /// [mountainHut].
+  String get llmHint => switch (this) {
+    AvatarScene.campfire => 'feu de camp, bivouac, campfire at night',
+    AvatarScene.mountainHut =>
+      'refuge, chalet de montagne sous la neige, snowy mountain hut',
+    AvatarScene.livingRoom => 'salon, maison, living room, home',
+    AvatarScene.trainCompartment => 'train, compartiment, train compartment',
+    AvatarScene.library => 'bibliothèque, library',
+    AvatarScene.cafe => 'café, coffee shop',
+    AvatarScene.beach => 'plage, mer, beach, seaside',
+    AvatarScene.forestCabin => 'cabane en forêt, bois, cabin in the woods',
+    AvatarScene.deepSpace => 'espace, vaisseau, deep space, spaceship',
+    AvatarScene.greenhouse => 'serre, plantes, greenhouse',
+  };
+
+  /// The [drawn] scenes as the LLM reads them: `beach (plage, …)`.
+  static String get llmList => drawn
+      .map((AvatarScene scene) => '${scene.name} (${scene.llmHint})')
+      .join(', ');
+
   /// The scene events the drawn stage can play (none in the train: its tunnel
   /// comes by itself).
   List<SceneEvent> get drawnEvents => switch (this) {
@@ -246,5 +268,6 @@ AvatarScene sceneFromStoredBackground(String? name) =>
 
 /// Maps a stored background name to a scene, or null when the value is not
 /// recognized. Use for optional config fields, where null means "no change".
+/// A reply may copy the hint of [AvatarScene.llmList] along with the name.
 AvatarScene? maybeSceneFromStoredBackground(String? name) =>
-    _legacyBackgroundToScene[name];
+    _legacyBackgroundToScene[name?.split('(').first.trim()];

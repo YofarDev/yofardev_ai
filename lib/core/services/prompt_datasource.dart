@@ -23,10 +23,9 @@ class PromptDatasource {
     );
 
     // Replace lists
-    systemPrompt = _replacePlaceholder(
-      systemPrompt,
+    systemPrompt = systemPrompt.replaceAll(
       r'$backgroundList',
-      AvatarScene.drawn,
+      AvatarScene.llmList,
     );
     systemPrompt = _replacePlaceholder(
       systemPrompt,

@@ -75,6 +75,32 @@ void main() {
       await sub.cancel();
     });
 
+    test('the scene options say what each place is', () {
+      expect(
+        tool.parameters.first.description,
+        contains('mountainHut (refuge, '),
+      );
+    });
+
+    test('execute accepts a scene name copied with its hint', () async {
+      final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
+      final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
+          .avatarChangeRequestedEvents
+          .listen(events.add);
+      for (final AvatarScene scene in AvatarScene.drawn) {
+        await tool.execute(<String, dynamic>{
+          'background': '${scene.name} (${scene.llmHint})',
+        }, <String, dynamic>{});
+      }
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        events.map((AvatarChangeRequested e) => e.newConfig.background),
+        AvatarScene.drawn,
+      );
+      await sub.cancel();
+    });
+
     // Test 4: an older chat's habit
     test(
       'execute ignores other arguments when a background is there',
@@ -306,11 +332,13 @@ void main() {
     });
 
     test('background options are exactly AvatarScene.drawn', () {
+      final String options = tool.parameters.first.description
+          .split('Options: ')
+          .last;
       expect(
-        tool.parameters.first.description,
-        'Scene. Options: campfire, mountainHut, livingRoom, '
-        'trainCompartment, library, cafe, beach, forestCabin, deepSpace, '
-        'greenhouse',
+        options.replaceAll(RegExp(r' \([^)]*\)'), ''),
+        'campfire, mountainHut, livingRoom, trainCompartment, library, cafe, '
+        'beach, forestCabin, deepSpace, greenhouse',
       );
     });
 

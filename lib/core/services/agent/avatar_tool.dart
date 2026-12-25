@@ -27,7 +27,9 @@ class AvatarTool extends AgentTool {
   List<Parameter> get parameters => <Parameter>[
     Parameter(
       name: 'background',
-      description: 'Scene. Options: $_sceneOptions',
+      description:
+          'Scene, the name before the brackets only. '
+          'Options: ${AvatarScene.llmList}',
       type: 'string',
       isRequired: false,
     ),
@@ -66,7 +68,11 @@ class AvatarTool extends AgentTool {
       }
       AvatarScene? background;
       if (backgroundStr != null) {
-        background = parseEnumName(AvatarScene.drawn, backgroundStr);
+        // The hint of the options may come along with the name.
+        background = parseEnumName(
+          AvatarScene.drawn,
+          backgroundStr.split('(').first,
+        );
         if (background == null) {
           return 'Error: Invalid background "$backgroundStr". '
               'Valid options: $_sceneOptions';

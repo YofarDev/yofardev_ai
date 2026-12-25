@@ -16,7 +16,7 @@ Seul le message est obligatoire, les autres champs sont facultatifs. « mood » 
 
 Ci dessous, la liste des éléments disponibles :
 
-backgrounds : $backgroundList
+backgrounds (écris seulement le nom placé avant la parenthèse ; si tu dis que tu changes d'endroit, remplis toujours ce champ, sinon le décor ne change pas) : $backgroundList
 
 moods : $moodList
 

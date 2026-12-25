@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
+import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/core/services/prompt_datasource.dart';
 import 'package:yofardev_ai/core/services/settings_local_datasource.dart';
 
@@ -53,12 +54,11 @@ void main() {
 
   test('only the drawn scenes and their events are listed', () async {
     final String prompt = await promptFor(
-      r'scenes: $backgroundList events: $sceneEventList',
+      r'scenes: $backgroundList. events: $sceneEventList',
     );
     expect(
       prompt,
-      'scenes: campfire, mountainHut, livingRoom, trainCompartment, '
-      'library, cafe, beach, forestCabin, deepSpace, greenhouse,  '
+      'scenes: ${AvatarScene.llmList}. '
       'events: campfire: flare, owlHoot, ; livingRoom: lightsOff, lightsOn, ; '
       'library: lightning, clockChime, lightsOff, lightsOn, ; '
       'cafe: espresso, ; beach: bigWave, seagulls, ; '
@@ -66,6 +66,16 @@ void main() {
       'deepSpace: meteor, warp, alienShip, lightsOff, lightsOn, ; '
       'greenhouse: lightsOff, lightsOn, ; ',
     );
+  });
+
+  test('every drawn scene comes with words a user would say', () async {
+    final String prompt = await promptFor(r'$backgroundList');
+    for (final AvatarScene scene in AvatarScene.drawn) {
+      expect(prompt, contains('${scene.name} (${scene.llmHint})'));
+    }
+    // The picker calls it "Refuge" in French: the reply said so and stayed put.
+    expect(prompt, contains('mountainHut (refuge, '));
+    expect(prompt, isNot(contains(r'$')));
   });
 
   test('the shipped prompts offer costumes and no other clothes', () {
