@@ -72,5 +72,5 @@ def applique(g):
     ], 'foretVentA', 'foretVentB', 'foretVentC', 'foretLampe', 'foretEcureuilPose', 'foretEcureuilQueue', 'foretEcureuilSouffle', 'foretEcureuilR', 'foretOiseaux',
         *[f'foretFeuille{i}{k}' for i in range(FEUILLES) for k in 'XR'],
         **{f'foretFeuille{i}Y': -80 for i in range(FEUILLES)}, **{f'foretFeuille{i}T': 1 for i in range(FEUILLES)},
-        foretEcureuil=1, foretEcureuilX=604, foretEcureuilY=212, foretEcureuilSens=-1, foretRayonA=.6, foretRayonB=.6, foretTaches=.3, foretPoussiere=.8)
+        foretEcureuil=1, foretEcureuilX=560, foretEcureuilY=185, foretEcureuilSens=-1, foretRayonA=.6, foretRayonB=.6, foretTaches=.3, foretPoussiere=.8)
     D.boucle(g, 'foret_air', '12s', tr)
