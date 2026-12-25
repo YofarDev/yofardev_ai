@@ -19,7 +19,6 @@ import '../../../../core/services/audio/audio_player_service.dart';
 import '../../../../core/services/audio/foley_service.dart';
 import '../../../../features/avatar/domain/services/avatar_animation_service.dart';
 import '../../../../features/avatar/domain/services/prop_reaction_service.dart';
-import '../../../sound/sound.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/models/chat.dart';
 import '../../domain/models/avatar_animation.dart';
@@ -40,8 +39,7 @@ class AvatarCubit extends Cubit<AvatarState>
     this._animationService,
     this._audioPlayerService,
     this._appLifecycleService,
-    this._propReactions,
-    this._soundRepository, {
+    this._propReactions, {
     PerformanceDirector? director,
     bool Function()? reduceMotion,
     FoleyService? foley,
@@ -117,7 +115,6 @@ class AvatarCubit extends Cubit<AvatarState>
   /// Receives `gesture_done` so its gesture queue advances without waiting
   /// for the safety timeout. Optional for tests that do not exercise it.
   final PerformanceDirector? _director;
-  final SoundRepository _soundRepository;
 
   /// The system's reduce-motion switch, read when a journey starts (M11
   /// ruling 18: on, a scene change is a cross-fade cut).
@@ -1097,7 +1094,9 @@ class AvatarCubit extends Cubit<AvatarState>
     }
     final SoundEffects? sound = reaction.soundEffect;
     if (sound != null) {
-      unawaited(_soundRepository.play(sound.getPath()));
+      unawaited(
+        _audioPlayerService.playAsset(sound.asset, volume: sound.volume),
+      );
     }
   }
 
