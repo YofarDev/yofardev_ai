@@ -11,7 +11,7 @@ const double _reach = .8, _bigReach = 1.5;
 const double _bigMin = 25, _bigMax = 60;
 const double _dries = 5;
 // The gull: on its post, off when touched, back later.
-const Spot _post = (646, 770);
+const Spot _post = (648, 796);
 const double _offLength = 3.4, _backLength = 3.6;
 const double _awayMin = 7, _awayMax = 14;
 const double _lookMin = 2.5, _lookMax = 7, _lookLength = .9;
