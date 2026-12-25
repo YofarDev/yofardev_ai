@@ -27,7 +27,14 @@ enum SoundEffects {
   whoosh;
 
   /// The files are named after the values.
-  String getPath() => 'assets/sound_effects/$name.wav';
+  String getPath() => 'assets/$asset';
+
+  /// The file relative to `assets/`, as the audio players take it.
+  String get asset => 'sound_effects/$name.wav';
+
+  /// How loud a touch on the stage plays it: the whoosh is recorded at full
+  /// scale, the others far below.
+  double get volume => this == whoosh ? 0.3 : 0.6;
 
   /// Convert string to SoundEffects enum
   static SoundEffects? fromString(String value) {

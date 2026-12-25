@@ -11,7 +11,6 @@ import 'package:yofardev_ai/core/models/avatar_mood.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/result.dart';
-import 'package:yofardev_ai/features/sound/sound.dart';
 import 'package:yofardev_ai/features/avatar/avatar.dart';
 import 'package:yofardev_ai/core/services/audio/audio_player_service.dart';
 import 'package:yofardev_ai/core/services/audio/foley_service.dart';
@@ -41,8 +40,11 @@ class MockAvatarAnimationService implements AvatarAnimationService {
 }
 
 class MockAudioPlayerService extends Mock implements AudioPlayerService {
+  final List<(String, double)> assets = <(String, double)>[];
+
   @override
-  Future<void> playAsset(String assetPath, {double volume = 1.0}) async {}
+  Future<void> playAsset(String assetPath, {double volume = 1.0}) async =>
+      assets.add((assetPath, volume));
 }
 
 class MockAppLifecycleService extends Mock implements AppLifecycleService {
@@ -93,7 +95,6 @@ void main() {
         mockAudioPlayerService,
         MockAppLifecycleService(),
         PropReactionService(),
-        _FakeSoundRepository(),
       );
     });
 
@@ -105,6 +106,20 @@ void main() {
       expect(avatarCubit.state.status, AvatarStatus.initial);
       expect(avatarCubit.state.scaleFactor, 1);
       expect(avatarCubit.state.avatar, const Avatar());
+    });
+
+    test('a pat on the head and a poke in the body are heard', () {
+      avatarCubit.onAvatarTapped('head');
+      avatarCubit.onAvatarTapped('body');
+      expect(mockAudioPlayerService.assets, <(String, double)>[
+        ('sound_effects/uwu.wav', 0.6),
+        ('sound_effects/whoosh.wav', 0.3),
+      ]);
+    });
+
+    test('a prop the stage already sounds adds nothing', () {
+      avatarCubit.onPropTapped(AvatarScene.livingRoom, 'cat');
+      expect(mockAudioPlayerService.assets, isEmpty);
     });
 
     group('setValuesBasedOnScreenWidth', () {
@@ -769,7 +784,6 @@ void main() {
             mockAudioPlayerService,
             MockAppLifecycleService(),
             PropReactionService(),
-            _FakeSoundRepository(),
             director: director,
           );
           cubit.onNewAvatarConfig(
@@ -805,7 +819,6 @@ void main() {
             mockAudioPlayerService,
             MockAppLifecycleService(),
             PropReactionService(),
-            _FakeSoundRepository(),
             director: director,
           );
           cubit.onNewAvatarConfig(
@@ -1069,7 +1082,6 @@ void main() {
           mockAudioPlayerService,
           MockAppLifecycleService(),
           PropReactionService(),
-          _FakeSoundRepository(),
           director: director,
         );
         cubit.setValuesBasedOnScreenWidth(screenWidth: 400);
@@ -1250,7 +1262,6 @@ void main() {
             mockAudioPlayerService,
             MockAppLifecycleService(),
             PropReactionService(),
-            _FakeSoundRepository(),
             foley: foley,
             reduceMotion: motion,
           )..onNewAvatarConfig(
@@ -1473,7 +1484,6 @@ void main() {
         MockAudioPlayerService(),
         MockAppLifecycleService(),
         PropReactionService(),
-        _FakeSoundRepository(),
       );
     });
 
@@ -1584,7 +1594,6 @@ void main() {
         MockAudioPlayerService(),
         MockAppLifecycleService(),
         PropReactionService(),
-        _FakeSoundRepository(),
         director: director,
       );
       addTearDown(() async {
@@ -1636,7 +1645,6 @@ void main() {
             MockAudioPlayerService(),
             MockAppLifecycleService(),
             PropReactionService(),
-            _FakeSoundRepository(),
             reduceMotion: () => reduce,
           )..onNewAvatarConfig(
             'chat1',
@@ -1759,7 +1767,6 @@ void main() {
         MockAudioPlayerService(),
         MockAppLifecycleService(),
         PropReactionService(),
-        _FakeSoundRepository(),
         thresholdJourneys: false,
       );
     });
@@ -1831,17 +1838,6 @@ void main() {
       expect(cubit.state.mood, AvatarMood.happy);
     });
   });
-}
-
-class _FakeSoundRepository implements SoundRepository {
-  @override
-  Future<Result<void>> play(String soundPath) async => Result<void>.ok(null);
-
-  @override
-  Future<Result<void>> stop() async => Result<void>.ok(null);
-
-  @override
-  Future<Result<bool>> get isPlaying async => Result<bool>.ok(false);
 }
 
 /// Records the journey's foley kinds with the fake-zone clock (the test's

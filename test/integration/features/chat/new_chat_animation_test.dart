@@ -248,7 +248,6 @@ void main() {
         AudioPlayerService(),
         MockAppLifecycleService(),
         PropReactionService(),
-        _FakeSoundRepository(),
       );
       avatarCubit.setValuesBasedOnScreenWidth(screenWidth: 400);
 
@@ -493,15 +492,4 @@ class MockAppLifecycleService extends Mock implements AppLifecycleService {
 
   @override
   void emitStreamingStateChanged(ChatStatus status) {}
-}
-
-class _FakeSoundRepository implements SoundRepository {
-  @override
-  Future<Result<void>> play(String soundPath) async => Result<void>.ok(null);
-
-  @override
-  Future<Result<void>> stop() async => Result<void>.ok(null);
-
-  @override
-  Future<Result<bool>> get isPlaying async => Result<bool>.ok(false);
 }
