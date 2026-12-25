@@ -40,11 +40,16 @@ void main() {
       expect(tool.description, isNotEmpty);
     });
 
-    // Test 2: Schema declares the scene only
-    test('schema declares only the background parameter', () {
-      final Parameter backgroundParam = tool.parameters.single;
-      expect(backgroundParam.name, equals('background'));
-      expect(backgroundParam.type, equals('string'));
+    // Test 2: Schema declares the scene and the costume only
+    test('schema declares the background and the costume', () {
+      expect(tool.parameters.map((Parameter p) => p.name), <String>[
+        'background',
+        'costume',
+      ]);
+      for (final Parameter p in tool.parameters) {
+        expect(p.type, equals('string'));
+        expect(p.isRequired, isFalse);
+      }
     });
 
     // Test 3: Happy path - LLM changes background
@@ -98,7 +103,7 @@ void main() {
     );
 
     // Test 5: nothing but withdrawn arguments
-    test('execute without a background says only the scene changes', () async {
+    test('execute says only the scene and the costume change', () async {
       final List<AvatarChangeRequested> events = <AvatarChangeRequested>[];
       final StreamSubscription<AvatarChangeRequested> sub = lifecycleService
           .avatarChangeRequestedEvents
@@ -106,12 +111,13 @@ void main() {
 
       for (final Map<String, dynamic> args in <Map<String, dynamic>>[
         <String, dynamic>{'hat': 'frenchBeret'},
-        <String, dynamic>{'costume': 'none', 'specials': 'onScreen'},
+        <String, dynamic>{'top': 'longCoat', 'specials': 'onScreen'},
         <String, dynamic>{},
       ]) {
         final String result = await tool.execute(args, <String, dynamic>{});
-        expect(result, contains('only the scene can be changed for now'));
+        expect(result, contains('only the scene and the costume'));
         expect(result, contains('campfire, mountainHut, rooftop'));
+        expect(result, contains('none, batman, robocop, singularity'));
       }
       await Future<void>.delayed(Duration.zero);
       expect(events, isEmpty);
@@ -226,6 +232,72 @@ void main() {
     });
   });
 
+  group('AvatarTool costumes', () {
+    late AvatarTool tool;
+    late List<AvatarChangeRequested> events;
+    late StreamSubscription<AvatarChangeRequested> sub;
+
+    setUp(() {
+      tool = AvatarTool(lifecycleService);
+      events = <AvatarChangeRequested>[];
+      sub = lifecycleService.avatarChangeRequestedEvents.listen(events.add);
+    });
+
+    tearDown(() => sub.cancel());
+
+    test('puts a costume on in the same place', () async {
+      final String result = await tool.execute(<String, dynamic>{
+        'costume': 'RoboCop',
+      }, <String, dynamic>{});
+      await Future<void>.delayed(Duration.zero);
+
+      expect(result, 'Successfully changed costume to RoboCop.');
+      expect(
+        events.single.newConfig,
+        const AvatarConfig(costume: AvatarCostume.robocop),
+      );
+      expect(events.single.backgroundOnly, isFalse);
+      expect(
+        events.single.configWithAnimation.specials,
+        AvatarSpecials.outOfScreen,
+      );
+    });
+
+    test('changes the place and the costume in one request', () async {
+      final String result = await tool.execute(<String, dynamic>{
+        'background': 'rooftop',
+        'costume': 'batman',
+      }, <String, dynamic>{});
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        result,
+        'Successfully changed background to rooftop and costume to batman.',
+      );
+      expect(events.single.newConfig.background, AvatarScene.rooftop);
+      expect(events.single.newConfig.costume, AvatarCostume.batman);
+      expect(events.single.backgroundOnly, isFalse);
+      expect(
+        events.single.configWithAnimation.specials,
+        AvatarSpecials.leaveAndComeBack,
+      );
+    });
+
+    test('refuses a costume without a drawing', () async {
+      final String result = await tool.execute(<String, dynamic>{
+        'costume': 'soubrette',
+      }, <String, dynamic>{});
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        result,
+        'Error: Invalid costume "soubrette". '
+        'Valid options: none, batman, robocop, singularity',
+      );
+      expect(events, isEmpty);
+    });
+  });
+
   group('AvatarTool offers the drawn scenes only', () {
     late AvatarTool tool;
 
@@ -235,7 +307,7 @@ void main() {
 
     test('background options are exactly AvatarScene.drawn', () {
       expect(
-        tool.parameters.single.description,
+        tool.parameters.first.description,
         'Scene. Options: campfire, mountainHut, rooftop, livingRoom, '
         'trainCompartment',
       );

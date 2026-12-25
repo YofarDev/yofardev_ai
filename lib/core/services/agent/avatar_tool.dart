@@ -6,10 +6,11 @@ import 'agent_tool.dart';
 import '../app_lifecycle_service.dart';
 import '../../utils/logger.dart';
 
-/// Agent tool that lets the LLM change the scene behind the avatar.
+/// Agent tool that lets the LLM change the scene behind the avatar and the
+/// costume it wears.
 ///
-/// The options are [AvatarScene.drawn], so the schema never offers a scene the
-/// stage cannot show.
+/// The options are [AvatarScene.drawn] and [AvatarCostume.drawn], so the schema
+/// never offers what the stage cannot show.
 class AvatarTool extends AgentTool {
   AvatarTool(this._appLifecycleService);
 
@@ -19,7 +20,8 @@ class AvatarTool extends AgentTool {
   String get name => 'change_avatar';
 
   @override
-  String get description => 'Changes the scene (background) around the avatar.';
+  String get description =>
+      'Changes the scene (background) around the avatar, its costume, or both.';
 
   @override
   List<Parameter> get parameters => <Parameter>[
@@ -29,10 +31,21 @@ class AvatarTool extends AgentTool {
       type: 'string',
       isRequired: false,
     ),
+    Parameter(
+      name: 'costume',
+      description:
+          'Costume; none is the everyday clothes. Options: $_costumeOptions',
+      type: 'string',
+      isRequired: false,
+    ),
   ];
 
-  static String get _sceneOptions =>
-      AvatarScene.drawn.map((AvatarScene s) => s.name).join(', ');
+  static String get _sceneOptions => _names(AvatarScene.drawn);
+
+  static String get _costumeOptions => _names(AvatarCostume.drawn);
+
+  static String _names(List<Enum> values) =>
+      values.map((Enum value) => value.name).join(', ');
 
   @override
   Map<String, String> get requiredConfigKeys => <String, String>{};
@@ -44,21 +57,34 @@ class AvatarTool extends AgentTool {
   ) async {
     try {
       final String? backgroundStr = args['background'] as String?;
+      final String? costumeStr = args['costume'] as String?;
       // Other arguments (an older chat's habit) are ignored.
-      if (backgroundStr == null) {
-        return 'Error: only the scene can be changed for now. '
-            'Use "background" with one of: $_sceneOptions';
+      if (backgroundStr == null && costumeStr == null) {
+        return 'Error: only the scene and the costume can be changed for now. '
+            'Use "background" with one of: $_sceneOptions, '
+            'or "costume" with one of: $_costumeOptions';
       }
-      final AvatarScene? background = parseEnumName(
-        AvatarScene.drawn,
-        backgroundStr,
-      );
-      if (background == null) {
-        return 'Error: Invalid background "$backgroundStr". '
-            'Valid options: $_sceneOptions';
+      AvatarScene? background;
+      if (backgroundStr != null) {
+        background = parseEnumName(AvatarScene.drawn, backgroundStr);
+        if (background == null) {
+          return 'Error: Invalid background "$backgroundStr". '
+              'Valid options: $_sceneOptions';
+        }
+      }
+      AvatarCostume? costume;
+      if (costumeStr != null) {
+        costume = parseEnumName(AvatarCostume.drawn, costumeStr);
+        if (costume == null) {
+          return 'Error: Invalid costume "$costumeStr". '
+              'Valid options: $_costumeOptions';
+        }
       }
 
-      final AvatarConfig newConfig = AvatarConfig(background: background);
+      final AvatarConfig newConfig = AvatarConfig(
+        background: background,
+        costume: costume,
+      );
       AppLogger.debug(
         'AvatarTool: emitting avatarChangeRequested (newConfig=$newConfig)',
         tag: 'AvatarTool',
@@ -67,13 +93,19 @@ class AvatarTool extends AgentTool {
         AvatarChangeRequested(
           newConfig: newConfig,
           configWithAnimation: newConfig.copyWith(
-            specials: AvatarSpecials.leaveAndComeBack,
+            specials: background != null
+                ? AvatarSpecials.leaveAndComeBack
+                : AvatarSpecials.outOfScreen,
           ),
-          backgroundOnly: true,
+          backgroundOnly: costume == null,
         ),
       );
 
-      return 'Successfully changed background to $backgroundStr.';
+      final List<String> changes = <String>[
+        if (background != null) 'background to $backgroundStr',
+        if (costume != null) 'costume to $costumeStr',
+      ];
+      return 'Successfully changed ${changes.join(' and ')}.';
     } catch (e) {
       return 'Error changing avatar: $e';
     }

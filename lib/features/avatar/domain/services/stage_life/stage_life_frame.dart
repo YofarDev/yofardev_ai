@@ -10,7 +10,7 @@ enum StageTouch { fire, owl, lamp, cat, curtain }
 enum StageLifeEvent { fireCrack, owlHoot, owlTurn }
 
 /// A sound to play now.
-enum StageSound { owl, embers0, embers1, lamp, purr, curtain }
+enum StageSound { owl, embers0, embers1, lamp, purr, curtain, cloth, servo }
 
 /// One frame of the stage: the inputs, the signals the lives share, and the
 /// values to write to the Rive view model. Pure Dart.

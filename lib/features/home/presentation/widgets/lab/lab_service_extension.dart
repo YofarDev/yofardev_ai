@@ -265,7 +265,8 @@ Map<String, Object?> _paramsToJson(Map<String, String> params) {
 /// A `face` object replaces the whole lab face (missing names are 0), e.g.
 /// `{"auJawDrop":0.5,"auBrowOuterUpR":0.3,"roll":0.2}`; without a `blink`
 /// count it keeps the current one, so it never fires a blink by itself.
-/// `prop` is `none`, `tablet` or `newspaper`; `topTint` / `hatTint` tint
+/// `prop` is `none`, `tablet` or `newspaper`; `costume` (an `AvatarCostume`
+/// name) dresses the stage avatar; `topTint` / `hatTint` tint
 /// the stage avatar's top / hat (an `AvatarTint` name, `none` as drawn);
 /// `shot` (`wide`, `medium`,
 /// `closeUp` or `propInsert`) cuts the stage camera to that framing;

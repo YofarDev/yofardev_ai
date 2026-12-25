@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import '../../../../../core/models/avatar_config.dart';
 import '../../../../../core/models/avatar_gesture.dart';
 import 'avatar_life.dart';
+import 'costume_life.dart';
 import 'fire_life.dart';
 import 'living_room_life.dart';
 import 'owl_life.dart';
@@ -96,8 +98,8 @@ class _Offset {
 }
 
 /// The whole stage's life: the fire, the owl, the living room, the train, the
-/// avatar's idle life, the place on screen and what the performance asks. One
-/// [step] per frame gives every value to write.
+/// avatar's idle life, the place on screen, what the performance asks and the
+/// costume. One [step] per frame gives every value to write.
 class StageLife {
   StageLife({int? seed}) : this._(math.Random(seed));
 
@@ -109,12 +111,14 @@ class StageLife {
       ],
       _avatar = AvatarLife(seeds.nextInt(1 << 30)),
       _room = LivingRoomLife(seeds.nextInt(1 << 30)),
-      _train = TrainLife(seeds.nextInt(1 << 30));
+      _train = TrainLife(seeds.nextInt(1 << 30)),
+      _costume = CostumeLife(seeds.nextInt(1 << 30));
 
   final List<StageLifePart> _campfire;
   final AvatarLife _avatar;
   final LivingRoomLife _room;
   final TrainLife _train;
+  final CostumeLife _costume;
   final StageLifeFrame _frame = StageLifeFrame();
 
   /// Reduced motion: no wind in the hair, small idle head moves, a steady
@@ -183,6 +187,10 @@ class StageLife {
     _act(step, acting);
     _gesturing(step);
     _show(step, place);
+    _costume
+      ..calm = reduceMotion
+      ..advance(_frame, speaking: acting.speaking, gesturing: _gesture != null);
+    if (_costume.hidesSalute) _frame.wave = false;
     return _frame;
   }
 
@@ -232,6 +240,14 @@ class StageLife {
     _frame.fingerY = y.clamp(-1, 1).toDouble();
   }
 
+  /// Puts [costume] on the avatar, [now] or with a short fade to dark. One that
+  /// is not drawn is the everyday clothes.
+  void dress(AvatarCostume costume, {bool now = false}) =>
+      _costume.wear(costume, now: now);
+
+  /// The costume on screen.
+  AvatarCostume get worn => _costume.worn;
+
   /// Plays [gesture]; [gestureDone] is true on the frame it ends.
   void play(AvatarGesture gesture) {
     if (_gesture != null) {
@@ -239,7 +255,11 @@ class StageLife {
       _leaving.add(_playing);
       _playing.clear();
     }
-    _gesture = gesture;
+    // The salute is drawn with the hoodie's arm: in armour or under a cape, the
+    // hello is a nod and the costume's own move.
+    final bool covered = gesture == AvatarGesture.wave && _costume.hidesSalute;
+    if (covered) _costume.greet();
+    _gesture = covered ? AvatarGesture.nod : gesture;
     _gestureAge = 0;
   }
 

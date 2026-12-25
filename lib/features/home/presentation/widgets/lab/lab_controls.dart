@@ -5,6 +5,7 @@ import '../../../../../core/design/components/components.dart';
 import '../../../../../core/design/design.dart';
 import '../../../../../core/design/looks/looks.dart';
 import '../../../../../core/models/avatar_mood.dart';
+import '../../../../../core/models/avatar_config.dart';
 import '../../../../../core/models/avatar_scene.dart';
 import '../../../../../core/models/performance/performance.dart';
 import '../../../../avatar/avatar.dart';
@@ -91,6 +92,14 @@ class LabControls extends StatelessWidget {
                       selected: config.scene,
                       onSelected: (AvatarScene v) =>
                           onChanged(config.copyWith(scene: v)),
+                    ),
+                    _PillRow<AvatarCostume>(
+                      label: 'Costume',
+                      values: AvatarCostume.drawn,
+                      text: _title,
+                      selected: config.costume,
+                      onSelected: (AvatarCostume v) =>
+                          onChanged(config.copyWith(costume: v)),
                     ),
                     _PillRow<LabLayout>(
                       label: 'Layout',

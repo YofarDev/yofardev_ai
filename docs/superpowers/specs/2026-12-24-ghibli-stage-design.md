@@ -6,7 +6,7 @@ the new stage replaces the old one in the app. New places come later.
 
 ## What is on screen
 
-`assets/rive/stage.riv` (2.6 MB, generator in `rive/ghibli/`, `./build.sh`) holds
+`assets/rive/stage.riv` (3.4 MB, generator in `rive/ghibli/`, `./build.sh`) holds
 **one artboard, 832 x 1248, with the place and the avatar together**, drawn with
 `Fit.cover`. It has no logic of its own: Dart writes every number, every frame.
 
@@ -17,7 +17,9 @@ the new stage replaces the old one in the app. New places come later.
 | Rooftop | `rooftop` | the avatar |
 | Living room, at night | `livingRoom` | the lamp, the cat, clouds, plants, the windows of the city; the lamp and the cat can be touched |
 
-The other five scenes and every outfit but the pink hoodie have no drawing yet.
+The other five scenes have no drawing yet. The avatar wears the pink hoodie or one of three
+costumes: Batman, RoboCop, the Singularity (`AvatarCostume.drawn`); no other clothes are drawn.
+A stored costume that is not drawn shows the hoodie (`costume.onStage`).
 The enums keep all their values (stored chats stay readable). What the app offers is
 `AvatarScene.drawn` (these five). A stored scene that is not drawn shows the
 campfire (`scene.onStage`), which is also the new default.
@@ -43,6 +45,20 @@ compartment is), `trainSecousse` (0..1, how much the train rocks the small thing
 `rimA`, `zoom` (1), `camX` (416), `camY` (624), `parallax`, `nuit`, `gust`,
 `flambe` (leave them alone). Boolean `wave`. Colours `cLit`, `cShade`,
 `cRim`. Triggers `braisesA`, `braisesB`.
+
+Costumes (the costume's life writes these): `tenue_corps` (0 the hoodie, 1 Batman, 2
+RoboCop; whole numbers only), `tenue_robot`, `tenue_espace` (1 while RoboCop, the
+Singularity is worn, else 0: what is hidden is not computed), `tenue_visage` (1, 0 under
+a mask or a helmet: the light on the hair and the neck), `tenue_voix` (0..1, how much the
+costume glows with the voice), `tenue_balayage` (-1..1, where the light is in the visor),
+`tenue_voyant` (0..1, how bright it is), `tenue_reflet` (-1..1, a sheen that crosses the
+chest, -1 off), `tenue_bras_g`, `tenue_bras_d` (-1..1), `tenue_cape_g`, `tenue_cape_d`
+(-1..1, positive to the right of the screen), `tenue_halo` (0..1), `tenue_derive_x`,
+`tenue_derive_y` (-1..1, the starry sky slides inside the outline), `tenue_etoiles0-2`
+(0..1, three groups of stars twinkle).
+
+The Singularity replaces the place's light on the avatar: lit 2C208F, shade 8A80D8, rim
+FF5AE6 at 0.8. The other costumes take the place's light.
 
 `parallax` is always 0: the place never follows the head (the owner saw it and
 found it strange).
@@ -86,6 +102,11 @@ bgToits) x (1 - bgSalon) x (1 - bgTrain), where `visible` is the width of the ar
   `RiveSceneView` + `JourneyLayer` + `RiveAvatarView` on the home stage and in
   the lab. Runs the `FacePerformer`, the `HeadMotionSolver` and the `StageLife` on
   Rive's tick, writes the frame, maps touches, reports the mouth.
+- **Costumes** (`stage_life/costume_life.dart`, runs last, over the finished frame): a
+  change darkens the avatar (0.22 s), swaps, and brings the light back (0.45 s). RoboCop's
+  head goes from pose to pose and holds, with a motor sound on the wide moves; it never
+  tilts. Batman's cape follows the wind. The Singularity surges every 7 to 14 s. Under
+  Batman or RoboCop the drawn salute is replaced by a nod and a small move of the costume.
 - **Framing**: `StageFraming` describes the new artboard (832 x 1248, cover,
   centred). Mouth at rest: centre (423, 752), node `mouth_t`; the head at rest is the box (323, 535) to (521, 802).
 - **Change of place**: the cubit's cross-fade path for everyone (no walk, no
@@ -98,13 +119,14 @@ bgToits) x (1 - bgSalon) x (1 - bgTrain), where `visible` is the width of the ar
   campfire, the fire alone at the hut (x 0.6), wind on the rooftop, `bed_city.wav`
   (0.036) in the living room, `bed_train.wav` (0.045) in the train, cross-faded with
   `bed_tunnel.wav` (0.050) inside the tunnel, all halved while the voice speaks; one-shots `owl_0`
-  (0.45), `embers_0`, `embers_1` (0.8), `lamp_0`, `purr_0`, `curtain_0` (0.6). The beds
+  (0.45), `embers_0`, `embers_1` (0.8), `lamp_0`, `purr_0`, `curtain_0` (0.6), `cloth_*`
+  on a change of costume, `servo_0`, `servo_1` (0.3) for RoboCop's neck. The beds
   are quiet on purpose, like the old ones: they never compete with the voice. No
   rain: the new places do not draw it.
 
 ## Left out on purpose, for now
 
-Outfits, props in the hands, the walk-off and thresholds, weather, seasons and time
+Clothes other than the costumes, props in the hands, the walk-off and thresholds, weather, seasons and time
 of day, old NPCs, drags other than stirring the fire, other scene events than
 `flare`, `owlHoot`, `lightsOn` and `lightsOff`. Their code and files stay in the repository until the owner
 has approved the new stage; nothing on the home stage uses them.
