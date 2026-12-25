@@ -19,6 +19,7 @@ import '../../../domain/services/stage_life/stage_life_frame.dart';
 import '../../bloc/avatar_state.dart';
 import '../../rive/ghibli_stage_contract.dart';
 import '../../rive/mouth_anchor_source.dart';
+import '../../rive/stage_pictures.dart';
 import '../stage_camera.dart';
 import 'avatar_zone_hit_gate.dart';
 import 'mouth_anchor_reader.dart';
@@ -166,6 +167,10 @@ class RiveStageViewState extends State<RiveStageView>
   late final HeadMotionSolver _solver = widget.headSolver ?? HeadMotionSolver();
   late final StageLife _life = widget.life ?? StageLife();
   late final Ticker _ticker;
+
+  final StagePictures _pictures = StagePictures();
+  StagePlace? _asked;
+  bool _askedAlone = false;
 
   File? _file;
   _StageController? _controller;
@@ -315,6 +320,7 @@ class RiveStageViewState extends State<RiveStageView>
     _mouth?.dispose();
     _vm?.dispose();
     _controller?.dispose();
+    _pictures.dispose();
     _file?.dispose();
     super.dispose();
   }
@@ -325,9 +331,19 @@ class RiveStageViewState extends State<RiveStageView>
       file = await File.asset(
         GhibliStageContract.assetPath,
         riveFactory: widget.riveFactory ?? Factory.rive,
+        assetLoader: _pictures.keep,
       );
       if (file == null) {
         _fail('could not be decoded');
+        return;
+      }
+      final StagePlace first = _place;
+      if (mounted) {
+        await _pictures.want(<StagePlace>{first});
+      }
+      if (!mounted) {
+        _pictures.dispose();
+        file.dispose();
         return;
       }
       final _StageController controller = _StageController(
@@ -337,11 +353,6 @@ class RiveStageViewState extends State<RiveStageView>
           GhibliStageContract.stateMachine,
         ),
       );
-      if (!mounted) {
-        controller.dispose();
-        file.dispose();
-        return;
-      }
       _file = file;
       _controller = controller;
       final ViewModelInstance vm = controller.dataBind(DataBind.auto());
@@ -358,7 +369,7 @@ class RiveStageViewState extends State<RiveStageView>
       _gestureSeq = widget.avatarState.gestureEvent.seq;
       _sceneSeq = widget.avatarState.sceneEvent.seq;
       setState(() => _vm = vm);
-      _life.jumpTo(_place);
+      _life.jumpTo(first);
       _life.dress(widget.avatarState.avatar.costume, now: true);
       _step(0);
       // From the first advance on: before it the world transforms are not
@@ -427,7 +438,7 @@ class RiveStageViewState extends State<RiveStageView>
     final ActionUnits au = face.au;
     final StageLifeFrame frame = _life.step(
       lifeStep,
-      place: _place,
+      place: _nextPlace(),
       acting: StageActing(
         speaking: speaking,
         held:
@@ -452,6 +463,19 @@ class RiveStageViewState extends State<RiveStageView>
     _report(frame);
   }
 
+  /// The place to go to: the wanted one, or while its pictures load, the one
+  /// already there. Once arrived, the pictures of the others are freed.
+  StagePlace _nextPlace() {
+    final StagePlace wanted = _place;
+    final bool alone = _life.settledPlace == wanted;
+    if (wanted != _asked || alone != _askedAlone) {
+      _asked = wanted;
+      _askedAlone = alone;
+      _pictures.want(<StagePlace>{wanted, if (!alone) ..._life.onScreen});
+    }
+    return _pictures.ready(wanted) ? wanted : _life.place;
+  }
+
   static double _turn(double value) =>
       (value * _headRange).clamp(-_headRange, _headRange);
 
@@ -465,9 +489,10 @@ class RiveStageViewState extends State<RiveStageView>
     );
     _indoors =
         (1 - (frame.numbers['bgRefuge'] ?? 0)) *
-        (1 - (frame.numbers['bgToits'] ?? 0)) *
-        (1 - (frame.numbers['bgSalon'] ?? 0)) *
-        (1 - (frame.numbers['bgTrain'] ?? 0));
+        (1 - (frame.numbers['bgToits'] ?? 0));
+    for (final String name in _life.coveringNumbers) {
+      _indoors *= 1 - (frame.numbers[name] ?? 0);
+    }
     _writeCadre(vm);
     frame.colors.forEach((String name, int argb) {
       final _Colour? colour = _colours.putIfAbsent(name, () {

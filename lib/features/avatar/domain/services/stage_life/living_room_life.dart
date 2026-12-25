@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'covering_life.dart';
 import 'stage_life_frame.dart';
 
 // ---- settings (seconds, unless said otherwise)
@@ -16,18 +17,14 @@ const double _napMin = 4, _napMax = 9;
 const double _cityMin = 6, _cityMax = 16;
 const int _windowCount = 6;
 
-/// The light on the avatar: lit side, shaded side, rim, and the rim's
-/// strength.
-typedef _Light = ({int lit, int shade, int rim, double rimStrength});
-
-const _Light _lampOn = (
+const PlaceLight _lampOn = (
   lit: 0xFFF8DCCA,
   shade: 0xFF8496C0,
   rim: 0xFFFFB468,
   rimStrength: .72,
 );
 // Cold, with little contrast.
-const _Light _lampOff = (
+const PlaceLight _lampOff = (
   lit: 0xFF8290C8,
   shade: 0xFFBCC2E0,
   rim: 0xFF5C88D8,
@@ -37,10 +34,19 @@ const _Light _lampOff = (
 /// The living room at night: the lamp, the cat, the windows of the city, and
 /// the light the lamp throws on the avatar.
 ///
-/// The light is given by [lit], [shade], [rim] and [rimStrength], not written
-/// in the frame: the place on screen decides which light the avatar gets.
-class LivingRoomLife implements StageLifePart {
-  LivingRoomLife([int? seed]) : _random = math.Random(seed) {
+/// Under reduced motion no surge of light, and the cat only breathes and closes
+/// its eyes.
+class LivingRoomLife extends CoveringLife {
+  LivingRoomLife([int? seed])
+    : _random = math.Random(seed),
+      super(
+        place: StagePlace.livingRoom,
+        opacity: 'bgSalon',
+        light: _lampOn,
+        // The lamp stands on the other side of the avatar than the fire.
+        leftLight: 1,
+        touches: const <StageTouch>{StageTouch.lamp, StageTouch.cat},
+      ) {
     _beatIn = _between(1.5, 4);
     _earIn = _between(2, 6);
     _napIn = _between(2, 5);
@@ -49,17 +55,8 @@ class LivingRoomLife implements StageLifePart {
 
   final math.Random _random;
 
-  /// Reduced motion: no surge of light, the cat only breathes and closes its
-  /// eyes.
-  bool calm = false;
-
   /// Whether the lamp is lit (or on its way there).
   bool lampOn = true;
-
-  int lit = _lampOn.lit;
-  int shade = _lampOn.shade;
-  int rim = _lampOn.rim;
-  double rimStrength = _lampOn.rimStrength;
 
   // ---- the lamp
   double _lamp = 1, _flash = 0;
@@ -87,12 +84,12 @@ class LivingRoomLife implements StageLifePart {
 
   @override
   void advance(StageLifeFrame frame) {
-    _light(frame);
+    _shine(frame);
     _cat(frame);
     _city(frame);
   }
 
-  void _light(StageLifeFrame frame) {
+  void _shine(StageLifeFrame frame) {
     final double dt = frame.dt;
     if (frame.touches.contains(StageTouch.lamp)) {
       lampOn = !lampOn;
@@ -117,19 +114,13 @@ class LivingRoomLife implements StageLifePart {
         .clamp(0, 1)
         .toDouble();
 
-    lit = mixColor(
-      mixColor(_lampOff.lit, _lampOn.lit, k),
-      0xFFFFF0D8,
-      .7 * flash,
+    final PlaceLight now = mixLight(_lampOff, _lampOn, k);
+    light = (
+      lit: mixColor(now.lit, 0xFFFFF0D8, .7 * flash),
+      shade: now.shade,
+      rim: now.rim,
+      rimStrength: (now.rimStrength + .28 * flash).clamp(0, 1).toDouble(),
     );
-    shade = mixColor(_lampOff.shade, _lampOn.shade, k);
-    rim = mixColor(_lampOff.rim, _lampOn.rim, k);
-    rimStrength =
-        (_lampOff.rimStrength +
-                (_lampOn.rimStrength - _lampOff.rimStrength) * k +
-                .28 * flash)
-            .clamp(0, 1)
-            .toDouble();
   }
 
   void _cat(StageLifeFrame frame) {
