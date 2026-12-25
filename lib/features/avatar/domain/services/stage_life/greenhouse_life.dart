@@ -7,7 +7,7 @@ import 'stage_life_frame.dart';
 // ---- settings (seconds, unless said otherwise)
 // A drop that gathers above the basin, falls (px/s²) and spreads in rings.
 const double _dropMin = 9, _dropMax = 20;
-const double _dropTop = 470, _basin = 852, _gravity = 1500;
+const double _dropTop = 470, _basin = 846, _gravity = 1500;
 const double _ringLength = 1.7, _secondRing = .28;
 // The butterfly: in, onto the pot, out.
 const double _visitMin = 25, _visitMax = 65;
@@ -22,8 +22,8 @@ const PlaceLight _bulbOn = (
   rimStrength: .66,
 );
 const PlaceLight _bulbOff = (
-  lit: 0xFFB4CFBE,
-  shade: 0xFF6F8E90,
+  lit: 0xFFCDD0C0,
+  shade: 0xFF7A8E93,
   rim: 0xFFC2EAD4,
   rimStrength: .42,
 );

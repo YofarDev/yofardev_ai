@@ -88,7 +88,7 @@ class RiveStageView extends StatefulWidget {
           StageTouch.wave: Rect.fromLTRB(0, 690, 832, 900),
         },
         StagePlace.forestCabin: <StageTouch, Rect>{
-          StageTouch.squirrel: Rect.fromLTRB(570, 85, 704, 215),
+          StageTouch.squirrel: Rect.fromLTRB(520, 58, 654, 190),
           StageTouch.branch: Rect.fromLTRB(230, 30, 560, 310),
         },
         StagePlace.deepSpace: <StageTouch, Rect>{

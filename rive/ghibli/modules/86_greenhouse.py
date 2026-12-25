@@ -9,7 +9,7 @@ from decor import Decor, degrade, groupe, halo, pivot, pluie, val  # noqa: E402
 
 TOIT = 'M0 0 L832 0 L832 300 L700 310 L690 292 L600 250 L520 246 L300 246 L230 262 L150 300 L100 270 L0 300 Z'
 FOND = 'M212 735 L212 440 C222 372 262 322 330 290 L412 262 L500 292 C580 326 630 376 640 440 L640 735 Z'
-EAU = 'M622 852 C640 838 700 832 760 832 L832 834 L832 866 L700 866 C660 865 630 861 622 852 Z'
+EAU = 'M628 842 C636 837 670 837 700 838 L832 838 L832 857 L740 858 C690 857 645 852 628 842 Z'
 
 
 def applique(g):
@@ -57,8 +57,8 @@ def applique(g):
 
     # ---- la lampe a petrole et la goutte qui tombe dans la vasque
     lampe = groupe('serre_lampe', [halo('serre_lampe_h', 177, 762, 190, [0, '#FFC56A8C'], [.25, '#FFAE4A48'], [1, '#FF962800'])], bind=dict(opacity='serreLampe'))
-    ondes = [dict(ellipse=f'serre_onde{i}', position=[664, 852], size=[2, .7], stroke=dict(color='#E2F6EC', width=1.6),
-                  bind=dict(width=val(n, 2, 120), height=val(n, .7, 26), opacity=val(n, .9, 0))) for i, n in enumerate(('serreOndeA', 'serreOndeB'))]
+    ondes = [dict(ellipse=f'serre_onde{i}', position=[664, 846], size=[2, .7], stroke=dict(color='#E2F6EC', width=1.6),
+                  bind=dict(width=val(n, 2, 120), height=val(n, .7, 22), opacity=val(n, .9, 0))) for i, n in enumerate(('serreOndeA', 'serreOndeB'))]
     vasque = dict(group='serre_vasque', clip='serre_vasque_c', children=[dict(path='serre_vasque_c', d=EAU, fill='#00000000'), *ondes])
     chute = dict(path='serre_chute', position=[664, 0], d='M0 -20 C1.6 -8 3.4 -3 3.4 1 C3.4 5 -3.4 5 -3.4 1 C-3.4 -3 -1.6 -8 0 -20 Z', fill='#E9F8F1', opacity=0,
                  bind=dict(y='serreGoutteY', opacity='serreGoutte'))

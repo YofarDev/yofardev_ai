@@ -419,7 +419,7 @@ void main() {
       expect(f.numbers['foretEcureuil'], 0);
       _run(forest, frame: f, frames: 60 * 19);
       expect(f.numbers['foretEcureuil'], 1);
-      expect(f.numbers['foretEcureuilX'], 604);
+      expect(f.numbers['foretEcureuilX'], 560);
       expect(f.numbers['foretEcureuilPose'], 0);
     });
 

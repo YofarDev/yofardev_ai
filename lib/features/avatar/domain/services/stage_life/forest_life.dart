@@ -16,10 +16,9 @@ const double _birdsMin = 25, _birdsMax = 60, _birdsLength = 15;
 const double _lampLevel = .75, _guttersLength = 1.6;
 const double _raysLevel = .5;
 // The squirrel: its spot, the hops of its way out, how long it stays away.
-const Spot _spot = (604, 212);
+const Spot _spot = (560, 185);
 const List<Spot> _way = <Spot>[
   _spot,
-  (560, 185),
   (520, 148),
   (490, 108),
   (465, 70),
