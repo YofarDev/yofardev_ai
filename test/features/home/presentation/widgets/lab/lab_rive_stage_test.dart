@@ -20,7 +20,7 @@ void main() {
       MaterialApp(
         theme: AppTheme.dark,
         home: const LabRiveStage(
-          scene: AvatarScene.rooftop,
+          scene: AvatarScene.cafe,
           talkingState: TalkingState.generating(),
           face: face,
         ),
@@ -29,7 +29,7 @@ void main() {
     final RiveStageView view = tester.widget<RiveStageView>(
       find.byType(RiveStageView),
     );
-    expect(view.avatarState.scene, AvatarScene.rooftop);
+    expect(view.avatarState.scene, AvatarScene.cafe);
     expect(view.phase, TalkingPhase.generating);
     expect(view.faceOverride, same(face));
     await tester.pumpWidget(const SizedBox());

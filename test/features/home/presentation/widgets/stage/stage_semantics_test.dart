@@ -167,10 +167,9 @@ void main() {
             AvatarScene.cafe ||
             AvatarScene.beach ||
             AvatarScene.forestCabin ||
-            AvatarScene.deepSpace ||
-            AvatarScene.workshop => 2,
+            AvatarScene.deepSpace => 2,
             AvatarScene.trainCompartment => 1,
-            AvatarScene.mountainHut || AvatarScene.rooftop => 0,
+            AvatarScene.mountainHut => 0,
           }),
           reason: '${scene.name} (${locale.languageCode})',
         );

@@ -4,5 +4,5 @@ Frames of the app running in the iOS simulator (25 December 2026), extracted fro
 
 | Images | Recording (not in the repo) |
 | --- | --- |
-| `library`, `cafe`, `forest`, `ship`, `workshop`, `greenhouse` | tour of the places |
+| `library`, `cafe`, `forest`, `ship`, `greenhouse` | tour of the places |
 | `campfire`, `singularity` | tour of the costumes |

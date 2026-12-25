@@ -567,9 +567,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sceneCafe => 'Café';
 
   @override
-  String get sceneRooftop => 'Toit-terrasse';
-
-  @override
   String get sceneMountainHut => 'Refuge';
 
   @override
@@ -656,18 +653,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get stagePropFish => 'Toucher le poisson';
 
   @override
-  String get stagePropTelescope => 'Regarder dans le télescope';
-
-  @override
-  String get stagePropAntenna => 'Toucher l’antenne';
-
-  @override
-  String get stagePropPigeon => 'Taquiner le pigeon';
-
-  @override
-  String get stagePropMoon => 'Regarder la lune';
-
-  @override
   String get stagePropStove => 'Toucher le poêle';
 
   @override
@@ -720,9 +705,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stageDragWipe => 'Essuyer la vitre embuée';
-
-  @override
-  String get stageDragAim => 'Pivoter le télescope';
 
   @override
   String get stageDragRope => 'Tirer la corde de la cloche';
@@ -823,9 +805,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get stagePropCurtain => 'Tirer le rideau';
 
   @override
-  String get sceneWorkshop => 'Atelier d’hydravions';
-
-  @override
   String get sceneGreenhouse => 'Serre';
 
   @override
@@ -833,9 +812,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stagePropBranch => 'Secouer la branche';
-
-  @override
-  String get stagePropPlane => 'Lancer l’hélice';
 
   @override
   String get stagePropWater => 'Toucher l’eau';

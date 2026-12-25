@@ -337,12 +337,11 @@ abstract final class AvatarRiveContract {
   /// front of it), with its own `Main` state machine and the same `SceneVM`.
   static const String sceneFrontArtboard = 'SceneFront';
 
-  /// The scenes whose file has a [sceneFrontArtboard] (rooftop since v12,
-  /// forestCabin since v14).
+  /// The scenes whose file has a [sceneFrontArtboard]
+  /// (forestCabin since v14).
   static const Set<String> sceneFrontScenes = <String>{
     'campfire',
     'beach',
-    'rooftop',
     'forestCabin',
   };
 
@@ -468,9 +467,6 @@ abstract final class AvatarRiveContract {
   /// deepSpace `spin`: 0..1 = one revolution of the planet's bands (wraps).
   static const String scenePropSpin = 'spin';
 
-  /// rooftop `aim`: −1..1, the telescope's swivel (±35°).
-  static const String scenePropAim = 'aim';
-
   /// mountainHut `rope` (pull): 0..1.
   static const String scenePropRope = 'rope';
 
@@ -502,7 +498,6 @@ abstract final class AvatarRiveContract {
           ...scenePropTrailX,
           ...scenePropTrailY,
         ],
-        'rooftop': <String>[scenePropAim],
         'mountainHut': <String>[scenePropRope],
         'forestCabin': <String>[scenePropPinwheel],
         'trainCompartment': <String>[scenePropChain],
@@ -532,7 +527,6 @@ abstract final class AvatarRiveContract {
     'beach',
     'deepSpace',
     'cafe',
-    'rooftop',
     'mountainHut',
     'forestCabin',
     'trainCompartment',
@@ -547,7 +541,6 @@ abstract final class AvatarRiveContract {
     'beach': <String>['bigWave', 'seagulls', 'sunset', 'rain'],
     'deepSpace': <String>['meteor', 'warp', 'alienShip', 'nebulaPulse'],
     'cafe': <String>['espresso', 'doorbell', 'rain', 'neonFlicker'],
-    'rooftop': <String>['fireworks', 'plane', 'shootingStar', 'windowsLit'],
     'mountainHut': <String>['snowfall', 'flare', 'aurora', 'bell'],
     'forestCabin': <String>['gust', 'fireflies', 'rain', 'lanternFlicker'],
     'trainCompartment': <String>['tunnel', 'whistle', 'station', 'rain'],
@@ -559,7 +552,6 @@ abstract final class AvatarRiveContract {
     'beach': <String>['crab', 'umbrella', 'seagull'],
     'deepSpace': <String>['planet', 'ufo', 'rubberDuck'],
     'cafe': <String>['cup', 'espresso', 'window', 'fish'],
-    'rooftop': <String>['telescope', 'antenna', 'pigeon', 'moon'],
     'mountainHut': <String>['stove', 'window', 'dog', 'bell'],
     'forestCabin': <String>['lantern', 'pinwheel', 'squirrel', 'woodpile'],
     'trainCompartment': <String>['window', 'lamp', 'suitcase', 'ladybug'],

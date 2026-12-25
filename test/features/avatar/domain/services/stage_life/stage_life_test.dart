@@ -52,19 +52,15 @@ void main() {
       );
       expect(life.settledPlace, StagePlace.mountainHut);
       expect(hut.numbers['bgRefuge'], 1);
-      expect(hut.numbers['bgToits'], 0);
 
-      _steps(life, 90, place: StagePlace.rooftop);
-      expect(life.settledPlace, StagePlace.rooftop);
       final StageLifeFrame back = _steps(life, 90);
       expect(life.settledPlace, StagePlace.campfire);
       expect(back.numbers['bgRefuge'], 0);
-      expect(back.numbers['bgToits'], 0);
     });
 
-    test('light of the hut and of the rooftop at rest', () {
+    test('light of the hut at rest', () {
       final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.mountainHut);
-      StageLifeFrame f = _steps(life, 1, place: StagePlace.mountainHut);
+      final StageLifeFrame f = _steps(life, 1, place: StagePlace.mountainHut);
       expect(f.colors, <String, int>{
         'cLit': 0xFFFFC1A6,
         'cShade': 0xFF6B9FF8,
@@ -72,18 +68,6 @@ void main() {
       });
       expect(f.numbers['rimA'], closeTo(.76, 1e-9));
       expect(f.numbers['fire'], greaterThan(0));
-
-      life.jumpTo(StagePlace.rooftop);
-      f = _steps(life, 1, place: StagePlace.rooftop);
-      expect(f.colors, <String, int>{
-        'cLit': 0xFFFFD0B4,
-        'cShade': 0xFF7F9BE0,
-        'cRim': 0xFFFFB46A,
-      });
-      expect(f.numbers['rimA'], closeTo(.75, 1e-9));
-      expect(f.numbers['fire'], 0);
-      expect(f.numbers['bgRefuge'], 0);
-      expect(f.numbers['bgToits'], 1);
       expect(f.numbers.containsKey('flambe'), isFalse);
       expect(f.numbers.containsKey('cadre'), isFalse);
     });
@@ -117,7 +101,6 @@ void main() {
         place: StagePlace.livingRoom,
         check: (StageLifeFrame f) {
           expect(f.numbers['bgRefuge'], 0);
-          expect(f.numbers['bgToits'], 0);
           expect(f.numbers['lumiereGauche'], f.numbers['bgSalon']);
         },
       );
@@ -133,18 +116,18 @@ void main() {
       });
     });
 
-    test('leaves for the rooftop, already there underneath', () {
+    test('leaves for the hut, already there underneath', () {
       final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.livingRoom);
       _steps(life, 1, place: StagePlace.livingRoom);
-      final StageLifeFrame roof = _steps(
+      final StageLifeFrame hut = _steps(
         life,
         90,
-        place: StagePlace.rooftop,
-        check: (StageLifeFrame f) => expect(f.numbers['bgToits'], 1),
+        place: StagePlace.mountainHut,
+        check: (StageLifeFrame f) => expect(f.numbers['bgRefuge'], 1),
       );
-      expect(life.settledPlace, StagePlace.rooftop);
-      expect(roof.numbers['bgSalon'], 0);
-      expect(roof.numbers['bgFeu'], 1);
+      expect(life.settledPlace, StagePlace.mountainHut);
+      expect(hut.numbers['bgSalon'], 0);
+      expect(hut.numbers['bgFeu'], 0, reason: 'nothing shows of it');
     });
 
     test('its light changes with the lamp, only its own sounds are heard', () {
@@ -206,7 +189,6 @@ void main() {
       StagePlace.beach: 'bgPlage',
       StagePlace.forestCabin: 'bgForet',
       StagePlace.deepSpace: 'bgVaisseau',
-      StagePlace.workshop: 'bgAtelier',
       StagePlace.greenhouse: 'bgSerre',
     };
 
@@ -300,7 +282,6 @@ void main() {
         90,
         place: StagePlace.trainCompartment,
         check: (StageLifeFrame f) {
-          expect(f.numbers['bgToits'], 0);
           expect(
             f.numbers['lumiereGauche'],
             closeTo(f.numbers['bgSalon']! * (1 - f.numbers['bgTrain']!), 1e-9),
@@ -320,7 +301,7 @@ void main() {
         check: (StageLifeFrame f) {
           expect(f.numbers['bgRefuge'], 1);
           expect(f.numbers['bgSalon'], 0);
-          expect(f.numbers['bgFeu'], 1);
+          expect(f.numbers['bgFeu'], 0);
         },
       );
       expect(life.settledPlace, StagePlace.mountainHut);
@@ -596,8 +577,8 @@ void main() {
     }
     expect(worst, lessThan(.03));
     expect(worst, lessThan(livelyWorst / 2));
-    _steps(life, 1, place: StagePlace.rooftop);
-    expect(life.settledPlace, StagePlace.rooftop);
+    _steps(life, 1, place: StagePlace.mountainHut);
+    expect(life.settledPlace, StagePlace.mountainHut);
   });
 
   test('reduced motion makes gestures smaller', () {

@@ -133,7 +133,7 @@ void main() {
     });
 
     test('a scene event invalid for the current scene is dropped', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.rooftop);
+      final CueParser parser = CueParser(currentScene: AvatarScene.cafe);
       final ParsedChunk result = parser.parse('wow [s:flare] nice');
       expect(result.text, 'wow  nice');
       expect(result.cues, isEmpty);

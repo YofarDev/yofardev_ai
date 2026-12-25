@@ -1086,12 +1086,6 @@ abstract class AppLocalizations {
   /// **'Café'**
   String get sceneCafe;
 
-  /// No description provided for @sceneRooftop.
-  ///
-  /// In en, this message translates to:
-  /// **'Rooftop'**
-  String get sceneRooftop;
-
   /// No description provided for @sceneMountainHut.
   ///
   /// In en, this message translates to:
@@ -1260,30 +1254,6 @@ abstract class AppLocalizations {
   /// **'Tap the fish'**
   String get stagePropFish;
 
-  /// No description provided for @stagePropTelescope.
-  ///
-  /// In en, this message translates to:
-  /// **'Look through the telescope'**
-  String get stagePropTelescope;
-
-  /// No description provided for @stagePropAntenna.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap the antenna'**
-  String get stagePropAntenna;
-
-  /// No description provided for @stagePropPigeon.
-  ///
-  /// In en, this message translates to:
-  /// **'Poke the pigeon'**
-  String get stagePropPigeon;
-
-  /// No description provided for @stagePropMoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Look at the moon'**
-  String get stagePropMoon;
-
   /// No description provided for @stagePropStove.
   ///
   /// In en, this message translates to:
@@ -1391,12 +1361,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wipe the misted window'**
   String get stageDragWipe;
-
-  /// No description provided for @stageDragAim.
-  ///
-  /// In en, this message translates to:
-  /// **'Swivel the telescope'**
-  String get stageDragAim;
 
   /// No description provided for @stageDragRope.
   ///
@@ -1584,12 +1548,6 @@ abstract class AppLocalizations {
   /// **'Pull the curtain'**
   String get stagePropCurtain;
 
-  /// No description provided for @sceneWorkshop.
-  ///
-  /// In en, this message translates to:
-  /// **'Seaplane workshop'**
-  String get sceneWorkshop;
-
   /// No description provided for @sceneGreenhouse.
   ///
   /// In en, this message translates to:
@@ -1607,12 +1565,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shake the branch'**
   String get stagePropBranch;
-
-  /// No description provided for @stagePropPlane.
-  ///
-  /// In en, this message translates to:
-  /// **'Spin the propeller'**
-  String get stagePropPlane;
 
   /// No description provided for @stagePropWater.
   ///

@@ -72,7 +72,6 @@ void main() {
       expect(AvatarScene.drawn, <AvatarScene>[
         AvatarScene.campfire,
         AvatarScene.mountainHut,
-        AvatarScene.rooftop,
         AvatarScene.livingRoom,
         AvatarScene.trainCompartment,
         AvatarScene.library,
@@ -80,7 +79,6 @@ void main() {
         AvatarScene.beach,
         AvatarScene.forestCabin,
         AvatarScene.deepSpace,
-        AvatarScene.workshop,
         AvatarScene.greenhouse,
       ]);
       expect(AvatarScene.drawn.toSet(), AvatarScene.values.toSet());
@@ -126,17 +124,11 @@ void main() {
             SceneEvent.lightsOff,
             SceneEvent.lightsOn,
           ],
-          AvatarScene.workshop => <SceneEvent>[
-            SceneEvent.plane,
-            SceneEvent.seagulls,
-          ],
           AvatarScene.greenhouse => <SceneEvent>[
             SceneEvent.lightsOff,
             SceneEvent.lightsOn,
           ],
-          AvatarScene.rooftop ||
-          AvatarScene.mountainHut ||
-          AvatarScene.trainCompartment => isEmpty,
+          AvatarScene.mountainHut || AvatarScene.trainCompartment => isEmpty,
         }, reason: scene.name);
       }
     });
@@ -157,10 +149,6 @@ void main() {
       ]) {
         expect(scene.allowedEvents, contains(SceneEvent.rain));
       }
-      expect(
-        AvatarScene.rooftop.allowedEvents,
-        contains(SceneEvent.shootingStar),
-      );
       expect(AvatarScene.mountainHut.allowedEvents, contains(SceneEvent.flare));
       expect(AvatarScene.mountainHut.allowedEvents, contains(SceneEvent.bell));
       // the hut snows: it has no rain event
@@ -211,7 +199,7 @@ void main() {
     test('only the scenes drawn for the stage alone are no diorama', () {
       expect(
         AvatarScene.values.where((AvatarScene s) => !s.isDiorama),
-        <AvatarScene>[AvatarScene.workshop, AvatarScene.greenhouse],
+        <AvatarScene>[AvatarScene.greenhouse],
       );
     });
 

@@ -54,8 +54,8 @@ void main() {
 
     test('missing keys fall back to the defaults', () {
       expect(
-        LabConfig.fromJson(<String, Object?>{'scene': 'rooftop'}),
-        LabConfig.initial.copyWith(scene: AvatarScene.rooftop),
+        LabConfig.fromJson(<String, Object?>{'scene': 'cafe'}),
+        LabConfig.initial.copyWith(scene: AvatarScene.cafe),
       );
     });
 

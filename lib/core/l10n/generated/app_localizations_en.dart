@@ -556,9 +556,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sceneCafe => 'Café';
 
   @override
-  String get sceneRooftop => 'Rooftop';
-
-  @override
   String get sceneMountainHut => 'Mountain hut';
 
   @override
@@ -645,18 +642,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stagePropFish => 'Tap the fish';
 
   @override
-  String get stagePropTelescope => 'Look through the telescope';
-
-  @override
-  String get stagePropAntenna => 'Tap the antenna';
-
-  @override
-  String get stagePropPigeon => 'Poke the pigeon';
-
-  @override
-  String get stagePropMoon => 'Look at the moon';
-
-  @override
   String get stagePropStove => 'Tap the stove';
 
   @override
@@ -709,9 +694,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stageDragWipe => 'Wipe the misted window';
-
-  @override
-  String get stageDragAim => 'Swivel the telescope';
 
   @override
   String get stageDragRope => 'Pull the bell rope';
@@ -812,9 +794,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stagePropCurtain => 'Pull the curtain';
 
   @override
-  String get sceneWorkshop => 'Seaplane workshop';
-
-  @override
   String get sceneGreenhouse => 'Greenhouse';
 
   @override
@@ -822,9 +801,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stagePropBranch => 'Shake the branch';
-
-  @override
-  String get stagePropPlane => 'Spin the propeller';
 
   @override
   String get stagePropWater => 'Touch the water';

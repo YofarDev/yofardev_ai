@@ -60,9 +60,9 @@ void main() {
           .avatarChangeRequestedEvents
           .listen(events.add);
 
-      // Act - This simulates LLM calling: change_avatar(background="rooftop")
+      // Act - This simulates LLM calling: change_avatar(background="cafe")
       final String result = await tool.execute(
-        <String, String>{'background': 'rooftop'},
+        <String, String>{'background': 'cafe'},
         <String, dynamic>{}, // No config values needed
       );
 
@@ -70,7 +70,7 @@ void main() {
       expect(result, isA<String>());
       expect(result, contains('Successfully changed'));
       expect(events, hasLength(1));
-      expect(events.single.newConfig.background, equals(AvatarScene.rooftop));
+      expect(events.single.newConfig.background, equals(AvatarScene.cafe));
       expect(events.single.backgroundOnly, isTrue);
       await sub.cancel();
     });
@@ -85,17 +85,17 @@ void main() {
             .listen(events.add);
 
         final String result = await tool.execute(<String, dynamic>{
-          'background': 'rooftop',
+          'background': 'cafe',
           'hat': 'beanie',
           'top': 'longCoat',
           'topTint': 'teal',
         }, <String, dynamic>{});
         await Future<void>.delayed(Duration.zero);
 
-        expect(result, 'Successfully changed background to rooftop.');
+        expect(result, 'Successfully changed background to cafe.');
         expect(
           events.single.newConfig,
-          const AvatarConfig(background: AvatarScene.rooftop),
+          const AvatarConfig(background: AvatarScene.cafe),
         );
         expect(events.single.backgroundOnly, isTrue);
         await sub.cancel();
@@ -116,7 +116,7 @@ void main() {
       ]) {
         final String result = await tool.execute(args, <String, dynamic>{});
         expect(result, contains('only the scene and the costume'));
-        expect(result, contains('campfire, mountainHut, rooftop'));
+        expect(result, contains('campfire, mountainHut'));
         expect(result, contains('none, batman, robocop, singularity'));
       }
       await Future<void>.delayed(Duration.zero);
@@ -144,7 +144,7 @@ void main() {
 
       // Act
       final String result = await tool.execute(<String, String>{
-        'background': 'rooftop',
+        'background': 'cafe',
       }, <String, dynamic>{});
 
       // Assert - Tool should catch and return error result
@@ -176,7 +176,7 @@ void main() {
 
       // Act
       await tool.execute(<String, String>{
-        'background': 'rooftop',
+        'background': 'cafe',
       }, <String, dynamic>{});
 
       // Assert
@@ -186,7 +186,7 @@ void main() {
       );
       expect(
         events.single.configWithAnimation.background,
-        equals(AvatarScene.rooftop),
+        equals(AvatarScene.cafe),
       );
       await sub.cancel();
     });
@@ -201,10 +201,10 @@ void main() {
             .listen(events.add);
 
         await tool.execute(<String, String>{
-          'background': 'rooftop',
+          'background': 'cafe',
         }, <String, dynamic>{});
 
-        expect(events.single.newConfig.background, equals(AvatarScene.rooftop));
+        expect(events.single.newConfig.background, equals(AvatarScene.cafe));
         expect(
           events.single.newConfig.specials,
           isNull,
@@ -223,7 +223,7 @@ void main() {
 
       // Act
       await tool.execute(<String, String>{
-        'background': 'rooftop',
+        'background': 'cafe',
       }, <String, dynamic>{});
 
       // Assert
@@ -265,16 +265,16 @@ void main() {
 
     test('changes the place and the costume in one request', () async {
       final String result = await tool.execute(<String, dynamic>{
-        'background': 'rooftop',
+        'background': 'cafe',
         'costume': 'batman',
       }, <String, dynamic>{});
       await Future<void>.delayed(Duration.zero);
 
       expect(
         result,
-        'Successfully changed background to rooftop and costume to batman.',
+        'Successfully changed background to cafe and costume to batman.',
       );
-      expect(events.single.newConfig.background, AvatarScene.rooftop);
+      expect(events.single.newConfig.background, AvatarScene.cafe);
       expect(events.single.newConfig.costume, AvatarCostume.batman);
       expect(events.single.backgroundOnly, isFalse);
       expect(
@@ -308,9 +308,9 @@ void main() {
     test('background options are exactly AvatarScene.drawn', () {
       expect(
         tool.parameters.first.description,
-        'Scene. Options: campfire, mountainHut, rooftop, livingRoom, '
+        'Scene. Options: campfire, mountainHut, livingRoom, '
         'trainCompartment, library, cafe, beach, forestCabin, deepSpace, '
-        'workshop, greenhouse',
+        'greenhouse',
       );
     });
 

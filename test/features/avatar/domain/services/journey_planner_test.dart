@@ -32,42 +32,36 @@ void main() {
     const JourneyFamily? o = null;
     const Map<AvatarScene, List<JourneyFamily?>> table =
         <AvatarScene, List<JourneyFamily?>>{
-          //                 lr cf be ds ca rt mh fc tc li wo gr
+          //                 lr cf be ds ca mh fc tc li gr
           AvatarScene.livingRoom: <JourneyFamily?>[
-            o, d, d, r, d, d, d, d, d, d, d, d, //
+            o, d, d, r, d, d, d, d, d, d, //
           ],
           AvatarScene.campfire: <JourneyFamily?>[
-            d, o, w, r, d, d, d, w, d, d, d, d, //
+            d, o, w, r, d, d, w, d, d, d, //
           ],
           AvatarScene.beach: <JourneyFamily?>[
-            d, w, o, r, d, d, d, w, d, d, d, d, //
+            d, w, o, r, d, d, w, d, d, d, //
           ],
           AvatarScene.deepSpace: <JourneyFamily?>[
-            p, p, p, o, p, p, p, p, p, p, p, p, //
+            p, p, p, o, p, p, p, p, p, p, //
           ],
           AvatarScene.cafe: <JourneyFamily?>[
-            d, d, d, r, o, d, d, d, d, d, d, d, //
-          ],
-          AvatarScene.rooftop: <JourneyFamily?>[
-            d, d, d, r, d, o, d, d, d, d, d, d, //
+            d, d, d, r, o, d, d, d, d, d, //
           ],
           AvatarScene.mountainHut: <JourneyFamily?>[
-            d, d, d, r, d, d, o, d, d, d, d, d, //
+            d, d, d, r, d, o, d, d, d, d, //
           ],
           AvatarScene.forestCabin: <JourneyFamily?>[
-            d, w, w, r, d, d, d, o, d, d, d, d, //
+            d, w, w, r, d, d, o, d, d, d, //
           ],
           AvatarScene.trainCompartment: <JourneyFamily?>[
-            d, d, d, r, d, d, d, d, o, d, d, d, //
+            d, d, d, r, d, d, d, o, d, d, //
           ],
           AvatarScene.library: <JourneyFamily?>[
-            d, d, d, r, d, d, d, d, d, o, d, d, //
-          ],
-          AvatarScene.workshop: <JourneyFamily?>[
-            d, d, d, r, d, d, d, d, d, d, o, d, //
+            d, d, d, r, d, d, d, d, o, d, //
           ],
           AvatarScene.greenhouse: <JourneyFamily?>[
-            d, d, d, r, d, d, d, d, d, d, d, o, //
+            d, d, d, r, d, d, d, d, d, o, //
           ],
         };
     expect(table.keys.toList(), AvatarScene.values);
@@ -97,12 +91,12 @@ void main() {
         counts[family] = (counts[family] ?? 0) + 1;
       }
     }
-    expect(pairs, 132);
+    expect(pairs, 90);
     expect(counts, <JourneyFamily, int>{
-      JourneyFamily.rocket: 11,
-      JourneyFamily.portal: 11,
+      JourneyFamily.rocket: 9,
+      JourneyFamily.portal: 9,
       JourneyFamily.path: 6,
-      JourneyFamily.book: 104,
+      JourneyFamily.book: 66,
     });
   });
 

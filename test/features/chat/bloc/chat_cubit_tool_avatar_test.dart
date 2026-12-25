@@ -199,11 +199,11 @@ void main() {
   }
 
   test('the stored chat keeps the scene change_avatar set', () async {
-    await reply(<String, dynamic>{'background': 'rooftop', 'hat': 'beanie'});
+    await reply(<String, dynamic>{'background': 'cafe', 'hat': 'beanie'});
 
     final Chat stored = (await datasource.getChat(seeded.id))!;
     expect(stored.entries.last.body, contains('Voilà'));
-    expect(stored.avatar.background, AvatarScene.rooftop);
+    expect(stored.avatar.background, AvatarScene.cafe);
     expect(stored.avatar.hat, AvatarHat.noHat);
     expect(cubit.state.currentChat.avatar, stored.avatar);
   });

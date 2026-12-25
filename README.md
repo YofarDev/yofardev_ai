@@ -20,7 +20,6 @@ The stage is drawn in a retro anime style: painted places, one character, and li
 </p>
 <p align="center">
   <img src="screenshots/ship.jpg" width="24%" alt="A cabin in space, looking down at the planet" />
-  <img src="screenshots/workshop.jpg" width="24%" alt="A workshop with a red seaplane, its doors open on the sea" />
   <img src="screenshots/greenhouse.jpg" width="24%" alt="A greenhouse full of plants" />
   <img src="screenshots/singularity.jpg" width="24%" alt="The Singularity costume at the campfire" />
 </p>
@@ -32,7 +31,7 @@ Captures from the iOS simulator, with scripted captions.
 ### A character and a living stage
 
 - **Hand-painted Rive avatar:** breathing, blinking, head movement, a wave and speech-driven lip sync, lit by the place they are in.
-- **Twelve places:** campfire, living room, mountain hut, rooftop, train compartment, library, café, beach, forest cabin, spaceship, workshop and greenhouse.
+- **Ten places:** campfire, living room, mountain hut, train compartment, library, café, beach, forest cabin, spaceship and greenhouse.
 - **Things to touch:** stir the embers, switch the lamp off and watch the light change on the avatar, close the train curtains. The owl, the cat and other residents react, and each place has its own ambient sound.
 - **Costumes:** Batman, RoboCop and the Singularity, each with its own movement and voice.
 - **Personas** that influence the assistant's replies.

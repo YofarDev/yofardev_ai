@@ -110,10 +110,10 @@ void main() {
     );
     expect(find.byType(LabSurfacesPreview), findsNothing);
 
-    await tester.tap(find.widgetWithText(AppPill, 'Rooftop'));
+    await tester.tap(find.widgetWithText(AppPill, 'Cafe'));
     await tester.pump();
     expect(
-      find.byKey(const ValueKey<AvatarScene>(AvatarScene.rooftop)),
+      find.byKey(const ValueKey<AvatarScene>(AvatarScene.cafe)),
       findsOneWidget,
     );
 

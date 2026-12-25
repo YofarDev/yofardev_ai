@@ -19,12 +19,10 @@ class AppPalette {
   static const Color beachAccent = Color(0xFFFF9478);
   static const Color deepSpaceAccent = Color(0xFFB79CFF);
   static const Color cafeAccent = Color(0xFFE8956B);
-  static const Color rooftopAccent = Color(0xFF7CB8FF);
   static const Color mountainHutAccent = Color(0xFF86D4C4);
   static const Color forestCabinAccent = Color(0xFFA6CF6E);
   static const Color trainCompartmentAccent = Color(0xFFF59AB5);
   static const Color libraryAccent = Color(0xFFE9CF6A);
-  static const Color workshopAccent = Color(0xFFFFB38A);
   static const Color greenhouseAccent = Color(0xFF8FD6A4);
 
   /// [livingRoomAccent] at the look's 35 % glow alpha (0x59).
@@ -49,15 +47,11 @@ class AppPalette {
   static const Color deepSpaceAmbient = Color(0xFF120E26);
   static const Color deepSpaceFog = Color(0x331E1A44);
 
-  // The cafe, the rooftop and the mountain hut.
+  // The cafe and the mountain hut.
   static const Color cafeKey = Color(0xFFFFC98A);
   static const Color cafeRim = Color(0xFF8FA8D0);
   static const Color cafeAmbient = Color(0xFF2A2433);
   static const Color cafeFog = Color(0x33A8B4C4);
-  static const Color rooftopKey = Color(0xFFC4D4FF);
-  static const Color rooftopRim = Color(0xFFFFB27A);
-  static const Color rooftopAmbient = Color(0xFF161A2E);
-  static const Color rooftopFog = Color(0x33303A5C);
   static const Color mountainHutKey = Color(0xFFFFA25A);
   static const Color mountainHutRim = Color(0xFF8CB4E0);
   static const Color mountainHutAmbient = Color(0xFF1E1A26);
@@ -77,11 +71,7 @@ class AppPalette {
   static const Color libraryAmbient = Color(0xFF1C1612);
   static const Color libraryFog = Color(0x33706A78);
 
-  // The seaplane workshop and the greenhouse (drawn stage only).
-  static const Color workshopKey = Color(0xFFFFD48A);
-  static const Color workshopRim = Color(0xFF9CC4DC);
-  static const Color workshopAmbient = Color(0xFF2A2230);
-  static const Color workshopFog = Color(0x33E8C4A0);
+  // The greenhouse (drawn stage only).
   static const Color greenhouseKey = Color(0xFFFFE0A0);
   static const Color greenhouseRim = Color(0xFFBFE8D0);
   static const Color greenhouseAmbient = Color(0xFF1A2A26);

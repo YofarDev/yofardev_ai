@@ -7,7 +7,6 @@ import 'package:yofardev_ai/features/avatar/domain/services/stage_life/greenhous
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/library_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/ship_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
-import 'package:yofardev_ai/features/avatar/domain/services/stage_life/workshop_life.dart';
 
 const double _dt = 1 / 60;
 const int _fiveMinutes = 5 * 60 * 60;
@@ -152,26 +151,6 @@ final List<_Case> _places = <_Case>[
     sounds: <StageTouch, StageSound>{
       StageTouch.lamp: StageSound.click,
       StageTouch.shuttle: StageSound.radio,
-    },
-  ),
-  (
-    make: () => WorkshopLife(3),
-    ranges: <String, (double, double)>{
-      ..._parts(<String>[
-        'atelierNuages',
-        'atelierVol',
-        'atelierMouettes',
-        'atelierFlou',
-        'atelierSoleil',
-        'atelierPoussiere',
-        'atelierLampe',
-      ]),
-      'atelierHelice': (0, 6.3),
-      'atelierBalance': (-.06, .06),
-    },
-    sounds: <StageTouch, StageSound>{
-      StageTouch.plane: StageSound.propeller,
-      StageTouch.seagull: StageSound.gull,
     },
   ),
   (
@@ -464,30 +443,6 @@ void main() {
       final double usual = gone(calm: false);
       expect(gone(calm: false, touch: StageTouch.warp), greaterThan(usual * 8));
       expect(gone(calm: true, touch: StageTouch.warp), 0);
-    });
-  });
-
-  group('workshop', () {
-    test('the propeller blurs, then stops', () {
-      final WorkshopLife shop = WorkshopLife(3);
-      final StageLifeFrame f = _run(shop, frames: 30);
-      _run(shop, frame: f, frames: 10, touch: StageTouch.plane);
-      expect(f.numbers['atelierFlou'], 1);
-      _run(shop, frame: f, frames: 60 * 8);
-      expect(f.numbers['atelierFlou'], 0);
-      final double angle = f.numbers['atelierHelice']!;
-      _run(shop, frame: f, frames: 60);
-      expect(f.numbers['atelierHelice'], angle);
-    });
-
-    test('a touch on the sky brings the seaplane, the next one the gulls', () {
-      final WorkshopLife shop = WorkshopLife(3);
-      final StageLifeFrame f = _run(shop, frames: 30);
-      _run(shop, frame: f, frames: 30, touch: StageTouch.sky);
-      expect(f.numbers['atelierVol'], greaterThan(0));
-      expect(f.numbers['atelierMouettes'], 0);
-      _run(shop, frame: f, frames: 30, touch: StageTouch.sky);
-      expect(f.numbers['atelierMouettes'], greaterThan(0));
     });
   });
 

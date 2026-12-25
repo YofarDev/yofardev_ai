@@ -135,7 +135,7 @@ Future<bool> bundledAssetExists(String asset) async {
 ///   cafe's window (with its clock, with its voices), the waves of the beach,
 ///   the birds of the forest, the ship's hum. It is part of what the scene
 ///   shows, so it follows no weather;
-/// - **wind**: the scene's base ([windBaseOf]: rooftop 0.036, beach 0.024,
+/// - **wind**: the scene's base ([windBaseOf]: beach 0.024,
 ///   forestCabin 0.020, every other scene 0) × (0.5 + 0.5 × the world's wind), × 0.5 while the wind is
 ///   unknown (no own-location report); a `gust` ([onGust]) swells it to
 ///   [gustSwell] × the base for [gustLength]. When [assetAvailable] is given
@@ -214,7 +214,6 @@ class AmbientBedService {
         AvatarScene.beach: ('foley/bed_waves.wav', 0.052),
         AvatarScene.forestCabin: ('foley/bed_forest.wav', 0.052),
         AvatarScene.deepSpace: ('foley/bed_ship.wav', 0.028),
-        AvatarScene.workshop: ('foley/bed_waves.wav', 0.026),
         AvatarScene.greenhouse: ('foley/bed_greenhouse.wav', 0.050),
       };
 
@@ -407,7 +406,6 @@ class AmbientBedService {
   /// bed (fire and crickets), the hut only its fire.
   static double windBaseOf(AvatarScene scene) => switch (scene) {
     AvatarScene.forestCabin => 0.020,
-    AvatarScene.rooftop => 0.036,
     AvatarScene.beach => 0.024,
     AvatarScene.campfire ||
     AvatarScene.mountainHut ||
@@ -416,7 +414,6 @@ class AmbientBedService {
     AvatarScene.cafe ||
     AvatarScene.trainCompartment ||
     AvatarScene.library ||
-    AvatarScene.workshop ||
     AvatarScene.greenhouse => 0,
   };
 
@@ -427,11 +424,9 @@ class AmbientBedService {
     AvatarScene.beach ||
     AvatarScene.deepSpace ||
     AvatarScene.cafe ||
-    AvatarScene.rooftop ||
     AvatarScene.forestCabin ||
     AvatarScene.trainCompartment ||
     AvatarScene.library ||
-    AvatarScene.workshop ||
     AvatarScene.greenhouse => 0,
   };
 

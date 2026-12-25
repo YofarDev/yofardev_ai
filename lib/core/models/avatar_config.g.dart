@@ -7,9 +7,9 @@ part of 'avatar_config.dart';
 // **************************************************************************
 
 _Avatar _$AvatarFromJson(Map<String, dynamic> json) => _Avatar(
-  background:
-      $enumDecodeNullable(_$AvatarSceneEnumMap, json['background']) ??
-      AvatarScene.defaultScene,
+  background: json['background'] == null
+      ? AvatarScene.defaultScene
+      : const StoredSceneConverter().fromJson(json['background'] as String?),
   hat: $enumDecodeNullable(_$AvatarHatEnumMap, json['hat']) ?? AvatarHat.noHat,
   top:
       $enumDecodeNullable(_$AvatarTopEnumMap, json['top']) ??
@@ -40,7 +40,7 @@ _Avatar _$AvatarFromJson(Map<String, dynamic> json) => _Avatar(
 );
 
 Map<String, dynamic> _$AvatarToJson(_Avatar instance) => <String, dynamic>{
-  'background': _$AvatarSceneEnumMap[instance.background]!,
+  'background': const StoredSceneConverter().toJson(instance.background),
   'hat': _$AvatarHatEnumMap[instance.hat]!,
   'top': _$AvatarTopEnumMap[instance.top]!,
   'glasses': _$AvatarGlassesEnumMap[instance.glasses]!,
@@ -48,21 +48,6 @@ Map<String, dynamic> _$AvatarToJson(_Avatar instance) => <String, dynamic>{
   'costume': _$AvatarCostumeEnumMap[instance.costume]!,
   'topTint': _$AvatarTintEnumMap[instance.topTint]!,
   'hatTint': _$AvatarTintEnumMap[instance.hatTint]!,
-};
-
-const _$AvatarSceneEnumMap = {
-  AvatarScene.livingRoom: 'livingRoom',
-  AvatarScene.campfire: 'campfire',
-  AvatarScene.beach: 'beach',
-  AvatarScene.deepSpace: 'deepSpace',
-  AvatarScene.cafe: 'cafe',
-  AvatarScene.rooftop: 'rooftop',
-  AvatarScene.mountainHut: 'mountainHut',
-  AvatarScene.forestCabin: 'forestCabin',
-  AvatarScene.trainCompartment: 'trainCompartment',
-  AvatarScene.library: 'library',
-  AvatarScene.workshop: 'workshop',
-  AvatarScene.greenhouse: 'greenhouse',
 };
 
 const _$AvatarHatEnumMap = {

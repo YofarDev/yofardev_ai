@@ -195,13 +195,6 @@ abstract final class SceneDrags {
           plane: 2,
           numbers: _trail,
         ),
-        AvatarScene.rooftop: SceneDragHandle(
-          id: 'aim',
-          kind: DragKind.aim,
-          rect: Box2.fromLTRB(710, 1011, 978, 1317),
-          plane: 4,
-          numbers: <DragNumber>[(name: 'aim', value: 0)],
-        ),
         AvatarScene.mountainHut: SceneDragHandle(
           id: 'rope',
           kind: DragKind.pull,

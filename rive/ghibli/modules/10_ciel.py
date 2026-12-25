@@ -1,5 +1,8 @@
 """Ciel et vent du feu de camp : nuages qui glissent, feuillage, cimes et feuilles qui volent."""
-import json, math, os, random
+import json, math, os, random, sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from decor import quand_visible  # noqa: E402
 
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = json.load(open(os.path.join(ICI, 'ciel_boites.json')))
@@ -120,7 +123,5 @@ def applique(g):
     g['anims']['ciel_nuages'] = dict(duration=f'{T}s', loop=True, tracks=tr)
     g['anims']['ciel_calme'] = vent(False)
     g['anims']['ciel_rafale'] = vent(True)
-    g['couches'].append(g['loop']('CielNuages', 'ciel_nuages'))
-    g['couches'].append(dict(name='CielVent', entry='on',
-                             states=dict(on=dict(blend='vent', animations=dict(ciel_calme=0, ciel_rafale=1))),
-                             transitions=[]))
+    quand_visible(g, 'CielNuages', 'bgFeu', 'ciel_nuages', tr)
+    quand_visible(g, 'CielVent', 'bgFeu', dict(blend='vent', animations=dict(ciel_calme=0, ciel_rafale=1)), g['anims']['ciel_calme']['tracks'])

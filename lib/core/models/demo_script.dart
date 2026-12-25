@@ -128,12 +128,12 @@ class DemoScript {
 
 /// Predefined demo scripts
 class DemoScripts {
-  /// Rooftop demo: Campfire → Rooftop
+  /// Living room demo: Campfire → Living room
   ///
   /// Demonstrates a change of scene
   static const DemoScript beachDemo = DemoScript(
-    name: 'Toits Demo',
-    description: 'Feu de camp → Toits au crépuscule',
+    name: 'Salon Demo',
+    description: 'Feu de camp → Salon',
     initialBackground: 'campfire',
     responses: <FakeLlmResponse>[
       FakeLlmResponse(
@@ -142,7 +142,7 @@ class DemoScripts {
       ),
       FakeLlmResponse(
         jsonBody:
-            '{"message": "Excellente idée ! Montons sur les toits. Le soir tombe, et je vois déjà un chat assis près d\'une cheminée. C\'est tellement paisible.", "background": "rooftop"}',
+            '{"message": "Excellente idée ! Rentrons au salon. La lampe est allumée, et le chat dort déjà sur son coussin. C\'est tellement paisible.", "background": "livingRoom"}',
       ),
       FakeLlmResponse(
         jsonBody:

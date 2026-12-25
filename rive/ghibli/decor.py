@@ -2,7 +2,7 @@
 
 Leurs images ne sont pas dans stage.riv : le fichier les nomme `<StagePlace>-<nom>` et l'app les charge quand le decor
 est demande (assets/rive/stage/). Rien n'y boucle tout seul : chaque mouvement est un nombre ecrit par l'app, sauf les
-couches de `boucle`, qui ne tournent que quand le decor se voit."""
+couches de `boucle` (et de `quand_visible`), qui ne tournent que quand le decor se voit."""
 import json
 import os
 import random
@@ -31,9 +31,16 @@ class Decor:
     def boucle(self, g, nom, duree, pistes):
         """Une boucle qui ne tourne que quand le decor se voit."""
         g['anims'][nom] = dict(duration=duree, loop=True, tracks=pistes)
-        g['anims'][nom + '_off'] = dict(duration='1f', tracks={next(iter(pistes)): pistes[next(iter(pistes))]})
-        g['couches'].append(dict(name=nom, entry='off', states=dict(off=nom + '_off', on=nom), transitions=[
-            {'from': 'off', 'to': 'on', 'when': f'{self.fond} > 0'}, {'from': 'on', 'to': 'off', 'when': f'{self.fond} == 0'}]))
+        quand_visible(g, nom, self.fond, nom, pistes)
+
+
+def quand_visible(g, couche, fond, etat, pistes):
+    """Une couche qui ne tourne que quand le decor se voit (`fond` > 0) : cache, il coutait autant que visible.
+    `etat` : une animation ou un melange (blend) ; `pistes` : les siennes, dont la premiere sert a l'arret."""
+    premiere, piste = next(iter(pistes.items()))
+    g['anims'][couche + '_off'] = dict(duration='1f', tracks={premiere: piste[:1] if isinstance(piste, list) else piste})
+    g['couches'].append(dict(name=couche, entry='off', states=dict(off=couche + '_off', on=etat), transitions=[
+        {'from': 'off', 'to': 'on', 'when': f'{fond} > 0'}, {'from': 'on', 'to': 'off', 'when': f'{fond} == 0'}]))
 
 
 def groupe(nom, kids, **k):

@@ -74,17 +74,22 @@ void main() {
       }
     });
 
-    test('night-city backgrounds map to rooftop', () {
+    test('night-city backgrounds and the old rooftop map to livingRoom', () {
       for (final String name in <String>[
         'cityscrape',
         'balconyViewOfCityByNight',
+        'rooftop',
       ]) {
         expect(
           sceneFromStoredBackground(name),
-          AvatarScene.rooftop,
-          reason: '$name should map to rooftop',
+          AvatarScene.livingRoom,
+          reason: '$name should map to livingRoom',
         );
       }
+    });
+
+    test('the old seaplane workshop maps to beach', () {
+      expect(sceneFromStoredBackground('workshop'), AvatarScene.beach);
     });
 
     test('snowyMountain maps to mountainHut', () {
@@ -138,6 +143,20 @@ void main() {
   });
 
   group('Chat.avatar JSON legacy mapping', () {
+    test('fromJson maps a place the app no longer has', () {
+      Avatar read(Object? name) =>
+          Avatar.fromJson(<String, dynamic>{'background': name});
+      expect(read('rooftop').background, AvatarScene.livingRoom);
+      expect(read('workshop').background, AvatarScene.beach);
+      expect(read('cafe').background, AvatarScene.cafe);
+      expect(read('nowhere').background, AvatarScene.defaultScene);
+      expect(read(null).background, AvatarScene.defaultScene);
+      expect(
+        const Avatar(background: AvatarScene.library).toJson()['background'],
+        'library',
+      );
+    });
+
     test('fromMap maps a legacy background name to a scene', () {
       final Avatar avatar = Avatar.fromMap(<String, dynamic>{
         'background': 'bedroom',

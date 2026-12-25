@@ -56,6 +56,10 @@ class AppRouter {
   /// Becomes `true` once Home's stage has painted its first scene.
   static final ValueNotifier<bool> firstStageShown = ValueNotifier<bool>(false);
 
+  // A tear-off, not a closure: Home rebuilds its whole stage when one of its
+  // parameters changes, and a closure is new on every page build.
+  static void _markFirstStageShown() => firstStageShown.value = true;
+
   static bool _openExtensionRegistered = false;
 
   /// The app's router. In debug builds, the first access also registers the
@@ -87,11 +91,7 @@ class AppRouter {
             quality: getIt<QualityTierService>(),
             voiceEngine: getIt<TtsEngineStatusService>(),
             llm: getIt<LlmServiceInterface>(),
-            onStageShown: () {
-              if (!firstStageShown.value) {
-                firstStageShown.value = true;
-              }
-            },
+            onStageShown: _markFirstStageShown,
           );
           return MaterialPage<void>(
             key: state.pageKey,

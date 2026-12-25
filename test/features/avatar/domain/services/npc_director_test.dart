@@ -46,10 +46,8 @@ void main() {
     const Set<AvatarScene> wanderers = <AvatarScene>{
       AvatarScene.deepSpace,
       AvatarScene.cafe,
-      AvatarScene.rooftop,
       AvatarScene.forestCabin,
       AvatarScene.trainCompartment,
-      AvatarScene.workshop,
       AvatarScene.greenhouse,
     };
     for (final AvatarScene scene in AvatarScene.values) {
@@ -71,7 +69,6 @@ void main() {
     expect(NpcKind.of(AvatarScene.beach).propId, 'crab');
     expect(NpcKind.of(AvatarScene.deepSpace).propId, 'ufo');
     expect(NpcKind.of(AvatarScene.cafe).propId, 'fish');
-    expect(NpcKind.of(AvatarScene.rooftop).propId, 'pigeon');
     expect(NpcKind.of(AvatarScene.mountainHut).propId, 'dog');
     expect(NpcKind.of(AvatarScene.forestCabin).propId, 'squirrel');
     expect(NpcKind.of(AvatarScene.trainCompartment).propId, 'ladybug');
@@ -552,124 +549,6 @@ void main() {
     });
   });
 
-  group('pigeon (rooftop)', () {
-    test('poked: react 0.8 s, walks away, back after 10 s', () {
-      run(AvatarScene.rooftop, (FakeAsync async, NpcDirector npc) {
-        npc.poke('pigeon');
-        expect(state(npc), NpcState.react);
-        ms(async, 801);
-        expect(state(npc), NpcState.move);
-        // walking right as npcX grows
-        expect(look(npc), NpcDirector.moveLook);
-        ms(async, NpcDirector.pigeonWalkLength.inMilliseconds + 100);
-        expect(state(npc), NpcState.idle);
-        expect(x(npc), 1);
-        ms(async, 9000);
-        expect(state(npc), NpcState.idle);
-        expect(x(npc), 1);
-        ms(async, 1500);
-        // back on its way to the spot
-        expect(state(npc), NpcState.move);
-        ms(async, NpcDirector.pigeonWalkLength.inMilliseconds + 100);
-        expect(x(npc), 0);
-        expect(state(npc), NpcState.idle);
-      });
-    });
-
-    test('walk rate 0.354 npcX/s: the whole path in ~2.8 s, facing '
-        'right as npcX grows and left as it falls', () {
-      expect(NpcDirector.pigeonWalkRate, 0.354);
-      expect(
-        NpcDirector.pigeonWalkLength.inMilliseconds,
-        inInclusiveRange(2824, 2826),
-      );
-      expect(NpcDirector.facing(NpcKind.pigeon, 0, 1), 0.5);
-      expect(NpcDirector.facing(NpcKind.pigeon, 1, 0), -0.5);
-      run(AvatarScene.rooftop, (FakeAsync async, NpcDirector npc) {
-        npc.poke('pigeon');
-        ms(async, 800 + 10);
-        expect(look(npc), 0.5);
-        // half way in time is half way in distance (eased, symmetric)
-        ms(async, 1404);
-        expect(x(npc), closeTo(0.5, 0.05));
-        ms(async, 1500);
-        expect(state(npc), NpcState.idle);
-        expect(x(npc), 1);
-        // back after 10 s, walking left
-        ms(async, 10500);
-        expect(state(npc), NpcState.move);
-        expect(look(npc), -0.5);
-        ms(async, NpcDirector.pigeonWalkLength.inMilliseconds + 100);
-        expect(x(npc), 0);
-      });
-    });
-
-    test('fireworks startle it like a poke; elsewhere they do nothing', () {
-      run(AvatarScene.rooftop, (FakeAsync async, NpcDirector npc) {
-        npc.onSceneEvent(SceneEvent.fireworks);
-        expect(state(npc), NpcState.react);
-      });
-      run(AvatarScene.cafe, (FakeAsync async, NpcDirector npc) {
-        npc.onSceneEvent(SceneEvent.fireworks);
-        expect(state(npc), NpcState.idle);
-      });
-    });
-
-    test('rain >= 0.5: rest; a poke still reacts', () {
-      run(AvatarScene.rooftop, (FakeAsync async, NpcDirector npc) {
-        npc.setRain(0.4);
-        expect(state(npc), NpcState.idle);
-        npc.setRain(0.5);
-        expect(state(npc), NpcState.rest);
-        ms(async, 60000);
-        expect(state(npc), NpcState.rest);
-        expect(x(npc), 0);
-        npc.poke('pigeon');
-        expect(state(npc), NpcState.react);
-        npc.setRain(0);
-        expect(state(npc), NpcState.react);
-      });
-    });
-
-    test('walks to a random npcX every 12 to 20 s', () {
-      run(AvatarScene.rooftop, (FakeAsync async, NpcDirector npc) {
-        final List<int> moveStarts = <int>[];
-        npc.intent.addListener(() {
-          if (state(npc) == NpcState.move && moveStarts.isEmpty) {
-            moveStarts.add(async.elapsed.inMilliseconds);
-          }
-        });
-        ms(async, 11900);
-        expect(state(npc), NpcState.idle);
-        expect(moveStarts, isEmpty);
-        ms(async, 8200);
-        expect(moveStarts, hasLength(1));
-        expect(moveStarts.single, inInclusiveRange(12000, 20100));
-        ms(async, NpcDirector.pigeonWalkLength.inMilliseconds + 100);
-        expect(state(npc), NpcState.idle);
-      });
-    });
-
-    test('reduce motion: it idles in place; poked it notices, then goes and '
-        'comes back by jumps while away', () {
-      run(AvatarScene.rooftop, (FakeAsync async, NpcDirector npc) {
-        npc.setReduceMotion(true);
-        final List<NpcState> states = <NpcState>[];
-        void record() => states.add(state(npc));
-        npc.intent.addListener(record);
-        ms(async, 30000);
-        expect(state(npc), NpcState.idle);
-        npc.poke('pigeon');
-        expect(state(npc), NpcState.notice);
-        ms(async, 60000);
-        expect(x(npc), 0);
-        expect(states, isNot(contains(NpcState.move)));
-        expect(states, isNot(contains(NpcState.react)));
-        npc.intent.removeListener(record);
-      });
-    });
-  });
-
   group('dog (mountainHut)', () {
     test('poked: react 1.6 s, then notice 4 s toward the avatar', () {
       run(AvatarScene.mountainHut, (FakeAsync async, NpcDirector npc) {
@@ -801,7 +680,7 @@ void main() {
       expect(NpcDirector.lookToAvatar(NpcKind.dog, 0), lessThan(0));
       expect(NpcDirector.lookToAvatar(NpcKind.dog, 1), greaterThan(0));
       expect(NpcDirector.facing(NpcKind.dog, 0, 1), lessThan(0));
-      expect(NpcDirector.facing(NpcKind.pigeon, 0, 1), greaterThan(0));
+      expect(NpcDirector.facing(NpcKind.crab, 0, 1), greaterThan(0));
       expect(NpcDirector.facing(NpcKind.fish, 1, 0), lessThan(0));
     });
   });

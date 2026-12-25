@@ -75,7 +75,7 @@ void main() {
   testWidgets('a failing preload is logged and swallowed', (
     WidgetTester tester,
   ) async {
-    serveWithout(AvatarScene.rooftop);
+    serveWithout(AvatarScene.cafe);
     await tester.pumpWidget(
       const MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
@@ -83,7 +83,7 @@ void main() {
         home: RiveSceneView(
           scene: AvatarScene.livingRoom,
           sceneEvent: (sceneEvent: SceneEvent.lightsOff, seq: 0),
-          preload: AvatarScene.rooftop,
+          preload: AvatarScene.cafe,
         ),
       ),
     );

@@ -314,11 +314,11 @@ void main() {
   ) async {
     await stage.mount(tester, still: true);
     await tester.pumpWidget(
-      stage.app(stageState(scene: AvatarScene.rooftop), still: true),
+      stage.app(stageState(scene: AvatarScene.mountainHut), still: true),
     );
     await stage.frames(tester, 2);
-    expect(stage.key.currentState!.numberValue('bgToits'), 1);
-    expect(stage.heard.shown.last, AvatarScene.rooftop);
+    expect(stage.key.currentState!.numberValue('bgRefuge'), 1);
+    expect(stage.heard.shown.last, AvatarScene.mountainHut);
   });
 
   testWidgets('disposed while loading, nothing is left behind', (

@@ -166,15 +166,6 @@ souffle = filt(filt(H.normal(size=len(z)), 'high', 900), 'low', 3200)
 z += .05 * norme(souffle) * np.exp(-np.arange(len(z)) / SR * 3)
 ecris('radio_0', bords(filt(filt(z, 'high', 420), 'low', 2900), .004, .5), -10)
 
-# ---- l'atelier : l'helice lancee a la main, qui ralentit
-T = 3.4
-t = np.arange(int(T * SR)) / SR
-tours = np.cumsum(2 * np.pi * 9.5 * np.exp(-t * .95)) / SR            # deux pales
-souf = filt(filt(H.normal(size=len(t)), 'low', 900), 'high', 110)
-z = norme(souf) * (.5 + .5 * np.cos(2 * tours)) ** 3 * np.exp(-t * .8)
-pose(z, filt(lis('whoosh_spin'), 'low', 2400), 0, .5)
-ecris('propeller_0', bords(z, .03, 1.2), -8)
-
 # ---- la serre : une goutte dans la vasque
 for i, n in enumerate(('water_drop', 'drip_plink')):
     x = debut(lis(n), .004)

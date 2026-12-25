@@ -17,7 +17,6 @@ enum NpcKind {
   crab('crab'),
   alien('ufo'),
   fish('fish'),
-  pigeon('pigeon'),
   dog('dog'),
   squirrel('squirrel'),
   ladybug('ladybug'),
@@ -34,13 +33,11 @@ enum NpcKind {
     AvatarScene.beach => NpcKind.crab,
     AvatarScene.deepSpace => NpcKind.alien,
     AvatarScene.cafe => NpcKind.fish,
-    AvatarScene.rooftop => NpcKind.pigeon,
     AvatarScene.mountainHut => NpcKind.dog,
     AvatarScene.forestCabin => NpcKind.squirrel,
     AvatarScene.trainCompartment => NpcKind.ladybug,
     AvatarScene.library => NpcKind.mouse,
     // drawn stage only: these have no NPC of their own
-    AvatarScene.workshop => NpcKind.pigeon,
     AvatarScene.greenhouse => NpcKind.ladybug,
   };
 }
@@ -110,11 +107,6 @@ class _Move {
 ///   [fishNoticeLength]; the avatar speaking → notice; otherwise idle, with
 ///   a swim ([fishSwimLength]) to a random `npcX` every [fishSwimMinGap] to
 ///   [fishSwimMaxGap].
-/// - **pigeon** (rooftop): poked, or `fireworks` → react
-///   [pigeonReactLength], then walks away (`npcX` → 1 over
-///   [pigeonWalkLength]) and back after [pigeonAwayLength]; rain ≥
-///   [pigeonRainRest] → rest; otherwise idle, with a walk to a random `npcX`
-///   every [pigeonWalkMinGap] to [pigeonWalkMaxGap].
 /// - **dog** (mountainHut, like the cat): poked → react [reactLength], then
 ///   notice [pokeNoticeLength]; its name ([dogNames]) → notice
 ///   [mentionNoticeLength], then react; the avatar sad (valence ≤
@@ -157,7 +149,7 @@ class _Move {
 /// −[lookAmount]); the cat on the rug (`npcX` ≥ [catCrossesAt]) and the ufo
 /// drifted left (`npcX` ≥ [alienCrossesAt]) look right (+). While it moves,
 /// `npcLook` is its facing ([moveLook]): the cat, the dog and the ufo go left
-/// as `npcX` grows, the crab and the pigeon right. The squirrel sits on the
+/// as `npcX` grows, the crab right. The squirrel sits on the
 /// rail right of the avatar and climbs the maple left of it
 /// ([squirrelCrossesAt]); it runs left as `npcX` grows. The ladybug's sill is
 /// left of the avatar (look +), the mouse's shelf and chair right of it (look
@@ -194,9 +186,9 @@ class NpcDirector {
   static const Duration jumpLength = Duration(milliseconds: 400);
 
   // Rates measured from the built art (rive/tools/scene_npc.py):
-  // the fish swims its ~28 px bowl at 0.5 npcX/s, the pigeon walks at
-  // 0.354 npcX/s (whole path ~2.8 s) and the dog trots at 1.042 npcX/s (whole
-  // path ~0.96 s), all without foot slide. Partial moves take distance / rate.
+  // the fish swims its ~28 px bowl at 0.5 npcX/s and the dog trots at
+  // 1.042 npcX/s (whole path ~0.96 s), without foot slide. Partial moves take
+  // distance / rate.
   static const Duration fishReactLength = Duration(milliseconds: 1200);
   static const Duration fishNoticeLength = Duration(seconds: 3);
   static const double fishSwimRate = 0.5;
@@ -208,14 +200,6 @@ class NpcDirector {
   static final Duration fishSwimLength = travelTime(1, fishSwimRate);
   static const Duration fishSwimMinGap = Duration(seconds: 10);
   static const Duration fishSwimMaxGap = Duration(seconds: 16);
-  static const Duration pigeonReactLength = Duration(milliseconds: 800);
-  static const double pigeonWalkRate = 0.354;
-
-  /// The whole path, 0 → 1 (~2.8 s).
-  static final Duration pigeonWalkLength = travelTime(1, pigeonWalkRate);
-  static const Duration pigeonAwayLength = Duration(seconds: 10);
-  static const Duration pigeonWalkMinGap = Duration(seconds: 12);
-  static const Duration pigeonWalkMaxGap = Duration(seconds: 20);
   static const double dogTrotRate = 1.042;
 
   /// The whole path, 0 → 1 (~0.87 s).
@@ -225,7 +209,7 @@ class NpcDirector {
   // the built art (`scene_forest_cabin.squirrel_run_speed()` 0.1767 npcX/s,
   // `scene_train.ladybug_walk_speed()` 0.1735 npcX/s: no foot slide); the
   // mouse's is an estimate until `scene_library` gives a stride (then
-  // measure it like the fish, the pigeon and the dog).
+  // measure it like the fish and the dog).
   static const Duration squirrelReactLength = Duration(milliseconds: 800);
   static const double squirrelRunRate = 0.177;
 
@@ -262,7 +246,6 @@ class NpcDirector {
   static const double wakeArousal = 0.6;
   static const double owlRainHunch = 0.5;
   static const double crabRainHide = 0.2;
-  static const double pigeonRainRest = 0.5;
   static const double lookAmount = 0.7;
   static const double catCrossesAt = 0.9;
   static const double alienCrossesAt = 0.55;
@@ -292,11 +275,7 @@ class NpcDirector {
       NpcKind.dog => x >= dogCrossesAt,
       NpcKind.squirrel => x >= squirrelCrossesAt,
       NpcKind.ladybug => true,
-      NpcKind.owl ||
-      NpcKind.crab ||
-      NpcKind.fish ||
-      NpcKind.pigeon ||
-      NpcKind.mouse => false,
+      NpcKind.owl || NpcKind.crab || NpcKind.fish || NpcKind.mouse => false,
     };
     return leftOfAvatar ? lookAmount : -lookAmount;
   }
@@ -314,10 +293,7 @@ class NpcDirector {
       // (`scene_library.mouse_path()`): face the way the paw line moves
       return _mousePathX(to) > _mousePathX(from) ? moveLook : -moveLook;
     }
-    final bool goesRight =
-        kind == NpcKind.crab ||
-        kind == NpcKind.pigeon ||
-        kind == NpcKind.ladybug;
+    final bool goesRight = kind == NpcKind.crab || kind == NpcKind.ladybug;
     final bool goesLeft = goesRight ? !growing : growing;
     return goesLeft ? -moveLook : moveLook;
   }
@@ -432,7 +408,7 @@ class NpcDirector {
   DateTime? _nextDriftAt;
   double? _driftTarget;
 
-  /// The pigeon (or the squirrel) walked away after a poke, or the squirrel
+  /// The squirrel ran away after a poke, or
   /// sheltered from the rain, and is on its way back.
   bool _returningHome = false;
 
@@ -555,12 +531,6 @@ class NpcDirector {
         if (_scene == AvatarScene.livingRoom) {
           _catWalksByUntil = _now().add(catWalksByLength);
         }
-      case SceneEvent.fireworks:
-        // the bang startles the pigeon like a poke
-        if (kind != NpcKind.pigeon) {
-          return;
-        }
-        _pokedAt = _now();
       case SceneEvent.gust:
         if (kind != NpcKind.squirrel) {
           return;
@@ -609,7 +579,6 @@ class NpcDirector {
       NpcKind.owl ||
       NpcKind.crab ||
       NpcKind.fish ||
-      NpcKind.pigeon ||
       NpcKind.squirrel ||
       NpcKind.ladybug => const <String>{},
     };
@@ -705,7 +674,6 @@ class NpcDirector {
       NpcKind.crab => _crab(now),
       NpcKind.alien => _alien(now),
       NpcKind.fish => _fish(now),
-      NpcKind.pigeon => _pigeon(now),
       NpcKind.dog => _dog(now),
       NpcKind.squirrel => _squirrel(now),
       NpcKind.ladybug => _ladybug(now),
@@ -1014,41 +982,6 @@ class NpcDirector {
     );
   }
 
-  NpcIntent _pigeon(DateTime now) {
-    if (_pokedAt != null) {
-      if (_within(_pokedAt, now, pigeonReactLength)) {
-        return _react(now, look: _toAvatar(now));
-      }
-      if (_within(
-        _pokedAt,
-        now,
-        pigeonReactLength + pigeonWalkLength + pigeonAwayLength,
-      )) {
-        return _goAt(1, pigeonWalkRate, now, arrived: NpcState.idle);
-      }
-      _pokedAt = null;
-      _returningHome = true;
-      _driftTarget = null;
-    }
-    if (_rain >= pigeonRainRest) {
-      return _at(NpcState.rest, now);
-    }
-    if (_returningHome) {
-      if (_move == null && _x.abs() < 1e-6) {
-        _returningHome = false;
-        _nextDriftAt = null;
-      } else {
-        return _goAt(0, pigeonWalkRate, now, arrived: NpcState.idle);
-      }
-    }
-    return _wander(
-      now,
-      rate: pigeonWalkRate,
-      minGap: pigeonWalkMinGap,
-      maxGap: pigeonWalkMaxGap,
-    );
-  }
-
   NpcIntent _dog(DateTime now) {
     final NpcIntent? attention = _petAttention(now);
     if (attention != null) {
@@ -1235,10 +1168,6 @@ class NpcDirector {
       consider(poked.add(reactLength + crabScuttleLength + crabAwayLength));
       consider(poked.add(fishReactLength));
       consider(poked.add(fishReactLength + fishNoticeLength));
-      consider(poked.add(pigeonReactLength));
-      consider(
-        poked.add(pigeonReactLength + pigeonWalkLength + pigeonAwayLength),
-      );
       consider(poked.add(squirrelReactLength));
       consider(
         poked.add(squirrelReactLength + squirrelRunLength + squirrelAwayLength),
@@ -1261,7 +1190,6 @@ class NpcDirector {
     }
     if (kind == NpcKind.alien ||
         kind == NpcKind.fish ||
-        kind == NpcKind.pigeon ||
         kind == NpcKind.squirrel ||
         kind == NpcKind.ladybug ||
         kind == NpcKind.mouse) {

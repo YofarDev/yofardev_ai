@@ -3,6 +3,10 @@ import json
 import math
 import os
 import random
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from decor import quand_visible  # noqa: E402
 
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = json.load(open(os.path.join(ICI, 'train_boites.json')))
@@ -198,8 +202,7 @@ def applique(g):
     g['anims']['train_calme'], g['anims']['train_roule'] = roulis(False), roulis(True)
     g['anims']['train_reflets'] = reflets_qui_scintillent()
     g['anims']['train_grains'] = poussieres_qui_flottent([k['position'] for k in grains['children']])
-    g['couches'].append(dict(name='TrainRoulis', entry='on',
-                             states=dict(on=dict(blend='trainSecousse', animations=dict(train_calme=0, train_roule=1))), transitions=[]))
-    g['couches'].append(g['loop']('TrainReflets', 'train_reflets'))
-    g['couches'].append(g['loop']('TrainGrains', 'train_grains'))
+    quand_visible(g, 'TrainRoulis', 'bgTrain', dict(blend='trainSecousse', animations=dict(train_calme=0, train_roule=1)), g['anims']['train_calme']['tracks'])
+    for couche, nom in (('TrainReflets', 'train_reflets'), ('TrainGrains', 'train_grains')):
+        quand_visible(g, couche, 'bgTrain', nom, g['anims'][nom]['tracks'])
     g['vm'].update(bgTrain=num(0), trainRideau=num(0), trainJour=num(1), trainTunnel=num(0), trainNoir=num(0), trainSecousse=num(0), **{k: num(0) for k in TOURS})

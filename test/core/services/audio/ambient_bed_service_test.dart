@@ -107,7 +107,7 @@ void main() {
         async,
         scene: AvatarScene.campfire,
       );
-      expect(AmbientBedService.placeBeds, hasLength(7));
+      expect(AmbientBedService.placeBeds, hasLength(6));
       for (final AvatarScene scene in AmbientBedService.placeBeds.keys) {
         service.setScene(scene);
         async.elapse(const Duration(seconds: 1));
@@ -408,10 +408,9 @@ void main() {
         wind.value = 1;
         final AmbientBedService service = build(
           async,
-          scene: AvatarScene.rooftop,
+          scene: AvatarScene.beach,
         );
         final Map<AvatarScene, double> base = <AvatarScene, double>{
-          AvatarScene.rooftop: 0.036,
           AvatarScene.beach: 0.024,
           AvatarScene.campfire: 0,
           AvatarScene.mountainHut: 0,
@@ -421,7 +420,6 @@ void main() {
           AvatarScene.cafe: 0,
           AvatarScene.trainCompartment: 0,
           AvatarScene.library: 0,
-          AvatarScene.workshop: 0,
           AvatarScene.greenhouse: 0,
         };
         expect(base.keys.toSet(), AvatarScene.values.toSet());

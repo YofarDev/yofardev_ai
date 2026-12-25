@@ -1109,16 +1109,6 @@ void main() {
       );
     });
 
-    testWidgets('rooftop aim: a horizontal drag swivels and holds', (
-      WidgetTester tester,
-    ) async {
-      await _aimTest(
-        tester,
-        AvatarScene.rooftop,
-        AvatarRiveContract.scenePropAim,
-      );
-    });
-
     testWidgets('library ladder (v14): a horizontal drag slides and holds', (
       WidgetTester tester,
     ) async {
@@ -1333,7 +1323,6 @@ List<double> _dragRange(String name) {
       return <double>[0, AvatarRiveContract.trailMaxDots.toDouble()];
     case AvatarRiveContract.scenePropPokeX:
     case AvatarRiveContract.scenePropPokeY:
-    case AvatarRiveContract.scenePropAim:
     case AvatarRiveContract.scenePropLadder:
       return <double>[-1, 1];
     default:
