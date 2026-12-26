@@ -42,14 +42,40 @@ RoboCop's light bars are neither kept nor refused: his helmet hides brows and ey
 
 - **I judged the faces, knowing the answer.** The reply's test is the honest one: show them unlabelled to about ten people, and redo any mood fewer than seven name correctly.
 - Still pictures only: no transitions, blinks or real speech.
-- The controls were baked into the drawing one mood at a time. Making the bend add to a moving mouth inside the Rive file is **the main technical risk**, and it is not proven.
+- In the picture above the controls were baked into the drawing, one mood at a time. The mouth bend has since been proven live (below); the other five have not.
 - Costumes were checked in angry only. Frame cost was not measured.
 
 ## If it is yes
 
-1. Prove that the mouth bend works live on top of speech. If it doesn't, stop and rethink.
+1. ~~Prove that the mouth bend works live on top of speech.~~ Done, see below.
 2. Add mouth bend and brow tilt to the Rive file, with the wider gaze.
 3. Write the mood table in the app: silent mouth, eyelids, gaze, head. Filter the idle gestures.
 4. Show the seven faces to a few people.
 5. Add the sideways shift, then blush if you like it. Smiling eyes and tilted eyelids only if a mood still fails.
 6. Fading over time, then costumes and reduced motion.
+
+## The mouth bend, live (2026-12-26)
+
+**It works.** Tried in a copy of the generator, played by the real Rive runtime (7.2, the app's).
+
+![Rows 1 to 4: no bend, sad, happy, lopsided, on the 15 speech shapes. Then a mood arriving mid-word, frame by frame, and the costumes](1-mouth-bend.png)
+
+| Check | Result |
+| --- | --- |
+| No bend, against today's file, 15 shapes | Same picture (at most 2 levels out of 255 apart) |
+| Sad, happy, lopsided on 15 shapes | All read; teeth and tongue stay inside |
+| Turning sad in the middle of a word, 48 frames | Smooth, and the lips still close on "p" |
+| Batman, RoboCop, Singularity, head turned and lowered (sad only) | The bend follows |
+| File size | Under 1 KB more, on 4.3 MB (measured on the first version, which has two fewer groups) |
+
+Not measured: frame time on a phone, and real speech in the app.
+
+**Recipe**, for `rive/ghibli/gen.py`:
+
+- View model: two new numbers, `bendL` and `bendR`, -1 to 1, default 0.
+- Inside `fs_mouth`, before the mouth: bone `m_mid` at `(MX-99, MY-2)`, length 198. Groups `m_l_t` and `m_r_t` at `(MX, MY-14)`, rotation bound to `bendL` as [-.41, .41] and to `bendR` as [.41, -.41]. Each holds a bone of length 2 (`m_l`, `m_r`) at `(-200, -22)` and `(200, -22)`.
+- `mouth`, `mouth_line` and Singularity's `esp_bouche` get `skin: {bones: [m_mid, m_l, m_r], weights: auto}`.
+- Keep the automatic weights and these bone places: they let the curve handles near the corners follow only partly, which makes a clean arch. With one hand-written weight per point, the ends of the sad mouth go wavy.
+- The corners move by about 80 at either end. For the reply's happy (+45), write about .56.
+
+For later tests: every copy of `rive/ghibli` writes to `../../../assets/rive`. Give each its own `<folder>/rive/ghibli`, or they overwrite one another.
