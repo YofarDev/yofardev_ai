@@ -1200,9 +1200,15 @@ class CueSentenceCollector {
 Do not just repeat these; go further or go elsewhere.
 
 - Sending a new message from the keyboard while the character still speaks the previous reply does not cut the old speech: the new sentences wait behind the old ones. (Read in the code, not fixed.) A better rule is welcome if it holds against the other cases.
-- The synthesis queue marks itself free when cleared, so a new reply can start a synthesis while the abandoned one still runs.
 - Loudness extraction has no time limit, so one that never ends would block the voice until an interruption.
 - Every sentence, not just the first, waits the 350 ms breath.
+
+Already checked and refuted, so do not bring them back:
+
+- Two syntheses at once: the voice engine queues its calls, so an abandoned sentence can only delay the next one.
+- Speech starting while the app is away: the player waits for the return before it starts.
+- Three tool rounds ending in silence with no error: an empty reply does show an error.
+- Stopping the old reply inside the streaming service at each send: it erases the "thinking" state that was just announced.
 
 ## What it costs us
 
