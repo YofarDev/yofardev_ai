@@ -7,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
+import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/models/chat_entry.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
@@ -71,6 +72,7 @@ class _FakeChatEntryService implements ChatEntryService {
 /// Records the text and voice effect of every sentence it is asked to say.
 class _RecordingTtsQueue extends Mock implements TtsQueueService {
   final List<(String, VoiceEffect)> enqueued = <(String, VoiceEffect)>[];
+  final List<AvatarCue> cues = <AvatarCue>[];
 
   @override
   Future<void> enqueue({
@@ -81,6 +83,7 @@ class _RecordingTtsQueue extends Mock implements TtsQueueService {
     List<AvatarCue> cues = const <AvatarCue>[],
   }) async {
     enqueued.add((text, voiceEffect));
+    this.cues.addAll(cues);
   }
 }
 
@@ -237,6 +240,29 @@ void main() {
       ('I am vengeance.', VoiceEffect.batman),
     ]);
   });
+
+  test(
+    'a place changed mid-reply decides which scene cues are valid',
+    () async {
+      Avatar shown = const Avatar(background: AvatarScene.campfire);
+      final Future<void> done = reply(
+        avatar: shown,
+        currentAvatar: () => shown,
+      );
+      final StreamController<LlmStreamChunk> request = await providerRequest();
+      say(request, '[s:bigWave] Off we go.');
+      await waitFor(() => queue.enqueued.length == 1);
+      expect(queue.cues, isEmpty);
+      shown = const Avatar(background: AvatarScene.beach);
+      say(request, '[s:bigWave] Look at that!');
+      end(request);
+      await done;
+
+      expect(queue.cues, <AvatarCue>[
+        const AvatarCue.sceneEvent(SceneEvent.bigWave),
+      ]);
+    },
+  );
 
   test('without currentAvatar the reply avatar picks the voice', () async {
     final Future<void> done = reply(

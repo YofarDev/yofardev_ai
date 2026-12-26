@@ -166,6 +166,9 @@ class JsonStreamExtractor {
     _ => escaped,
   };
 
+  /// Whether the reply text is over, even if other fields still arrive.
+  bool get isTextComplete => _captureDone;
+
   String? getLastFullJson() => _lastFullJson;
   String getRawContent() => _rawBuffer.toString();
   String getBufferedContent() => getRawContent();

@@ -115,10 +115,13 @@ class ReplySession {
   final TtsQueueService? _ttsQueue;
 
   /// Takes the avatar's cues out of the text. The scene decides which of its
-  /// events are valid.
-  late final CueSentenceCollector _cues = CueSentenceCollector(
-    CueParser(currentScene: request.avatar.background),
+  /// events are valid: the one on stage now, which a tool may have changed.
+  late final CueParser _cueParser = CueParser(
+    currentScene: request.avatar.background,
   );
+  late final CueSentenceCollector _cues = CueSentenceCollector(_cueParser);
+
+  Avatar get _avatarNow => listener.currentAvatar?.call() ?? request.avatar;
 
   Future<void> run() async {
     final Chat chat = await _addPrompt();
@@ -265,6 +268,7 @@ class ReplySession {
       if (stop.isStopped) break;
       chunk.when(
         sentence: (String text, int _) {
+          _cueParser.currentScene = _avatarNow.background;
           // Null for a chunk of cues only: they ride the next sentence.
           final CueDelivery? delivery = _cues.add(text);
           if (delivery != null) _deliver(draft, delivery);
@@ -328,11 +332,10 @@ class ReplySession {
       listener.onChatUpdated(draft.chat);
     }
     if (!request.onlyText) {
-      final Avatar avatar = listener.currentAvatar?.call() ?? request.avatar;
       _ttsQueue?.enqueue(
         text: delivery.text,
         language: request.language,
-        voiceEffect: avatar.costume.voiceEffect,
+        voiceEffect: _avatarNow.costume.voiceEffect,
         cues: delivery.cues,
       );
     } else if (delivery.cues.isNotEmpty) {

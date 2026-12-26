@@ -69,7 +69,11 @@ class _Reply {
       expectJson: expectJson,
     );
     if (speech != null) _hasSpeech = true;
-    return _sentences(_splitter.extractCompleteSentences(speech ?? ''));
+    return _sentences(<String>[
+      ..._splitter.extractCompleteSentences(speech ?? ''),
+      // The last sentence does not wait for the fields after the reply text.
+      if (_extractor.isTextComplete) ..._splitter.flush(),
+    ]);
   }
 
   /// The rest of the reply, once: later calls return nothing.

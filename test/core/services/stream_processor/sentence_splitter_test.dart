@@ -9,7 +9,9 @@ void main() {
         final List<String> sentences = splitter.extractCompleteSentences(
           'Hello there! How are you? Fine.',
         );
-        expect(sentences, <String>['Hello there!', 'How are you?', 'Fine.']);
+        expect(sentences, <String>['Hello there!', 'How are you?']);
+        // Nothing says yet that "Fine." is over ("Fine..." may follow).
+        expect(splitter.flush(), <String>['Fine.']);
         expect(splitter.incompleteBuffer, isEmpty);
       });
 
@@ -29,7 +31,37 @@ void main() {
             "without any interruption and stays comfortably under the "
             "buffer cap. And here follows a second one.";
         final List<String> sentences = splitter.extractCompleteSentences(text);
-        expect(sentences.length, 2);
+        expect(<String>[...sentences, ...splitter.flush()], hasLength(2));
+      });
+
+      const Map<String, List<String>> cases = <String, List<String>>{
+        'It is 7.5 degrees. Cold!': <String>['It is 7.5 degrees.', 'Cold!'],
+        'Wait... really?! Yes.': <String>['Wait...', 'really?!', 'Yes.'],
+        'See example.com now.': <String>['See example.com now.'],
+        'M. Dupont arrive. Il rit.': <String>['M. Dupont arrive.', 'Il rit.'],
+        'He said "Go." Then left.': <String>['He said "Go."', 'Then left.'],
+        '« Bonjour ! » dit-il. Bien.': <String>[
+          '« Bonjour ! »',
+          'dit-il.',
+          'Bien.',
+        ],
+        '1. Cut it. 2. Eat it.': <String>['1. Cut it.', '2. Eat it.'],
+      };
+      cases.forEach((String text, List<String> expected) {
+        test('cuts "$text", whole or one character at a time', () {
+          final SentenceSplitter whole = SentenceSplitter();
+          expect(<String>[
+            ...whole.extractCompleteSentences(text),
+            ...whole.flush(),
+          ], expected);
+
+          final SentenceSplitter streamed = SentenceSplitter();
+          expect(<String>[
+            for (final String char in text.split(''))
+              ...streamed.extractCompleteSentences(char),
+            ...streamed.flush(),
+          ], expected);
+        });
       });
     });
 
@@ -66,6 +98,14 @@ void main() {
           emitted.length + splitter.incompleteBuffer.trim().length,
           greaterThanOrEqualTo(longRun.length - 20),
         );
+      });
+
+      test('without a comma, cuts at the last space under the cap', () {
+        final SentenceSplitter splitter = SentenceSplitter();
+        final List<String> chunks = splitter.extractCompleteSentences(
+          'word ' * 40,
+        );
+        expect(chunks, <String>[('word ' * 36).trim()]);
       });
 
       test('flushes at the last comma boundary', () {

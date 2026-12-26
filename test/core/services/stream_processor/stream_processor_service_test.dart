@@ -168,7 +168,7 @@ void main() {
 
       chunksController.add(
         const LlmStreamChunk.text(
-          content: '{"text":"Hello there. ',
+          content: '{"text":"Hello there. How',
           isComplete: false,
         ),
       );
@@ -183,7 +183,7 @@ void main() {
       expect(sentenceCount, 1);
 
       chunksController.add(
-        const LlmStreamChunk.text(content: 'How are you', isComplete: false),
+        const LlmStreamChunk.text(content: ' are you', isComplete: false),
       );
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
@@ -208,6 +208,38 @@ void main() {
         );
       }).length;
       expect(sentenceCount, 2);
+    });
+
+    test('the last sentence does not wait for the fields after it', () async {
+      final StreamController<LlmStreamChunk> llm =
+          StreamController<LlmStreamChunk>();
+      final List<String> spoken = <String>[];
+      final Future<void> done = processor
+          .processStream(llm.stream)
+          .forEach(
+            (SentenceChunk chunk) => chunk.maybeWhen(
+              sentence: (String text, int _) => spoken.add(text),
+              orElse: () {
+                return null;
+              },
+            ),
+          );
+
+      llm.add(
+        const LlmStreamChunk.text(
+          content: '{"message":"It is 7.5 degrees.", "mood',
+          isComplete: false,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(spoken, <String>['It is 7.5 degrees.']);
+
+      llm.add(
+        const LlmStreamChunk.text(content: '":"happy"}', isComplete: true),
+      );
+      await llm.close();
+      await done;
+      expect(spoken, <String>['It is 7.5 degrees.']);
     });
 
     test('concurrent streams do not share sentence buffers', () async {

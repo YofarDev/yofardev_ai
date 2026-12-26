@@ -1,6 +1,18 @@
+import 'dart:math';
+
 /// Splits text into sentences, handling incomplete final sentence
 class SentenceSplitter {
-  static final RegExp _sentenceEnd = RegExp(r'[.!?]+(?:\s+|$)|[:]\s*(?=\n)');
+  /// Sentence-ending punctuation with its closing quotes, or a colon before a
+  /// line break. The text after it must have started: at the end of the
+  /// buffer, "7." may still become "7.5" and "Wait." may become "Wait...".
+  static final RegExp _sentenceEnd = RegExp(
+    r'''[.!?]+(?:\s*»)?["'”’)*_]*(?=\s+[^\s»])|:(?=[^\S\n]*\n\s*\S)''',
+  );
+
+  /// A full stop that ends a title, a shortened word or a list number.
+  static final RegExp _notAnEnd = RegExp(
+    r'(?:^|[\s("«])(?:M|MM|Mr|Mrs|Ms|Dr|Prof|St|vs|e\.g|i\.e|p\. ?ex)\.$|^\d+\.$',
+  );
 
   /// Buffer length beyond which an unpunctuated run is force-flushed at the
   /// last soft boundary. Bounds first-audio latency when the model produces a
@@ -18,36 +30,27 @@ class SentenceSplitter {
   /// Extract complete sentences from text
   ///
   /// Returns list of complete sentences found
-  /// Keeps incomplete sentence in buffer for next call
+  /// Keeps incomplete sentence in buffer for next call. The last sentence of a
+  /// text stays there until [flush].
   List<String> extractCompleteSentences(String text) {
     final List<String> sentences = <String>[];
     final String fullText = '$_incompleteBuffer$text';
 
-    final StringBuffer current = StringBuffer();
-
-    for (int i = 0; i < fullText.length; i++) {
-      current.write(fullText[i]);
-
-      // Check if we have a complete sentence ending
-      final String currentText = current.toString();
-      final RegExpMatch? match = _sentenceEnd.firstMatch(currentText);
-
-      if (match != null && match.end == currentText.length) {
-        final String sentence = currentText.trim();
-        if (sentence.isNotEmpty) {
-          sentences.add(sentence);
-          _sentenceCount++;
-        }
-        current.clear();
-      }
+    int start = 0;
+    for (final RegExpMatch match in _sentenceEnd.allMatches(fullText)) {
+      final String sentence = fullText.substring(start, match.end).trim();
+      if (_notAnEnd.hasMatch(sentence)) continue;
+      sentences.add(sentence);
+      _sentenceCount++;
+      start = match.end;
     }
 
     // Keep remainder in buffer
-    _incompleteBuffer = current.toString();
+    _incompleteBuffer = fullText.substring(start);
 
     // A long unpunctuated run would delay first audio; flush it at the last
     // soft boundary (or entirely if none exists).
-    if (_incompleteBuffer.length >= maxBufferLength) {
+    while (_incompleteBuffer.length >= maxBufferLength) {
       sentences.addAll(_flushLongBuffer());
     }
 
@@ -55,23 +58,24 @@ class SentenceSplitter {
   }
 
   /// Flushes the oversized buffer at its last soft boundary (", " preferred,
-  /// else any space) at least [_minSoftFlushLength] characters in; hard-flushes
-  /// the whole buffer when no such boundary exists.
+  /// else any space) between [_minSoftFlushLength] and [maxBufferLength]
+  /// characters in; hard-flushes the whole buffer when there is none.
   List<String> _flushLongBuffer() {
     final String buffer = _incompleteBuffer;
     _incompleteBuffer = '';
 
     int cutIndex = -1;
-    final int lastUsableIndex = buffer.length - 1;
-    for (int i = buffer.length - 1; i >= _minSoftFlushLength; i--) {
-      if (buffer[i] == ' ' && i <= lastUsableIndex) {
-        // Prefer a ", " boundary (comma directly before the space).
-        if (i > 0 && buffer[i - 1] == ',') {
-          cutIndex = i;
-          break;
-        }
+    for (
+      int i = min(buffer.length - 1, maxBufferLength);
+      i >= _minSoftFlushLength;
+      i--
+    ) {
+      if (buffer[i] != ' ') continue;
+      if (buffer[i - 1] == ',') {
         cutIndex = i;
+        break;
       }
+      if (cutIndex == -1) cutIndex = i;
     }
 
     final String flushedText;
