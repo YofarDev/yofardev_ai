@@ -205,7 +205,9 @@ class AvatarLife implements StageLifePart {
     _touch -= dt;
     if (frame.touches.contains(StageTouch.fire)) _lookAtTouch(.75, .25);
     if (frame.touches.contains(StageTouch.owl)) _lookAtTouch(.7, -.7);
-    if (frame.touches.contains(StageTouch.lamp)) _lookAtTouch(-.75, .05);
+    if (frame.touches.contains(StageTouch.lamp)) {
+      _lookAtTouch(frame.lampLook.$1, frame.lampLook.$2);
+    }
     if (frame.touches.contains(StageTouch.cat)) _lookAtTouch(.7, .2);
     if (frame.touches.contains(StageTouch.curtain)) _lookAtTouch(.6, -.35);
     final bool priority =

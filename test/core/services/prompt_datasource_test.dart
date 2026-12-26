@@ -78,6 +78,15 @@ void main() {
     expect(prompt, isNot(contains(r'$')));
   });
 
+  test('the shipped prompts give the name of the user', () {
+    for (final String language in <String>['en', 'fr']) {
+      final String prompt = File(
+        'assets/txt/system_prompt_$language.txt',
+      ).readAsStringSync();
+      expect(prompt, contains(r'$USERNAME'), reason: language);
+    }
+  });
+
   test('the shipped prompts offer costumes and no other clothes', () {
     for (final String lang in <String>['en', 'fr']) {
       final String text = File(

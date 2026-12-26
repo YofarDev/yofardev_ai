@@ -66,8 +66,9 @@ class TtsQueueService {
   /// Stream of generated audio paths ready for playback
   Stream<String> get audioStream => _audioController.stream;
 
-  /// Cues of items that carry no speakable text, emitted the moment the
-  /// item is reached in the queue (there is no audio to wait for).
+  /// Cues of items that give no audio (no speakable text, or a failed
+  /// synthesis), emitted when the item is reached in the synthesis queue:
+  /// the sentences before it may still be waiting to be played.
   Stream<List<AvatarCue>> get cueOnlyStream => _cueOnlyController.stream;
 
   /// Fires each time the queue runs out of speech: the last item failed to
@@ -298,6 +299,10 @@ class TtsQueueService {
         tag: 'TtsQueueService',
         error: e,
       );
+      // The sentence is not heard, but its gestures and scene events stay.
+      if (item.cues.isNotEmpty) {
+        _cueOnlyController.add(item.cues);
+      }
     }
     await _finishItem(item);
   }

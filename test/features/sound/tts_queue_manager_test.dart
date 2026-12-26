@@ -178,6 +178,31 @@ void main() {
       await subscription.cancel();
     });
 
+    test('a failed synthesis still gives its cues', () async {
+      when(
+        () => mockDatasource.synthesize(
+          text: any(named: 'text'),
+          language: any(named: 'language'),
+          voiceEffect: any(named: 'voiceEffect'),
+        ),
+      ).thenThrow(Exception('TTS failed'));
+      final List<List<AvatarCue>> emitted = <List<AvatarCue>>[];
+      final StreamSubscription<List<AvatarCue>> subscription = manager
+          .cueOnlyStream
+          .listen(emitted.add);
+
+      await manager.enqueue(
+        text: 'Hello.',
+        language: 'en',
+        voiceEffect: VoiceEffect.none,
+        cues: const <AvatarCue>[AvatarCue.gesture(AvatarGesture.wave)],
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(emitted, hasLength(1));
+      await subscription.cancel();
+    });
+
     test('should process items in priority order', () async {
       when(
         () => mockDatasource.synthesize(

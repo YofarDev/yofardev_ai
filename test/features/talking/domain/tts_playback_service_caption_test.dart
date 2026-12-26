@@ -68,6 +68,18 @@ void main() {
     expect(events.whereType<CaptionEvent>(), isEmpty);
   });
 
+  test('a sentence without amplitudes still fires its cues', () async {
+    service.startAmplitudeAnimation(
+      '/a.wav',
+      <int>[],
+      const Duration(seconds: 1),
+      cues: const <AvatarCue>[AvatarCue.gesture(AvatarGesture.wave)],
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(events.whereType<CuesReachedEvent>(), hasLength(1));
+  });
+
   test('no caption when the sentence never starts speaking', () async {
     service.startAmplitudeAnimation(
       '/a.wav',

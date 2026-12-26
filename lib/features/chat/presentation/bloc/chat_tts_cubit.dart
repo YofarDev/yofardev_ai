@@ -54,6 +54,12 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
   StreamSubscription<void>? _interruptionSubscription;
   final List<String> _pendingPlaybackQueue = <String>[];
   bool _isPlayingFromQueue = false;
+
+  /// The sentence the playback loop is on, from its breath to its end.
+  String? _playingFromQueue;
+
+  /// Cues without audio, by the sentence they follow.
+  final Map<String, List<AvatarCue>> _cuesAfter = <String, List<AvatarCue>>{};
   Completer<void>? _currentPlaybackStopSignal;
 
   /// Amplitude extraction started as soon as a TTS file arrives, so the
@@ -121,13 +127,22 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
     );
   }
 
-  /// Cue-only items (no speakable text) never emit audio: hand their cues
-  /// straight to the playback service the moment they are reached.
+  /// Cue-only items never emit audio. Synthesis runs ahead of playback, so
+  /// their cues wait for the end of the last sentence before them; with
+  /// nothing left to play they fire at once.
   void _subscribeToCueOnlyItems() {
     _cueOnlySubscription?.cancel();
-    _cueOnlySubscription = _ttsQueueManager.cueOnlyStream.listen(
-      (List<AvatarCue> cues) => _ttsPlaybackService.fireCues(cues),
-    );
+    _cueOnlySubscription = _ttsQueueManager.cueOnlyStream.listen((
+      List<AvatarCue> cues,
+    ) {
+      final String? before =
+          _pendingPlaybackQueue.lastOrNull ?? _playingFromQueue;
+      if (before == null) {
+        _ttsPlaybackService.fireCues(cues);
+      } else {
+        _cuesAfter.putIfAbsent(before, () => <AvatarCue>[]).addAll(cues);
+      }
+    });
   }
 
   void _subscribeToInterruptions() {
@@ -138,6 +153,8 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
       AppLogger.debug('Interrupting active TTS playback', tag: 'ChatTtsCubit');
       _generation++;
       _pendingPlaybackQueue.clear();
+      _cuesAfter.clear();
+      _playingFromQueue = null;
       _amplitudeFutures.clear();
       _timelineFutures.clear();
       _onsets.clear();
@@ -219,9 +236,16 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
     try {
       while (_pendingPlaybackQueue.isNotEmpty) {
         final String nextAudioPath = _pendingPlaybackQueue.removeAt(0);
+        _playingFromQueue = nextAudioPath;
         await _playAndExtractAmplitudes(nextAudioPath);
+        // An interruption emptied the map: nothing fires after it.
+        final List<AvatarCue>? cues = _cuesAfter.remove(nextAudioPath);
+        if (cues != null && !isClosed) {
+          _ttsPlaybackService.fireCues(cues);
+        }
       }
     } finally {
+      _playingFromQueue = null;
       _isPlayingFromQueue = false;
       if (_pendingPlaybackQueue.isNotEmpty) {
         unawaited(_processPlaybackQueue());

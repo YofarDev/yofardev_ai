@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
+import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/core/models/performance/speech_timeline.dart';
 import 'package:yofardev_ai/core/models/performance/viseme.dart';
 import 'package:yofardev_ai/core/models/voice_effect.dart';
@@ -137,6 +138,12 @@ class MockTtsPlaybackService extends Mock implements TtsPlaybackService {
     replaced.add((audioPath, timeline));
     return true;
   }
+
+  /// Cues handed to [fireCues], in call order.
+  final List<List<AvatarCue>> firedCues = <List<AvatarCue>>[];
+
+  @override
+  void fireCues(List<AvatarCue> cues) => firedCues.add(cues);
 
   /// Order of the stop-related calls received (see the interruption test).
   final List<String> calls = <String>[];
@@ -512,6 +519,81 @@ void main() {
       await tmp.delete(recursive: true);
     });
 
+    test(
+      'cues without audio wait for the end of the sentence before',
+      () async {
+        final MockTtsQueueService queue = MockTtsQueueService();
+        final MockAudioAmplitudeService amplitudeService =
+            MockAudioAmplitudeService();
+        final MockAudioPlayerService player = MockAudioPlayerService();
+        final MockTtsPlaybackService playback = MockTtsPlaybackService();
+        final MockInterruptionService interruption = MockInterruptionService();
+        final StreamController<List<AvatarCue>> cueOnly =
+            StreamController<List<AvatarCue>>.broadcast();
+        final StreamController<void> interruptions =
+            StreamController<void>.broadcast();
+        when(
+          () => interruption.interruptionStream,
+        ).thenAnswer((_) => interruptions.stream);
+        when(() => queue.cueOnlyStream).thenAnswer((_) => cueOnly.stream);
+        when(
+          () => amplitudeService.extractAmplitudes(any()),
+        ).thenAnswer((Invocation _) async => <int>[10]);
+        when(
+          () => player.play(any()),
+        ).thenAnswer((Invocation _) async => const Duration(seconds: 1));
+        when(() => player.stop()).thenAnswer((Invocation _) async {});
+        when(() => queue.consumeCues(any())).thenReturn(const <AvatarCue>[]);
+        when(() => playback.stop()).thenAnswer((Invocation _) async {});
+        when(() => playback.interrupt()).thenAnswer((Invocation _) async {});
+        when(
+          () => queue.deleteAudio(any()),
+        ).thenAnswer((Invocation _) async {});
+        final ChatTtsCubit cubit = ChatTtsCubit(
+          ttsQueueManager: queue,
+          audioAmplitudeService: amplitudeService,
+          audioPlayerService: player,
+          interruptionService: interruption,
+          ttsPlaybackService: playback,
+          speechPreroll: Duration.zero,
+        );
+        const List<AvatarCue> wave = <AvatarCue>[
+          AvatarCue.gesture(AvatarGesture.wave),
+        ];
+        Future<void> settle() =>
+            Future<void>.delayed(const Duration(milliseconds: 20));
+
+        queue.emitAudioPath('/tmp/tts/1.wav');
+        cueOnly.add(wave);
+        await settle();
+        expect(playback.firedCues, isEmpty);
+
+        player.emitPlaybackComplete();
+        await settle();
+        expect(playback.firedCues, <List<AvatarCue>>[wave]);
+
+        // Nothing left to say: at once.
+        cueOnly.add(wave);
+        await settle();
+        expect(playback.firedCues, hasLength(2));
+
+        // Interrupted: never.
+        queue.emitAudioPath('/tmp/tts/2.wav');
+        cueOnly.add(wave);
+        await settle();
+        interruptions.add(null);
+        await settle();
+        expect(playback.firedCues, hasLength(2));
+
+        await cubit.close();
+        await cueOnly.close();
+        await interruptions.close();
+        queue.dispose();
+        player.dispose();
+        playback.dispose();
+      },
+    );
+
     test('passes the sentence text as the caption when it plays', () async {
       final MockTtsQueueService queue = MockTtsQueueService();
       final MockAudioAmplitudeService amplitudeService =
@@ -881,7 +963,12 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       loading.complete(Duration.zero);
       mockTtsManager.emitAudioPath('/tmp/new.wav');
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      // Real time: a busy machine may need more than a few milliseconds.
+      final Stopwatch waited = Stopwatch()..start();
+      while (mockTtsPlaybackService.captions.isEmpty &&
+          waited.elapsed < const Duration(seconds: 5)) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
 
       verify(() => mockTtsManager.deleteAudio('/tmp/old.wav')).called(1);
       verify(() => mockPlayerService.play('/tmp/new.wav')).called(1);

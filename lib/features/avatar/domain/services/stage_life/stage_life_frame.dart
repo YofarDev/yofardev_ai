@@ -89,6 +89,10 @@ class StageLifeFrame {
   /// Where a finger rubs the place, in its own px (emptied after each frame).
   final List<(double, double)> rubs = <(double, double)>[];
 
+  /// Where the avatar looks when the lamp of the place is touched, -1..1
+  /// (x to the right, y down).
+  (double, double) lampLook = (-.75, .05);
+
   // ---- shared signals
   /// The strength of the wind, 0..1.
   double wind = 0.3;

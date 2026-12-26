@@ -217,6 +217,8 @@ class TtsPlaybackService {
         'TtsPlaybackService: No amplitudes, completing immediately',
         tag: 'TtsPlaybackService',
       );
+      // The voice is heard all the same: only the mouth has nothing to follow.
+      fireCues(cues);
       _controller.add(const AnimationCompletedEvent());
       return;
     }

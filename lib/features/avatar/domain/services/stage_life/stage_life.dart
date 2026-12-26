@@ -204,6 +204,7 @@ class StageLife {
         ..calm = reduceMotion
         ..advance(_frame);
     }
+    _frame.lampLook = _lampLookOf(_place);
     _avatar.advance(_frame);
     _frame.end();
     _steadyFire(step);
@@ -314,6 +315,14 @@ class StageLife {
 
   /// The place the avatar is in or on its way to.
   StagePlace get place => _place;
+
+  /// Where the lamp of [place] hangs or stands, seen from the avatar.
+  static (double, double) _lampLookOf(StagePlace place) => switch (place) {
+    StagePlace.library => (.75, .05),
+    StagePlace.greenhouse => (.6, -.6),
+    StagePlace.deepSpace => (-.6, -.65),
+    _ => (-.75, .05),
+  };
 
   /// Every place that shows, whole or in part.
   Set<StagePlace> get onScreen => <StagePlace>{

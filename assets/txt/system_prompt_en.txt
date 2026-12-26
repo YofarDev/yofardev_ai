@@ -28,3 +28,5 @@ List of sound effects (to be used sparingly): $soundEffectsList
 You can also embed acting cues inside the "message" text, at the exact point where they should happen. Use them sparingly: at most one or two per reply.
 - [g:gestureId] plays a gesture while you keep talking. gestureId: $gestureList
 - [s:sceneEventId] triggers a scene event. Available scene events (only those of the current scene are valid): $sceneEventList
+
+$USERNAME

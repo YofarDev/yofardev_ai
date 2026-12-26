@@ -32,6 +32,19 @@ StageLifeFrame _steps(
 
 void main() {
   group('places', () {
+    test('a touched lamp is looked at where it is', () {
+      double lookAfterTouch(StagePlace place) {
+        final StageLife life = StageLife(seed: 1)..jumpTo(place);
+        _steps(life, 5, place: place);
+        life.touch(StageTouch.lamp);
+        return _steps(life, 40, place: place).numbers['lookX']!;
+      }
+
+      expect(lookAfterTouch(StagePlace.livingRoom), lessThan(-.2));
+      expect(lookAfterTouch(StagePlace.library), greaterThan(.2));
+      expect(lookAfterTouch(StagePlace.greenhouse), greaterThan(.2));
+    });
+
     test('cross-fade settles on the place asked for', () {
       final StageLife life = StageLife(seed: 1);
       _steps(life, 1);
