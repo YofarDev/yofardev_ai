@@ -51,7 +51,7 @@ A placeholder may be left out of the prompt or used once. The user can also repl
 ## What the model receives with each message
 
 - The system prompt, the same on every turn, so that the provider can reuse it from its cache. **Nothing that changes from one turn to the next may go in it.**
-- The history. The model sees its own past replies as the full JSON it wrote, but **with the acting cues removed**, so nothing in the history shows it using a cue.
+- The history. The model sees its own past replies as **plain text only**: the `message` without its JSON, its mood or its acting cues. So nothing in the history shows it the format it must answer in, nor a cue.
 - The current user message, which starts with a `<context>` block: what the app remembers about the user, the date, and the place where the character is now. The costume he is wearing is not given. The block looks like this (the labels are the same in both languages, the date is written in the user's language):
 
 ```
@@ -83,6 +83,14 @@ Avatar Config :
 ## Fixed
 
 The JSON format, the field names, every id in the lists, the cue syntax `[g:id]` and `[s:id]`, no emojis, one prompt per language with the persona inserted first or anywhere you choose.
+
+## Already tried
+
+Measured on a 4B model, 30 messages three times each.
+
+- A full rewrite, shorter, with only `message` and `mood` in the example and the other fields described after: refused. Replies became short, but requested actions fell from 19 to 6 out of 27, and the model copied the placeholder `[s:id]` as it was.
+- Today's prompt with strict length rules ("one to three short sentences") added: replies became short, but actions fell to 13 out of 27.
+- A line forbidding code blocks: useless, the app reads a fenced reply.
 
 ## What we already doubt
 

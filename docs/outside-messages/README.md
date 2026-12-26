@@ -11,7 +11,9 @@ Facts read on **2026-12-26**, on the commit that adds this folder. If the code n
 | 3rd | [3, idle life](3-idle-life.md) | He looks around a campfire in all ten places | `avatar_life.dart`, one sheet per place | `stage_life/` |
 | 4th | [4, LLM instructions](4-llm-instructions.md) | The prompt never says the reply is spoken | `assets/txt/system_prompt_*.txt` | `assets/txt/`, `prompt_datasource.dart`, `reply_plan.dart` |
 
-**Message 1 is answered**: [the reply, sorted](replies/1-sorted.md). Nothing from it is decided yet. Messages 2, 3 and 4 have not been answered.
+**Message 1 is answered**: [the reply, sorted](replies/1-sorted.md). Nothing from it is decided yet.
+
+**Message 4 is answered**: [the reply, sorted](replies/4-sorted.md). Nothing from it is decided yet. Messages 2 and 3 have not been answered.
 
 ## Bringing a reply back
 
