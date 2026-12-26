@@ -77,8 +77,8 @@ def applique(g):
         dict(path='cafe_filet_b', d='M721 682 L716 724', stroke=dict(color='#4B2817', width=2.4, cap='round')),
         dict(path='cafe_filet_c', d='M707 677 L706 724 M721 682 L716 724', stroke=dict(color='#A8683A', width=.8, cap='round'))],
         opacity=0, bind=dict(opacity='cafeCoule'))
-    fine, t1 = vapeur('cafe_vap_t', sx, sy - 18, 5, 104, 17, 3.6, 3)
-    jet, t2 = vapeur('cafe_vap_m', 690, 700, 7, 210, 46, 2.7, 9)
+    fine = vapeur('cafe_vap_t', sx, sy - 14, 112)
+    jet = vapeur('cafe_vap_m', 690, 712, 250, .95)
     chat = pivot('cafe_chat', 92, 512, [D.image('chat')], bind=dict(scaleY=val('cafeChatSouffle', 1, 1.05), scaleX=val('cafeChatSouffle', 1, .992)))
     lampes = groupe('cafe_lampes', [halo(f'cafe_lampe{i}', X, Y, 175, [0, '#FFE0A070'], [.2, '#FFC87638'], [.6, '#FF9A3A10'], [1, '#FF8A2000'])
                                     for i, (X, Y) in enumerate(((45, 278), (683, 350), (800, 278)))], opacity=.6, bind=dict(opacity='cafeLampes'))
@@ -86,5 +86,3 @@ def applique(g):
              groupe('cafe_vapeur_m', [jet], opacity=0, bind=dict(opacity='cafeVapeur')), lampes]
     D.scene(g, [*dehors, buee, *piece], 'cafeNuagesA', 'cafeNuagesB', 'cafePassant', 'cafePassantPas', 'cafePlein', 'cafeTasse', 'cafeServie', 'cafeCoule', 'cafeFumet',
             'cafeVapeur', 'cafeChatSouffle', cafeReverbere=.6, cafeLampes=.6, **{f'cafeBuee{i}': .8 for i in range(COLS * RANGS)})
-    D.boucle(g, 'cafe_fumet', '3.6s', t1)
-    D.boucle(g, 'cafe_jet', '2.7s', t2)

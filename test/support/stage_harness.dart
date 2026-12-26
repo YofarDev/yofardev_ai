@@ -6,6 +6,7 @@ import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/core/models/talking_phase.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
 import 'package:yofardev_ai/features/avatar/presentation/bloc/avatar_state.dart';
 import 'package:yofardev_ai/features/avatar/presentation/rive/mouth_anchor_source.dart';
 import 'package:yofardev_ai/features/avatar/presentation/widgets/rive/rive_stage_view.dart';
@@ -108,13 +109,19 @@ class StageHarness {
   }
 
   /// Where the place's artboard point [p] is on a stage [size] big.
-  Offset onScreen(Offset p, Size size) {
+  Offset onScreen(
+    Offset p,
+    Size size, [
+    StagePlace place = StagePlace.campfire,
+  ]) {
     const Offset centre = Offset(416, 624);
     final double k = size.width / 832 > size.height / 1248
         ? size.width / 832
         : size.height / 1248;
     final Offset art =
-        centre + (p - centre) * 1.05 + Offset(RiveStageView.cadreFor(size), 0);
+        centre +
+        (p - centre) * 1.05 +
+        Offset(RiveStageView.cadreFor(size, place), 0);
     return size.center(Offset.zero) + (art - centre) * k;
   }
 

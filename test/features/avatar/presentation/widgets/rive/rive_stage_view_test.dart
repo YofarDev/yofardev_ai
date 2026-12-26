@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
 import 'package:yofardev_ai/features/avatar/presentation/widgets/rive/rive_stage_view.dart';
 
 import '../../../../../support/stage_harness.dart';
@@ -46,13 +47,16 @@ void main() {
     await stage.frames(tester, 60);
     final RiveStageViewState view = stage.key.currentState!;
     expect(view.numberValue('bgRefuge'), closeTo(1, 0.01));
-    expect(view.numberValue('cadre'), closeTo(0, 0.01));
+    // slid, to show the hearth
+    expect(view.numberValue('cadre'), closeTo(-138, 1));
     expect(stage.heard.shown, <AvatarScene>[
       AvatarScene.campfire,
       AvatarScene.mountainHut,
     ]);
-    // the fire is not there any more
-    await tester.tapAt(stage.onScreen(const Offset(660, 700), phone));
+    // the campfire is not there any more: the wall beside the hearth
+    await tester.tapAt(
+      stage.onScreen(const Offset(680, 700), phone, StagePlace.mountainHut),
+    );
     await stage.frames(tester, 3);
     expect(stage.heard.props, isEmpty);
   });

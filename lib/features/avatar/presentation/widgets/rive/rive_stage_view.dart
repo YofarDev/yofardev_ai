@@ -100,6 +100,12 @@ class RiveStageView extends StatefulWidget {
           StageTouch.plant: Rect.fromLTRB(127, 535, 260, 710),
           StageTouch.water: Rect.fromLTRB(615, 760, 832, 900),
         },
+        // in the place's own px: it slides
+        StagePlace.mountainHut: <StageTouch, Rect>{
+          StageTouch.kettle: Rect.fromLTRB(715, 600, 832, 752),
+          StageTouch.fire: Rect.fromLTRB(725, 752, 832, 890),
+          StageTouch.gust: Rect.fromLTRB(262, 228, 570, 545),
+        },
       };
 
   /// What the avatar stands in front of: a touch on both is for the avatar.
@@ -138,16 +144,25 @@ class RiveStageView extends StatefulWidget {
   /// The file paints the place this much larger, about the centre.
   static const double _backScale = 1.05;
 
-  /// The sideways move of the place (artboard px) for a stage [size] big,
-  /// before the indoor places cancel it.
-  static double cadreFor(Size size) {
-    if (size.isEmpty) {
+  /// How far a narrow stage slides a place to show what is at its right: a
+  /// part of what the screen cuts there, and at most so many artboard px. The
+  /// other places do not move.
+  static const Map<StagePlace, (double part, double most)> _slides =
+      <StagePlace, (double, double)>{
+        StagePlace.campfire: (.62, 80),
+        // its hearth
+        StagePlace.mountainHut: (1.08, 150),
+      };
+
+  /// The sideways move of [place] (artboard px) for a stage [size] big.
+  static double cadreFor(Size size, [StagePlace place = StagePlace.campfire]) {
+    final (double, double)? slide = _slides[place];
+    if (size.isEmpty || slide == null) {
       return 0;
     }
     final double visible = size.width / _coverScale(size);
-    return -math
-        .min(80, math.max(0, (artboard.width - visible) / 2 * 0.62))
-        .toDouble();
+    final double cut = math.max(0, (artboard.width - visible) / 2);
+    return -math.min(slide.$2, cut * slide.$1);
   }
 
   static double _coverScale(Size size) =>
@@ -248,7 +263,10 @@ class RiveStageViewState extends State<RiveStageView>
   double _pending = 0;
   Size _size = Size.zero;
   double _cadre = 0;
-  double _indoors = 1;
+
+  /// How much of the two places that slide shows.
+  double _campfire = 1;
+  double _hut = 0;
   int _gestureSeq = 0;
   int _sceneSeq = 0;
   AvatarScene? _shown;
@@ -362,6 +380,8 @@ class RiveStageViewState extends State<RiveStageView>
           _life.setLamp(on: true);
         case SceneEvent.lightsOff:
           _life.setLamp(on: false);
+        case SceneEvent.gust when _place == StagePlace.mountainHut:
+          _life.touch(StageTouch.gust);
         case final SceneEvent event:
           final StageTouch? touch = RiveStageView.eventTouches[event];
           if (touch != null) {
@@ -557,9 +577,13 @@ class RiveStageViewState extends State<RiveStageView>
         _setNumber(vm, name, value);
       }
     });
-    _indoors = 1 - (frame.numbers['bgRefuge'] ?? 0);
+    // Each place covers the ones before it.
+    _campfire = 1;
+    _hut = 0;
     for (final String name in _life.coveringNumbers) {
-      _indoors *= 1 - (frame.numbers[name] ?? 0);
+      final double k = frame.numbers[name] ?? 0;
+      _campfire *= 1 - k;
+      _hut = name == 'bgRefuge' ? k : _hut * (1 - k);
     }
     _writeCadre(vm);
     frame.colors.forEach((String name, int argb) {
@@ -584,7 +608,9 @@ class RiveStageViewState extends State<RiveStageView>
   }
 
   void _writeCadre(ViewModelInstance vm) {
-    _cadre = RiveStageView.cadreFor(_size) * _indoors;
+    _cadre =
+        RiveStageView.cadreFor(_size) * _campfire +
+        RiveStageView.cadreFor(_size, StagePlace.mountainHut) * _hut;
     _setNumber(vm, GhibliStageContract.cadre, _cadre);
   }
 
@@ -666,7 +692,9 @@ class RiveStageViewState extends State<RiveStageView>
             ? 'curtain'
             : null;
       case final StagePlace place:
-        final Offset p = RiveStageView.toArtboard(local, _size);
+        final Offset p = place == StagePlace.mountainHut
+            ? RiveStageView.toPlace(local, _size, _cadre)
+            : RiveStageView.toArtboard(local, _size);
         final StageTouch? touch = RiveStageView.zones[place]?.entries
             .where((MapEntry<StageTouch, Rect> zone) => zone.value.contains(p))
             .firstOrNull

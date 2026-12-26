@@ -32,79 +32,85 @@ void main() {
     Size(844, 390),
     Size(1024, 1366),
   ]) {
-    testWidgets('the later places: every prop answers a tap at $size', (
-      WidgetTester tester,
-    ) async {
-      await stage.mount(tester, size: size);
-      final RiveStageViewState view = stage.key.currentState!;
-      final double k = size.width / 832 > size.height / 1248
-          ? size.width / 832
-          : size.height / 1248;
-      final List<String> outside = <String>[];
-      for (final AvatarScene scene in _loadedLater) {
-        await stage.go(tester, scene);
-        final StagePlace place = StagePlace.values.byName(scene.name);
-        for (final MapEntry<StageTouch, Rect> zone
-            in RiveStageView.zones[place]!.entries) {
-          // the middle, else the nearest corner the avatar does not hide
-          final Rect inner = zone.value.deflate(12);
-          final Offset? at =
-              <Offset>[
-                    inner.center,
-                    inner.centerLeft + const Offset(150, 0),
-                    inner.topCenter,
-                    inner.bottomCenter,
-                    inner.centerRight,
-                    inner.topLeft,
-                    inner.bottomLeft,
-                  ]
-                  .where(
-                    (Offset p) =>
-                        !RiveStageView.headZone.contains(p) &&
-                        !RiveStageView.bodyZone.contains(p),
-                  )
-                  .map(
-                    (Offset p) =>
-                        size.center(Offset.zero) +
-                        (p - const Offset(416, 624)) * k,
-                  )
-                  .where((Offset p) => (Offset.zero & size).contains(p))
-                  .firstOrNull;
-          final String name = '${scene.name}/${zone.key.name}';
-          if (at == null) {
-            outside.add(name);
-            continue;
+    testWidgets(
+      'the hut and the later places: every prop answers a tap at $size',
+      (WidgetTester tester) async {
+        await stage.mount(tester, size: size);
+        final RiveStageViewState view = stage.key.currentState!;
+        final double k = size.width / 832 > size.height / 1248
+            ? size.width / 832
+            : size.height / 1248;
+        final List<String> outside = <String>[];
+        for (final AvatarScene scene in <AvatarScene>[
+          AvatarScene.mountainHut,
+          ..._loadedLater,
+        ]) {
+          await stage.go(tester, scene);
+          final StagePlace place = StagePlace.values.byName(scene.name);
+          for (final MapEntry<StageTouch, Rect> zone
+              in RiveStageView.zones[place]!.entries) {
+            // the middle, else the nearest corner the avatar does not hide
+            final Rect inner = zone.value.deflate(12);
+            final Offset? at =
+                <Offset>[
+                      inner.center,
+                      inner.centerLeft + const Offset(150, 0),
+                      inner.topCenter,
+                      inner.bottomCenter,
+                      inner.centerRight,
+                      inner.topLeft,
+                      inner.bottomLeft,
+                    ]
+                    .where(
+                      (Offset p) =>
+                          !RiveStageView.headZone.contains(p) &&
+                          !RiveStageView.bodyZone.contains(p),
+                    )
+                    .map(
+                      // the hut's props are in its own px: it slides
+                      (Offset p) => place == StagePlace.mountainHut
+                          ? stage.onScreen(p, size, place)
+                          : size.center(Offset.zero) +
+                                (p - const Offset(416, 624)) * k,
+                    )
+                    .where((Offset p) => (Offset.zero & size).contains(p))
+                    .firstOrNull;
+            final String name = '${scene.name}/${zone.key.name}';
+            if (at == null) {
+              outside.add(name);
+              continue;
+            }
+            stage.heard.props.clear();
+            stage.heard.sounds.clear();
+            await tester.tapAt(at);
+            await stage.frames(tester, 6);
+            expect(stage.heard.props, <String>[zone.key.name], reason: name);
+            if (!<StageTouch>{
+              StageTouch.storm,
+              StageTouch.wave,
+              StageTouch.planet,
+            }.contains(zone.key)) {
+              expect(stage.heard.sounds, isNotEmpty, reason: name);
+            }
           }
-          stage.heard.props.clear();
-          stage.heard.sounds.clear();
-          await tester.tapAt(at);
-          await stage.frames(tester, 6);
-          expect(stage.heard.props, <String>[zone.key.name], reason: name);
-          if (!<StageTouch>{
-            StageTouch.storm,
-            StageTouch.wave,
-            StageTouch.planet,
-          }.contains(zone.key)) {
-            expect(stage.heard.sounds, isNotEmpty, reason: name);
-          }
+          expect(view.missing, isEmpty, reason: scene.name);
         }
-        expect(view.missing, isEmpty, reason: scene.name);
-      }
-      expect(stage.heard.zones, isEmpty);
-      // lying down, a phone does not show the top of the pictures
-      expect(
-        outside,
-        size.width > size.height
-            ? <String>[
-                'forestCabin/squirrel',
-                'forestCabin/branch',
-                'deepSpace/lamp',
-                'greenhouse/lamp',
-              ]
-            : isEmpty,
-      );
-      await stage.drain(tester);
-    });
+        expect(stage.heard.zones, isEmpty);
+        // lying down, a phone does not show the top of the pictures
+        expect(
+          outside,
+          size.width > size.height
+              ? <String>[
+                  'forestCabin/squirrel',
+                  'forestCabin/branch',
+                  'deepSpace/lamp',
+                  'greenhouse/lamp',
+                ]
+              : isEmpty,
+        );
+        await stage.drain(tester);
+      },
+    );
   }
 
   testWidgets('a hidden campfire is left alone, then burns again', (

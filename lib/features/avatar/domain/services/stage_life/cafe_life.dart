@@ -134,6 +134,7 @@ class CafeLife extends CoveringLife {
     n['cafeServie'] = _onCounter;
     n['cafeFumet'] = _onCounter * hot;
     n['cafeVapeur'] = bump(age, _jetLength);
+    drawSteam(frame, calm: calm);
   }
 
   void _room(StageLifeFrame frame) {

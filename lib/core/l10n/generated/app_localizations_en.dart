@@ -807,4 +807,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stagePropStorm => 'Call the lightning';
+
+  @override
+  String get stagePropKettle => 'Nudge the kettle';
+
+  @override
+  String get stagePropGust => 'Call a gust of snow';
 }

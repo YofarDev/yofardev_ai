@@ -174,6 +174,7 @@ class FoleyService {
     'switch': 1,
     'radio': 1,
     'drip': 2,
+    'gust': 1,
   };
 
   static const double volume = 0.5;
@@ -195,6 +196,7 @@ class FoleyService {
     'switch': 0.6,
     'radio': 0.25,
     'drip': 0.4,
+    'gust': 0.45,
   };
   static const Duration minGap = Duration(milliseconds: 90);
 
@@ -214,6 +216,7 @@ class FoleyService {
     'leaves': Duration(milliseconds: 700),
     'scurry': Duration(milliseconds: 900),
     'radio': Duration(milliseconds: 1200),
+    'gust': Duration(milliseconds: 3000),
   };
 
   /// The kinds the avatar makes itself: they go on when the place changes.

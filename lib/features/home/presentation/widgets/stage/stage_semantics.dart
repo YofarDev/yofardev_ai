@@ -72,7 +72,7 @@ class StageSemantics extends StatelessWidget {
     AvatarScene.forestCabin => const <String>['squirrel', 'branch'],
     AvatarScene.deepSpace => const <String>['lamp', 'planet'],
     AvatarScene.greenhouse => const <String>['lamp', 'plant', 'water'],
-    AvatarScene.mountainHut => const <String>[],
+    AvatarScene.mountainHut => const <String>['fire', 'kettle', 'gust'],
   };
 
   @override
@@ -128,6 +128,8 @@ String? stagePropAction(AppLocalizations l10n, String propId) =>
       'wave' => l10n.stagePropWave,
       'branch' => l10n.stagePropBranch,
       'water' => l10n.stagePropWater,
+      'kettle' => l10n.stagePropKettle,
+      'gust' => l10n.stagePropGust,
       // the props of the scenes that have no drawing yet
       'tv' => l10n.stagePropTv,
       'plant' => l10n.stagePropPlant,

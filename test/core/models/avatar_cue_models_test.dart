@@ -128,7 +128,11 @@ void main() {
             SceneEvent.lightsOff,
             SceneEvent.lightsOn,
           ],
-          AvatarScene.mountainHut || AvatarScene.trainCompartment => isEmpty,
+          AvatarScene.mountainHut => <SceneEvent>[
+            SceneEvent.flare,
+            SceneEvent.gust,
+          ],
+          AvatarScene.trainCompartment => isEmpty,
         }, reason: scene.name);
       }
     });

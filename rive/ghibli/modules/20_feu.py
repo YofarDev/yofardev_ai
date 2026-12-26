@@ -5,12 +5,9 @@ import math
 import os
 import random
 import re
-import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from decor import quand_visible  # noqa: E402
 
 BASE = (656, 934)
 NE = 16   # etincelles (positions donnees par le Dart)
@@ -116,12 +113,10 @@ def decor(g):
 
     cherche('a_feu')['children'] = enfants
 
-    # la flamme ne depend plus d'une animation : cette boucle ne garde que l'atre du refuge
-    foyer = {'foyer.mesh': anims['fire']['tracks']['foyer.mesh']}
+    # la flamme ne depend plus d'une animation
     anims.pop('fire_low')
-    anims['fire'] = dict(duration='4s', loop=True, tracks=foyer)
+    anims.pop('fire')
     g['couches'].remove(g['couche']('Fire'))
-    quand_visible(g, 'Fire', 'bgRefuge', 'fire', foyer)
 
     vm.update(feuX=num(0), feuY=num(0), feu_sol=num(.6), feu_image=num(0), feu_ra=num(0), feu_rb=num(0), feu_sx=num(1), feu_sy=num(1))
     for i in range(NE):

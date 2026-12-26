@@ -59,7 +59,8 @@ void main() {
     expect(
       prompt,
       'scenes: ${AvatarScene.llmList}. '
-      'events: campfire: flare, owlHoot, ; livingRoom: lightsOff, lightsOn, ; '
+      'events: campfire: flare, owlHoot, ; mountainHut: flare, gust, ; '
+      'livingRoom: lightsOff, lightsOn, ; '
       'library: lightning, clockChime, lightsOff, lightsOn, ; '
       'cafe: espresso, ; beach: bigWave, seagulls, ; '
       'forestCabin: gust, lanternFlicker, ; '

@@ -146,7 +146,11 @@ void main() {
       'Yofardev AI dans le décor Refuge',
     );
     expect(node.getSemanticsData().value, 'au repos');
-    expect(actionLabels(node), isEmpty);
+    expect(actionLabels(node), <String>[
+      'Toucher le feu',
+      'Pousser la bouilloire',
+      'Appeler une bourrasque',
+    ]);
     handle.dispose();
   });
 
@@ -161,7 +165,9 @@ void main() {
         expect(
           StageSemantics.actionLabels(l10n, scene),
           hasLength(switch (scene) {
-            AvatarScene.library || AvatarScene.greenhouse => 3,
+            AvatarScene.mountainHut ||
+            AvatarScene.library ||
+            AvatarScene.greenhouse => 3,
             AvatarScene.campfire ||
             AvatarScene.livingRoom ||
             AvatarScene.cafe ||
@@ -169,7 +175,6 @@ void main() {
             AvatarScene.forestCabin ||
             AvatarScene.deepSpace => 2,
             AvatarScene.trainCompartment => 1,
-            AvatarScene.mountainHut => 0,
           }),
           reason: '${scene.name} (${locale.languageCode})',
         );

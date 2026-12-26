@@ -4,7 +4,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 
 ## Contents
 
-[The Ghibli stage](#the-ghibli-stage-contract-v22) ·
+[The Ghibli stage](#the-ghibli-stage-contract-v25) ·
 [Basics](#basics) ·
 [Home stage](#home-stage) ·
 [Scene colours and theme](#scene-colours-and-theme) ·
@@ -24,7 +24,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 [Accessibility](#accessibility) ·
 [UI lab](#ui-lab-debug-builds)
 
-## The Ghibli stage (contract v22)
+## The Ghibli stage (contract v25)
 
 **What Home and the lab show since December 2026.** The rest of this page describes the older vector stage where it talks about `avatar.riv`, `scenes/*.riv`, the wardrobe, the camera's parallax, journeys, thresholds, NPCs, drags and weather: that code is still in the repository, but nothing on Home uses it.
 
@@ -36,6 +36,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 - A change of place is a cross-fade in the file. DI passes `thresholdJourneys: false` to `AvatarCubit`; the hold ends at `onSceneShown`.
 - Gestures: `wave` is drawn; `nod`, `headshake`, `think`, `laugh` are head moves. Any other ends at once, and all of them answer `gesture_done`.
 - Touches at the campfire: the fire flares, a rub stirs the embers, the owl turns its head and hoots. The avatar reacts to both.
+- In the mountain hut (`HutLife`), the fire flares, the kettle swings and lets out steam, and the window calls a gust: snow outside, a draught on the flame. The LLM can call `flare` and `gust` there. On a phone the place slides to show its hearth: `cadreFor(size, place)`.
 - Touches in the living room: the lamp goes on or off (so do the `lightsOn` and `lightsOff` events) and the light on the avatar follows; the cat purrs. The lamp keeps its state when the place changes, not when the app restarts.
 - In the train (`TrainLife`), a touch on either curtain, or anywhere on the drawn curtains, closes or opens them, and the light on the avatar follows. The curtains keep their state when the place changes, not when the app restarts.
 - The train's tunnel comes by itself (50 to 110 s after boarding, then every 150 to 330 s, about ten seconds long), never from a touch or the LLM. `RiveStageView.onTunnel` tells `AmbientBedService.setTunnel` to close the sound in. With reduced motion there is no tunnel and the landscape goes by at 8 % of its speed. Tests and captures start one with `StageLife.startTunnel()`.

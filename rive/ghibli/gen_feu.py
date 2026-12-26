@@ -108,7 +108,7 @@ HB=dict(z0=(640.62,240.33,753.12,404.75),z=(642.78,242.49,729.32,324.7))
 hib=lambda i:dict(image=f'hibou_{i}',src=f'assets/hibou-{i}.webp',position=[round((HB['z' if i else 'z0'][0]+HB['z' if i else 'z0'][2])/2,2),round((HB['z' if i else 'z0'][1]+HB['z' if i else 'z0'][3])/2,2)],size=[round(HB['z' if i else 'z0'][2]-HB['z' if i else 'z0'][0],2),round(HB['z' if i else 'z0'][3]-HB['z' if i else 'z0'][1],2)],opacity=0 if i else 1)
 back=dict(group='back',children=[
     dict(group='sc_feu',bind=dict(opacity='bgFeu'),children=[dict(group='a_fond',children=[full('bg-feu-sans-hibou')]),dict(group='a_feu',children=[patch('flamme',(500,560,832,968),[14,18]),glow('glow_feu',662,820,430,WARM),FL,dict(group='sparks',children=sp),GA,GB]),dict(group='a_hibou',children=[dict(group='hibou',children=[hib(i) for i in range(6)])]),dict(group='a_devant',children=[]),dict(ellipse='nuit',position=[662,820],size=[760,760],blend='multiply',opacity=0,bind=dict(opacity='nuit'),fill=dict(gradient=dict(type='radial',center=[0,0],radius=380,stops=[[0,'#B98C86'],[.45,'#A58E9A'],[1,'#FFFFFF']])))]),
-    dict(group='sc_refuge',opacity=0,bind=dict(opacity='bgRefuge'),children=[full('bg-refuge'),patch('foyer',(680,610,832,880),[8,12]),glow('glow_foyer',790,770,330,WARM)])])
+    dict(group='sc_refuge',opacity=0,bind=dict(opacity='bgRefuge'),children=[full('bg-refuge'),{**glow('glow_foyer',790,770,330,WARM),'bind':dict(opacity='foyer_feu')}])])
 nodes=[dict(group='cam',position=[W/2,H/2],bind=dict(x='camX',y='camY',scaleX='zoom',scaleY='zoom'),children=[dict(group='world',position=[-W/2,-H/2],children=[
     dict(group='bg_p',bind=par(12),children=[dict(group='cadre_g',bind=dict(x='cadre'),children=[dict(group='bg_s',position=[W/2,H/2],scale=1.05,children=[dict(group='bg_o',position=[-W/2,-H/2],children=[back])])])]),char])])]
 def drop(x):  # hors du test : tenue de Noel
@@ -150,8 +150,8 @@ poses('arm_down',[[0,1],['10f',0,'hold']],d2=(10,14),d1=(14,18),d0=(18,23))
 def flame(u0,u1,vb,A_,low=0,h=408):   # langues de feu : une onde qui monte, nulle au bord et sur les buches
     e=f'max(0,sin(pi*min(1,max(0,(u-{u0})/{u1-u0}))))*min(1,v*5)*min(1,max(0,({vb}-v)*2.6))'
     return dict(expr=[f'x+{A_}*{e}*(sin(p*tau*4+v*9)+0.55*sin(p*tau*7+v*17+u*5))',f'y+{A_*1.1:.1f}*{e}*sin(p*tau*5+u*11)+{low*h}*max(0,sin(pi*min(1,max(0,(u-{u0-.04})/{u1-u0+.08}))))^0.5*min(1,v*5)*max(0,{vb}-v)'],step='5f')
-anims['fire']=dict(duration='4s',loop=True,tracks={'flamme.mesh':flame(.12,.92,.84,13),'flamme_seule.mesh':flame(.12,.92,.84,13),'foyer.mesh':flame(.1,1.6,.62,6),**st})
-anims['fire_low']=dict(duration='4s',loop=True,tracks={'flamme.mesh':flame(.12,.92,.84,9,.5),'flamme_seule.mesh':flame(.12,.92,.84,9,.5),'foyer.mesh':flame(.1,1.6,.62,6),**st})
+anims['fire']=dict(duration='4s',loop=True,tracks={'flamme.mesh':flame(.12,.92,.84,13),'flamme_seule.mesh':flame(.12,.92,.84,13),**st})
+anims['fire_low']=dict(duration='4s',loop=True,tracks={'flamme.mesh':flame(.12,.92,.84,9,.5),'flamme_seule.mesh':flame(.12,.92,.84,9,.5),**st})
 anims['br_off']=dict(duration='1f',tracks={f'brA{i}.opacity':[[0,0]] for i in range(22)}); anims['br_offB']=dict(duration='1f',tracks={f'brB{i}.opacity':[[0,0]] for i in range(22)})
 anims['gerbeA']=dict(duration='1.7s',tracks=TA); anims['gerbeB']=dict(duration='1.7s',tracks=TB)
 def tetes(dur,*seq):   # seq = (image de debut, tete 0..5) ; une seule tete visible a la fois
