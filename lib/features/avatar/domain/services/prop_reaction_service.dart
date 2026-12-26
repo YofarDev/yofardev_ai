@@ -81,6 +81,13 @@ class PropReactionService {
           soundEffect: SoundEffects.uwu,
         ),
         // mountainHut
+        'mountainHut/fire': PropReaction(
+          mood: AvatarMood.happy,
+          gesture: AvatarGesture.nod,
+        ),
+        // the kettle and the wind are heard from the stage
+        'mountainHut/kettle': PropReaction(mood: AvatarMood.happy),
+        'mountainHut/gust': PropReaction(gesture: AvatarGesture.think),
         'mountainHut/stove': PropReaction(
           mood: AvatarMood.happy,
           gesture: AvatarGesture.thumbsUp,

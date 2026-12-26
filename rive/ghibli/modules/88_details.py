@@ -188,8 +188,8 @@ def refuge(g, tr, pose):
     # la cheminee rougit la couverture
     chaud = [halo('det_ref_plaid', 236, 800, 130, [0, '#FF9A4A52'], [.5, '#FF7A2E22'], [1, '#FF601400']),
              halo('det_ref_rebord', 610, 590, 120, [0, '#FF9A4A3A'], [.6, '#FF7A2E12'], [1, '#FF601400'])]
-    for n, d in (('det_ref_plaid', 0), ('det_ref_rebord', 1.1)):
-        tr[n + '.opacity'] = dict(expr=f'.62+.2*sin(p*tau*17+{d})+.12*sin(p*tau*41+{d * 2})+.08*sin(p*tau*67)', step='5f')
+    for n in chaud:
+        n['bind'] = dict(opacity='foyer_feu')
     pose('sc_refuge', chaud, avant='refuge_poussieres')
 
 

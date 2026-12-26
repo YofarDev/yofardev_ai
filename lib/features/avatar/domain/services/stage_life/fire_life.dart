@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'fire_frames.dart';
+import 'life_tools.dart';
 import 'stage_life_frame.dart';
 
 // ---- settings
@@ -48,19 +49,6 @@ class FireLife implements StageLifePart {
   );
 
   double _between(double a, double b) => a + (b - a) * _random.nextDouble();
-
-  /// Smooth noise in -1..1, a different one for each [seed].
-  static double _noise(double t, int seed) {
-    final int i = t.floor();
-    final double u = t - i, k = u * u * (3 - 2 * u);
-    double hash(int n) {
-      final double v =
-          math.sin((n * 127.1 + seed * 311.7) % 6283.0) * 43758.5453;
-      return 2 * (v - v.floorToDouble()) - 1;
-    }
-
-    return hash(i) + (hash(i + 1) - hash(i)) * k;
-  }
 
   /// Index of the drawing to show: the loop first, then the flare.
   int get _drawing => _flaring
@@ -128,7 +116,7 @@ class FireLife implements StageLifePart {
         fireFramesPerSecond *
         (_flaring
             ? 1
-            : (.96 + .30 * (_ardour - 1) + .10 * _noise(frame.t * .7, 3)));
+            : (.96 + .30 * (_ardour - 1) + .10 * wander(frame.t * .7, 3)));
     if (_flaring && _image >= fireFlareFrames) {
       _flaring = false;
       _image += fireFlareStart + 1; // the flare joins the loop exactly there
@@ -140,9 +128,9 @@ class FireLife implements StageLifePart {
     // ---- height and lean: [width, -lean; 0, height] written as rotation,
     // scale, rotation
     final double height =
-        _ardour * (1 + .035 * _noise(frame.t * 1.7, 1)) + .05 * _softCrack;
+        _ardour * (1 + .035 * wander(frame.t * 1.7, 1)) + .05 * _softCrack;
     final double push =
-        (frame.wind - _calmWind) * _windLean + .07 * _noise(frame.t * .8, 20);
+        (frame.wind - _calmWind) * _windLean + .07 * wander(frame.t * .8, 20);
     _lean = glide(_lean, push / (1 + push.abs() / _maxLean), 3.5, dt);
     final double width = 1 + .25 * (_ardour - 1) + .06 * _flare;
     final double e = (width + height) / 2, f = (width - height) / 2;
@@ -164,7 +152,7 @@ class FireLife implements StageLifePart {
     final double key =
         (.93 +
                 .42 * (1 - .85 * _flare) * (math.min(_brightness, 1.4) - 1) +
-                .02 * _noise(frame.t * 8, 40) +
+                .02 * wander(frame.t * 8, 40) +
                 .08 * _softCrack)
             .clamp(.68, 1.18)
             .toDouble();

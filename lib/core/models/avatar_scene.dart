@@ -93,7 +93,10 @@ enum AvatarScene {
       SceneEvent.lightsOff,
       SceneEvent.lightsOn,
     ],
-    AvatarScene.mountainHut ||
+    AvatarScene.mountainHut => const <SceneEvent>[
+      SceneEvent.flare,
+      SceneEvent.gust,
+    ],
     AvatarScene.trainCompartment => const <SceneEvent>[],
   };
 

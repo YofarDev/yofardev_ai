@@ -4,6 +4,8 @@ import 'package:yofardev_ai/features/avatar/domain/services/stage_life/cafe_life
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/covering_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/forest_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/greenhouse_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/hearth_frames.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/hut_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/library_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/ship_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
@@ -27,6 +29,31 @@ _Ranges _parts(List<String> names) => <String, (double, double)>{
 };
 
 final List<_Case> _places = <_Case>[
+  (
+    make: () => HutLife(3),
+    ranges: <String, (double, double)>{
+      ..._parts(<String>[
+        'foyer_feu',
+        'foyer_vapeur',
+        'foyer_rafale',
+        'foyer_voile',
+        'foyer_lanterne',
+        for (int i = 0; i < 12; i++) 'foyer_e${i}o',
+      ]),
+      'foyer_image': (0, hearthLoopFrames + hearthFlareFrames - 1),
+      'foyer_s': (.6, 1.6),
+      'foyer_p': (-.12, .12),
+      'foyer_bouilloire': (-.06, .06),
+      'vapeurImage': (0, 23),
+      'feuX': (-1, 1),
+      'feuY': (-1, 1),
+    },
+    sounds: <StageTouch, StageSound>{
+      StageTouch.fire: StageSound.embers0,
+      StageTouch.kettle: StageSound.steam,
+      StageTouch.gust: StageSound.gust,
+    },
+  ),
   (
     make: () => LibraryLife(3, clock: () => DateTime(2026, 1, 1, 15, 30)),
     ranges: <String, (double, double)>{
@@ -73,6 +100,7 @@ final List<_Case> _places = <_Case>[
         for (int i = 0; i < 24; i++) 'cafeBuee$i',
       ]),
       'cafePassantPas': (-3, 0),
+      'vapeurImage': (0, 23),
     },
     sounds: <StageTouch, StageSound>{
       StageTouch.espresso: StageSound.steam,
@@ -272,6 +300,64 @@ void main() {
       }
     });
   }
+
+  group('hut', () {
+    test('stirred embers flare up, then the fire goes back to its loop', () {
+      final HutLife hut = HutLife(3);
+      final StageLifeFrame f = _run(hut, frames: 60);
+      expect(f.numbers['foyer_image'], lessThan(hearthLoopFrames));
+      _run(hut, frame: f, frames: 30, touch: StageTouch.fire);
+      expect(f.numbers['foyer_image'], greaterThanOrEqualTo(hearthLoopFrames));
+      expect(f.numbers['foyer_feu'], greaterThan(.85));
+      _run(hut, frame: f, frames: 60 * 6);
+      expect(f.numbers['foyer_image'], lessThan(hearthLoopFrames));
+    });
+
+    test('the kettle swings, puffs, then hangs still', () {
+      double widest(StageLifeFrame f, HutLife hut, {StageTouch? touch}) {
+        double most = 0;
+        _run(
+          hut,
+          frame: f,
+          frames: 90,
+          touch: touch,
+          check: (StageLifeFrame f, int _) {
+            final double now = f.numbers['foyer_bouilloire']!.abs();
+            if (now > most) most = now;
+          },
+        );
+        return most;
+      }
+
+      final HutLife hut = HutLife(3);
+      final StageLifeFrame f = _run(hut, frames: 2);
+      expect(widest(f, hut, touch: StageTouch.kettle), greaterThan(.012));
+      expect(f.numbers['foyer_vapeur'], greaterThan(.3));
+      _run(hut, frame: f, frames: 60 * 5);
+      expect(widest(f, hut), lessThan(.009));
+    });
+
+    test('a gust makes the lantern duck; none under reduced motion', () {
+      double lowest({required bool calm}) {
+        double low = 1;
+        _run(
+          HutLife(3)..calm = calm,
+          frames: 60 * 4,
+          touch: StageTouch.gust,
+          check: (StageLifeFrame f, int _) {
+            low = f.numbers['foyer_lanterne']! < low
+                ? f.numbers['foyer_lanterne']!
+                : low;
+          },
+        );
+        return low;
+      }
+
+      expect(lowest(calm: false), lessThan(.7));
+      expect(lowest(calm: true), greaterThan(.8));
+      expect(_most(HutLife(3)..calm = true, 'foyer_rafale'), 0);
+    });
+  });
 
   group('library', () {
     test('the hands tell the time, once round when touched', () {

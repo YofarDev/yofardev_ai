@@ -343,8 +343,8 @@ class AmbientBedService {
     _update();
   }
 
-  /// A `gust` scene event (forestCabin): the wind swells for a moment, in a
-  /// scene that hears the wind.
+  /// A `gust` scene event: the wind swells for a moment, in a scene that hears
+  /// the wind (forestCabin; the hut's stage plays its own gust).
   void onGust() {
     if (windBaseOf(_scene) == 0) {
       return;

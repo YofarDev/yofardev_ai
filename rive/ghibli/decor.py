@@ -118,18 +118,16 @@ def eclair(nom, x, y0, y1, seed, ecart=26, branches=3):
                         dict(path=f'{nom}_t', d=tout, stroke=dict(color='#FFFFFF', width=1.8, cap='round', join='round'))])
 
 
-def vapeur(nom, x, y, n, haut, rayon, duree, seed, couleur='#FFFFFF'):
-    """Des bouffees de vapeur qui montent en s'elargissant et se tordent. Rend (noeud, pistes pour `boucle`)."""
-    rd = random.Random(seed)
-    kids, tr = [], {}
-    for i in range(n):
-        ph, w, s = i / n, rd.uniform(.25, .5) * rayon, rd.choice((-1, 1))
-        q = f'mod(p+{ph:.3f},1)'
-        kids.append(dict(ellipse=f'{nom}_{i}', position=[x, y], size=[2 * rayon, 2.5 * rayon], opacity=0,
-                         fill=dict(gradient=dict(type='radial', center=[0, 0], radius=rayon * 1.12,
-                                                 stops=[[0, couleur + '8C'], [.45, couleur + '55'], [1, couleur + '00']]))))
-        tr[f'{nom}_{i}.y'] = dict(expr=f'{y}-{haut}*{q}', step='4f')
-        tr[f'{nom}_{i}.x'] = dict(expr=f'{x}+{s * w:.2f}*sin({q}*5.5+{ph * 3:.2f})*{q}', step='4f')
-        tr[f'{nom}_{i}.scale'] = dict(expr=f'.35+.95*{q}', step='4f')
-        tr[f'{nom}_{i}.opacity'] = dict(expr=f'sin(pi*{q}^.7)^2', step='4f')
-    return groupe(nom, kids), tr
+def vapeur(nom, x, y, haut, large=1, couleur='#FFFFFF'):
+    """Un filet de vapeur haut de `haut` px qui part de (x, y), se tord et s'effiloche (vapeur_prep.py, image par image).
+    Le nombre `vapeurImage` choisit le dessin."""
+    def image(i, voile, coeur):
+        return groupe(f'{nom}_{i}', [
+            dict(path=f'{nom}_{i}a', d=voile, fills=[dict(color=couleur + '30', feather=16),
+                 degrade(0, -240, [0, couleur + '10'], [.12, couleur + '60'], [.55, couleur + '4C'], [1, couleur + '00'])]),
+            *([dict(path=f'{nom}_{i}b', d=coeur, fill=degrade(0, -220, [0, couleur + '20'], [.2, couleur + '70'], [.6, couleur + '48'], [1, couleur + '00']))]
+              if coeur else [])])
+    images = json.load(open(f'{ICI}/vapeur.json'))
+    e = haut / 240
+    return groupe(nom, [dict(solo=nom + '_dessins', active=f'{nom}_0', bind=dict(active='vapeurImage'),
+                             children=[image(i, *im) for i, im in enumerate(images)])], position=[x, y], scale=[round(e * large, 4), round(e, 4)])

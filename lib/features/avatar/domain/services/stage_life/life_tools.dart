@@ -91,6 +91,27 @@ double flicker(double t) =>
     .3 * math.sin(t * 12.7 + 1) +
     .2 * math.sin(t * 3.1);
 
+/// Smooth noise in -1..1, a different one for each [seed].
+double wander(double t, int seed) {
+  final int i = t.floor();
+  final double u = t - i, k = u * u * (3 - 2 * u);
+  double hash(int n) {
+    final double v = math.sin((n * 127.1 + seed * 311.7) % 6283.0) * 43758.5453;
+    return 2 * (v - v.floorToDouble()) - 1;
+  }
+
+  return hash(i) + (hash(i + 1) - hash(i)) * k;
+}
+
+/// Shows the next drawing of the rising steam (the stage's `vapeur_prep.py`
+/// draws a loop of [_steamDrawings]).
+void drawSteam(StageLifeFrame frame, {bool calm = false}) =>
+    frame.numbers['vapeurImage'] =
+        (frame.t * (calm ? .5 : 1) * _steamPerSecond).floorToDouble() %
+        _steamDrawings;
+
+const int _steamDrawings = 24, _steamPerSecond = 10;
+
 /// A point of the picture.
 typedef Spot = (double x, double y);
 

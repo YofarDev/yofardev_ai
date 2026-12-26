@@ -54,6 +54,14 @@ compartment is), `trainSecousse` (0..1, how much the train rocks the small thing
 `flambe` (leave them alone). Boolean `wave`. Colours `cLit`, `cShade`,
 `cRim`. Triggers `braisesA`, `braisesB`.
 
+The hut (`HutLife` writes these): `foyer_image` (whole numbers, 0 to 71: the drawing of
+the flame, the loop then the flare), `foyer_s` (its height, about 1), `foyer_p` (its lean,
+radians), `foyer_feu` (0..1, how much the hearth lights the room), `foyer_bouilloire` (the
+kettle's swing, radians), `foyer_vapeur` (0..1), `foyer_rafale` (0..1, where the gust is),
+`foyer_voile` (0..1, the snow it raises), `foyer_lanterne` (0..1), `foyer_e0..11` + `x`,
+`y`, `o` (sparks). `vapeurImage` (whole numbers, 0 to 23) is the drawing of the steam,
+shared with the café. The light on the avatar follows `feuX`, `feuY`.
+
 The six later places. Each has its opacity (`bg*`, 0..1) and is written by its own life,
 only while it shows. Unless said otherwise a number goes from 0 to 1; those that say
 "phase" wrap. `pluieA`, `pluieB` (phases) are the rain of the library, the café and the
@@ -119,13 +127,13 @@ The six later places come after the train in the same way, one over the other
 covered is not drawn.
 `bgRefuge` = `w1`, `fire` x (1 - `w3`) x (1 - `w4`), `bgSalon` = `w3`, `lumiereGauche` = `w3` x (1 - `w4`), `bgTrain` = `w4`.
 
-`cadre` = -min(80, max(0, (832 - visible) / 2 x 0.62)) x (1 - bgRefuge) x (1 - bgSalon) x (1 - bgTrain), where `visible` is the width of the artboard on screen.
+`cadre` = the campfire's slide x how much of it shows + the hut's slide x how much of it shows, the other places do not move. With `cut` = max(0, (832 - visible) / 2), where `visible` is the width of the artboard on screen, the campfire slides by -min(80, cut x 0.62) and the hut, whose hearth is at the right edge of the picture, by -min(150, cut x 1.08).
 
 ## Dart
 
 - **Life** (`avatar/domain/services/stage_life/`, pure Dart): `StageLife.step(dt,
   place, acting)` returns a `StageLifeFrame` with all the values, triggers and
-  sounds. Inside: the fire, then the owl, then the living room
+  sounds. Inside: the fire, then the owl, then the hut, the living room
   and the train (only while they show), then the avatar's idle life (the
   order matters: they react to one another), then the acting over the idle life,
   then the place. `StageActing` is what the performance asks: while it speaks,
@@ -157,11 +165,12 @@ covered is not drawn.
   are quiet on purpose, like the old ones: they never compete with the voice. The
   later places have one bed each (`AmbientBedService.placeBeds`) and their own one-shots
   (`FoleyService.variants`): thunder, chime, steam, wipe, gull, wings, leaves, scurry,
-  switch, radio, propeller, drip.
+  switch, radio, propeller, drip. The hut has `gust_0` (0.45); its embers and its kettle
+  use `embers_*` and `steam_*`.
 
 ## Left out on purpose, for now
 
 Clothes other than the costumes, props in the hands, the walk-off and thresholds, weather, seasons and time
-of day, old NPCs, drags other than stirring the fire, other scene events than
-`flare`, `owlHoot`, `lightsOn` and `lightsOff`. Their code and files stay in the repository until the owner
+of day, old NPCs, drags other than stirring the fire, the scene events
+that `AvatarScene.drawnEvents` does not list. Their code and files stay in the repository until the owner
 has approved the new stage; nothing on the home stage uses them.

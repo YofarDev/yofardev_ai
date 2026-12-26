@@ -10,6 +10,7 @@ import 'covering_life.dart';
 import 'fire_life.dart';
 import 'forest_life.dart';
 import 'greenhouse_life.dart';
+import 'hut_life.dart';
 import 'library_life.dart';
 import 'living_room_life.dart';
 import 'owl_life.dart';
@@ -57,10 +58,6 @@ class StageActing {
 
 // Cross-fade of a place, and how close to its end it counts as done.
 const double _fadeSpeed = 6, _fadeDone = .005;
-// Light of the hut (the campfire's comes from the fire, the other places' from
-// their own life).
-const int _hutLit = 0xFFFFC1A6, _hutShade = 0xFF6B9FF8, _hutRim = 0xFFFFB060;
-const double _hutRimStrength = .76;
 // How fast the acting takes over and gives back.
 const double _speakSpeed = 6, _headSpeed = 5, _fingerSpeed = 8;
 const double _idleWhileActing = .15;
@@ -125,10 +122,12 @@ class StageLife {
         ForestLife(seeds.nextInt(1 << 30)),
         ShipLife(seeds.nextInt(1 << 30)),
         GreenhouseLife(seeds.nextInt(1 << 30)),
-      ];
+      ],
+      _hut = HutLife(seeds.nextInt(1 << 30));
 
   final List<StageLifePart> _campfire;
   final AvatarLife _avatar;
+  final HutLife _hut;
   final LivingRoomLife _room;
   final TrainLife _train;
   final CostumeLife _costume;
@@ -136,9 +135,10 @@ class StageLife {
   /// The places whose pictures are loaded when they are wanted.
   final List<CoveringLife> _later;
 
-  /// The places drawn over the campfire and the hut, each over the ones
-  /// before it, and how much of each shows (0..1).
+  /// The places drawn over the campfire, each over the ones before it, and how
+  /// much of each shows (0..1).
   late final List<CoveringLife> _covers = <CoveringLife>[
+    _hut,
     _room,
     _train,
     ..._later,
@@ -154,7 +154,6 @@ class StageLife {
   // ---- place
   StagePlace _place = StagePlace.campfire;
   StagePlace? _settled = StagePlace.campfire;
-  double _hut = 0;
 
   // ---- the fire's light, smoothed under reduced motion
   bool _lightKnown = false;
@@ -190,9 +189,11 @@ class StageLife {
     }
     for (final StageLifePart life in _campfire) {
       life.advance(_frame);
-      // Nor does the avatar react to a fire and an owl that are not there.
+      // Nobody hears a fire and an owl that are not there, nor does the avatar
+      // react to them.
       if (_away) {
         _frame.events.clear();
+        _frame.sounds.removeWhere(_campfireSounds.contains);
         _frame.glow = 1;
       }
     }
@@ -331,7 +332,7 @@ class StageLife {
       if (_shown[i] > 0) _covers[i].place,
   };
 
-  /// The view model numbers of the places that do not move sideways.
+  /// The view model numbers of the places over the campfire, in their order.
   Iterable<String> get coveringNumbers =>
       _covers.map((CoveringLife cover) => cover.opacity);
 
@@ -341,15 +342,10 @@ class StageLife {
   void jumpTo(StagePlace place) {
     _place = place;
     _settled = place;
-    _hut = _hutWeight(place);
     for (int i = 0; i < _covers.length; i++) {
       _shown[i] = place == _covers[i].place ? 1 : 0;
     }
   }
-
-  // The hut is drawn over the campfire.
-  static double _hutWeight(StagePlace place) =>
-      place == StagePlace.mountainHut ? 1 : 0;
 
   void _steadyFire(double dt) {
     final Map<String, double> n = _frame.numbers;
@@ -528,7 +524,6 @@ class StageLife {
       (CoveringLife cover) => cover.place == place,
     );
     // On the way to a covering place, what it covers stays as it is.
-    final double toHut = over < 0 ? _hutWeight(place) : _hut;
     // On the way out, the next place is already there underneath: what a whole
     // place hides changes at once.
     bool hidden = false;
@@ -544,7 +539,6 @@ class StageLife {
       _shown[i] = ease(from, i == over ? 1 : (i < over ? from : 0));
       hidden = hidden || from == 1;
     }
-    _hut = ease(_hut, toHut);
     if (reduceMotion || there) {
       jumpTo(place);
     } else {
@@ -553,13 +547,11 @@ class StageLife {
 
     final Map<String, double> n = _frame.numbers;
     final Map<String, int> c = _frame.colors;
-    double strength = n['rimA']!;
-    strength += (_hutRimStrength - strength) * _hut;
     PlaceLight light = (
-      lit: mixColor(c['cLit']!, _hutLit, _hut),
-      shade: mixColor(c['cShade']!, _hutShade, _hut),
-      rim: mixColor(c['cRim']!, _hutRim, _hut),
-      rimStrength: strength,
+      lit: c['cLit']!,
+      shade: c['cShade']!,
+      rim: c['cRim']!,
+      rimStrength: n['rimA']!,
     );
     double open = 1, left = 0;
     for (int i = 0; i < count; i++) {
@@ -577,8 +569,7 @@ class StageLife {
     n['lumiereGauche'] = left;
     n['fire'] = n['fire']! * open;
     // What is fully covered is not drawn.
-    n['bgFeu'] = open == 0 || _hut == 1 ? 0 : 1;
-    n['bgRefuge'] = _hut;
+    n['bgFeu'] = open == 0 ? 0 : 1;
     n['zoom'] = 1;
     n['camX'] = 416;
     n['camY'] = 624;
@@ -587,10 +578,7 @@ class StageLife {
     n['nuit'] = 0;
     n['gust'] = 0;
 
-    // Away from the campfire, nobody hears its fire and its owl.
-    if (_away) {
-      _frame.sounds.removeWhere(_campfireSounds.contains);
-      _frame.triggers.clear();
-    }
+    // Its owl does nothing either.
+    if (_away) _frame.triggers.clear();
   }
 }

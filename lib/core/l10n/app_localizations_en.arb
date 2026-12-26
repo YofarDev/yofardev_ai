@@ -492,5 +492,7 @@
   "stagePropWave": "Call a wave",
   "stagePropBranch": "Shake the branch",
   "stagePropWater": "Touch the water",
-  "stagePropStorm": "Call the lightning"
+  "stagePropStorm": "Call the lightning",
+  "stagePropKettle": "Nudge the kettle",
+  "stagePropGust": "Call a gust of snow"
 }

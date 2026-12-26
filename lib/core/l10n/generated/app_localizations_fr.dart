@@ -818,4 +818,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stagePropStorm => 'Appeler un éclair';
+
+  @override
+  String get stagePropKettle => 'Pousser la bouilloire';
+
+  @override
+  String get stagePropGust => 'Appeler une bourrasque';
 }

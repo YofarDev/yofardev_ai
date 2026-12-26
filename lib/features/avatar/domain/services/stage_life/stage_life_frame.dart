@@ -16,7 +16,7 @@ enum StagePlace {
 
 /// What the user can touch in a place, or an event can set off there ([storm]:
 /// a flash of lightning, [warp]: the ship rushes on, [lamp] in
-/// the forest).
+/// the forest). [gust]: snow thrown against the hut's window.
 enum StageTouch {
   fire,
   owl,
@@ -36,6 +36,8 @@ enum StageTouch {
   warp,
   plant,
   water,
+  kettle,
+  gust,
 }
 
 /// What a life did in this frame, for the other lives to react to.
@@ -61,7 +63,8 @@ enum StageSound {
   scurry,
   click,
   radio,
-  drip;
+  drip,
+  gust;
 
   /// The kind the app plays: the embers are one sound with two strengths.
   String get kind => switch (this) {

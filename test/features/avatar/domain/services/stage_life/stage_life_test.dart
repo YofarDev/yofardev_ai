@@ -72,7 +72,9 @@ void main() {
     });
 
     test('light of the hut at rest', () {
-      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.mountainHut);
+      final StageLife life = StageLife(seed: 1)
+        ..reduceMotion = true
+        ..jumpTo(StagePlace.mountainHut);
       final StageLifeFrame f = _steps(life, 1, place: StagePlace.mountainHut);
       expect(f.colors, <String, int>{
         'cLit': 0xFFFFC1A6,
@@ -80,13 +82,15 @@ void main() {
         'cRim': 0xFFFFB060,
       });
       expect(f.numbers['rimA'], closeTo(.76, 1e-9));
-      expect(f.numbers['fire'], greaterThan(0));
+      // lit by its own hearth, not by the campfire
+      expect(f.numbers['foyer_feu'], greaterThan(0));
+      expect(f.numbers['fire'], 0);
       expect(f.numbers.containsKey('flambe'), isFalse);
       expect(f.numbers.containsKey('cadre'), isFalse);
     });
 
-    test('nothing is heard away from the campfire', () {
-      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.mountainHut);
+    test('the campfire is not heard from another place', () {
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.livingRoom);
       int heard = 0;
       for (int i = 0; i < 200; i++) {
         life
@@ -95,12 +99,31 @@ void main() {
         _steps(
           life,
           60,
-          place: StagePlace.mountainHut,
+          place: StagePlace.livingRoom,
           check: (StageLifeFrame f) =>
               heard += f.sounds.length + f.triggers.length + f.events.length,
         );
       }
       expect(heard, 0);
+    });
+
+    test('the hut has its own fire: its embers are heard, not the owl', () {
+      final StageLife life = StageLife(seed: 1)..jumpTo(StagePlace.mountainHut);
+      _steps(life, 10, place: StagePlace.mountainHut);
+      final Set<StageSound> heard = <StageSound>{};
+      for (final StageTouch touch in <StageTouch>[
+        StageTouch.fire,
+        StageTouch.owl,
+      ]) {
+        life.touch(touch);
+        _steps(
+          life,
+          60,
+          place: StagePlace.mountainHut,
+          check: (StageLifeFrame f) => heard.addAll(f.sounds),
+        );
+      }
+      expect(heard, <StageSound>{StageSound.embers0});
     });
   });
 
