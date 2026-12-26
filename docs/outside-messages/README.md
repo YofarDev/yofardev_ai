@@ -15,7 +15,9 @@ Facts read on **2026-12-26**, on the commit that adds this folder. If the code n
 
 **Message 4 is answered**: [the reply, sorted](replies/4-sorted.md). Nothing from it is decided yet.
 
-**Message 2 is answered**: [the reply, sorted](replies/2-sorted.md). Nothing from it is decided yet. Message 3 has not been answered.
+**Message 2 is answered**: [the reply, sorted](replies/2-sorted.md). Nothing from it is decided yet.
+
+**Message 3 is answered**: [the reply, sorted](replies/3-sorted.md). Nothing from it is decided yet.
 
 ## Bringing a reply back
 

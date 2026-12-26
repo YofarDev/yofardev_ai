@@ -6,7 +6,7 @@ You are an animation director who has designed idle behaviour for characters in 
 
 The app is a chat with an animated character. You type or speak; a large language model (chosen by the user: any OpenAI-compatible provider or Gemini, small models included) answers; the character says the answer aloud with an on-device voice, lip-synced, in English or French. It is a personal, open-source showcase project made with Flutter, run mostly on Android phones. It has no public users to complain or to measure.
 
-The character is a painted young man with brown hair, glasses and a pink hoodie, in the style of retro hand-painted Japanese animation, shown from the chest up. He is in one of ten painted places: campfire at night, mountain hut in the snow, living room, train compartment, library, café, beach, forest cabin, spaceship, greenhouse. He can wear three costumes over his clothes: Batman, RoboCop, "Singularity" (a cosmic entity). Everything is 2D, in one Rive file (a vector and mesh animation format). The file has almost no logic: the app writes its numbers on every frame.
+The character is a painted young man with brown hair, glasses and a pink hoodie, in the style of retro hand-painted Japanese animation, shown from the chest up. He is in one of ten painted places: campfire at night, inside a mountain hut with snow falling outside its window, living room, train compartment, library, café, beach, forest cabin, spaceship, greenhouse. He can wear three costumes over his clothes: Batman, RoboCop, "Singularity" (a cosmic entity). Everything is 2D, in one Rive file (a vector and mesh animation format). The file has almost no logic: the app writes its numbers on every frame.
 
 Between two messages the character is alone on screen, often for minutes. He breathes, blinks and looks around, but he looks around **a campfire, in all ten places**: on the beach he still glances at where a fire, a tent and an owl would be, and nothing that happens at the beach makes him react. We found this in the code; nobody has complained. The owner's taste is clear: few places, but very alive ones.
 
@@ -50,7 +50,7 @@ Each place is a picture of 832 × 1248 units, with him in the middle: his head i
 | Place | What can be touched | What moves by itself |
 | --- | --- | --- |
 | Campfire | fire (lower right, around x 656, y 934), owl (upper right) | fire crackles every 6–15 s; owl hoots every 25–60 s, glances every 8–17 s; fireflies; tent on the left |
-| Mountain hut | nothing | snow; a far chalet whose window goes dark and lights again; chimney smoke |
+| Mountain hut (he is indoors, the window is behind him) | nothing | snow outside; a far chalet whose window goes dark and lights again; chimney smoke |
 | Living room | lamp (left), cat (right) | the cat's tail (3–8 s), ear (4–11 s), naps; a city window lights up (6–16 s); a moth at the lamp |
 | Train | curtains: left (100, 120, 225, 755), right (590, 120, 715, 755) | landscape; a tunnel of about 10 s, first 50–110 s after boarding, then every 150–330 s; birds flying alongside |
 | Library | clock (113, 268, 300, 830), lamp (608, 515, 765, 815), storm window (300, 70, 530, 520) | lightning every 13–30 s, thunder .7–1.9 s later; pendulum; the clock shows the real time; a mouse behind the books |
@@ -550,6 +550,9 @@ Around it:
 - Making the place shift with his head: tried, the owner found it strange.
 - Props in his hands: an older version had them; they are not drawn any more.
 - More places: two were removed to make the others better.
+- Catching or following a snowflake, or shivering in a gust, at the hut: he is indoors.
+- Small looks with the eyes alone: at .6 the pupil moves 1.6 px on a phone 390 px wide, so they need some head or a wider gaze.
+- Longer looks while the cat sleeps: its naps last 1 to 3 s.
 
 ## What we already doubt
 

@@ -35,7 +35,7 @@ Each place is a picture of 832 × 1248 units, with him in the middle: his head i
 | Place | What can be touched | What moves by itself |
 | --- | --- | --- |
 | Campfire | fire (lower right, around x 656, y 934), owl (upper right) | fire crackles every 6–15 s; owl hoots every 25–60 s, glances every 8–17 s; fireflies; tent on the left |
-| Mountain hut | nothing | snow; a far chalet whose window goes dark and lights again; chimney smoke |
+| Mountain hut (he is indoors, the window is behind him) | nothing | snow outside; a far chalet whose window goes dark and lights again; chimney smoke |
 | Living room | lamp (left), cat (right) | the cat's tail (3–8 s), ear (4–11 s), naps; a city window lights up (6–16 s); a moth at the lamp |
 | Train | curtains: left (100, 120, 225, 755), right (590, 120, 715, 755) | landscape; a tunnel of about 10 s, first 50–110 s after boarding, then every 150–330 s; birds flying alongside |
 | Library | clock (113, 268, 300, 830), lamp (608, 515, 765, 815), storm window (300, 70, 530, 520) | lightning every 13–30 s, thunder .7–1.9 s later; pendulum; the clock shows the real time; a mouse behind the books |
@@ -72,6 +72,9 @@ Around it:
 - Making the place shift with his head: tried, the owner found it strange.
 - Props in his hands: an older version had them; they are not drawn any more.
 - More places: two were removed to make the others better.
+- Catching or following a snowflake, or shivering in a gust, at the hut: he is indoors.
+- Small looks with the eyes alone: at .6 the pupil moves 1.6 px on a phone 390 px wide, so they need some head or a wider gaze.
+- Longer looks while the cat sleeps: its naps last 1 to 3 s.
 
 ## What we already doubt
 
