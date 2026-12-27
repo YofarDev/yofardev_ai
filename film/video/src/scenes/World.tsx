@@ -9,7 +9,7 @@ import { Beat, worldBeats } from "../plans";
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
-export const World: React.FC<{ dur: number }> = ({ dur }) => {
+export const World: React.FC<{ dur: number }> = () => {
   const beats = worldBeats();
   let at = 0;
   return (

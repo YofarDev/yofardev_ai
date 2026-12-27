@@ -19,7 +19,7 @@
 - Roles the look must also define (binding): `error #FF6B6B`, `onError #16121D`; `secondary` = scene accent, `onSecondary` = onAccent; `tertiary #B79CFF`, `onTertiary #16121D`; `primaryContainer` / `secondaryContainer` = accent at 25 % over surface, `onPrimaryContainer` / `onSecondaryContainer` = on-surface; `surfaceContainerLowest` = ink, `surfaceContainerLow…Highest` = glass surface (= surface for Storybook); success `#7BD88F`, warning `#F4B860`. Every pair clears 4.5:1 for text (3:1 for success/warning used as icons).
 - Fonts bundled, runtime fetching stays off in `main.dart`. Weights in use after this milestone: Fraunces 400/500/600, Manrope 400/500.
 - **Intentional visual change:** this milestone changes how the whole app looks. Goldens are regenerated once, in Task 2 only, and reviewed by eye; every other task keeps goldens frozen.
-- Work continues on branch `ui/m1-look-gate` in `/Users/yofardev/development/Projects/Flutter/yofardev_ai-m1`. One commit per task (`type(scope): subject`, ending `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`). `./scripts/fverify.sh` green before each commit.
+- Work continues on branch `ui/m1-look-gate` in its own worktree. One commit per task (`type(scope): subject`, ending `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`). `./scripts/fverify.sh` green before each commit.
 
 ## Review Focus
 
