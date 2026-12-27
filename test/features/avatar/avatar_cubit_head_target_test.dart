@@ -119,6 +119,19 @@ void main() {
       },
     );
 
+    test('only the idle ladder marks its looks as idle', () async {
+      director.setIdleStage(2);
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        cubit.state.headTarget,
+        const HeadTarget(0.6, -0.5, reading: true, idle: true),
+      );
+
+      director.setActiveTool('getCurrentWeather');
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.headTarget.idle, isFalse);
+    });
+
     test('watches the caret while the user types', () async {
       final Future<void> watching = expectLater(
         cubit.stream.map((AvatarState s) => s.headTarget),

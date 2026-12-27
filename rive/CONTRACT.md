@@ -11,7 +11,7 @@ Names are case-sensitive and must match exactly, both in the files and in Dart.
 
 Design: `docs/superpowers/specs/2026-10-22-rive-v4-design.md`.
 
-## `assets/rive/stage.riv` (v18, living room v19, train v20, costumes v21, later places v22, two places removed v23, small details v24, the hut's hearth v25)
+## `assets/rive/stage.riv` (v18, living room v19, train v20, costumes v21, later places v22, two places removed v23, small details v24, the hut's hearth v25, mood faces v26)
 
 The stage on the home screen: one artboard `Main` (832 x 1248, `Fit.cover`), state
 machine `Main`, view model `Ghibli`, with the place **and** the avatar. It replaces
@@ -57,6 +57,11 @@ range and who writes it: `docs/superpowers/specs/2026-12-24-ghibli-stage-design.
   (`foyer_lanterne`) and twelve sparks (`foyer_e0..11x`, `y`, `o`). Nothing loops by itself
   in the hearth any more. `vapeurImage` (0 to 23) picks the drawing of the steam, for the
   kettle and for the café's cup and machine. `cadre` now slides the hut too.
+- v26 gives moods their own face: `bendL`, `bendR` (-1..1, 0 by default, 1 up) bend each
+  corner of the mouth (left and right of the screen) over any `viseme`; `browTilt` (-1..1,
+  0 by default) turns the brows, 1 lifts their inner ends (worry), -1 drops them (anger).
+  The eyes go further: `gazeX` moves the pupils by 34 px and `gazeY` by 26 (24 and 16
+  before), so the app writes its idle and speaking looks 24/34 and 16/26 smaller.
 - Budget: at or under 5 MB (the campfire's flame alone is 126 drawings, 1 MB; the hut's
   72 drawings, half of one), and 1.2 MB for
   `assets/rive/stage/`.

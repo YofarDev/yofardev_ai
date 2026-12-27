@@ -332,12 +332,7 @@ class _FaceSection extends StatelessWidget {
     AvatarMood? mood;
     Viseme? viseme;
     if (face != null) {
-      for (final AvatarMood m in AvatarMood.values) {
-        if (LabFace.hasMood(face, m)) {
-          mood = m;
-          break;
-        }
-      }
+      mood = LabFace.moodOf(face);
       for (final Viseme v in Viseme.values) {
         if (LabFace.hasViseme(face, v)) {
           viseme = v;

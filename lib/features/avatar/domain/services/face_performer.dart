@@ -455,6 +455,11 @@ class FacePerformer {
   /// speaking, through the full-stop settle and after it.
   Viseme get currentViseme => _viseme;
 
+  /// The brows of the latest [step] without the mood's own: the beats of the
+  /// speech, a reaction to typing, the dip of a blink.
+  double get browBeat =>
+      (_innerUp.x + _outerUp.x) / 2 - 0.1 * blinkFollow(_clock - _blinkAt);
+
   /// A shorter span would only flicker: the mouth keeps its drawing through
   /// it (a closure always shows).
   static const Duration _shortestDrawn = Duration(milliseconds: 45);

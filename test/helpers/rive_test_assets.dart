@@ -11,11 +11,16 @@ import 'package:path/path.dart' as p;
 ///
 /// Every other key is served from the unit-test asset folder, as the default
 /// test handler does, so fonts and images still load (goldens need them).
-void serveFakeRiveAssets() {
+///
+/// The keys in [missing] are not bundled: loading them throws.
+void serveFakeRiveAssets({Set<String> missing = const <String>{}}) {
   final String? assetDir = io.Platform.environment['UNIT_TEST_ASSETS'];
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMessageHandler('flutter/assets', (ByteData? message) async {
         final String key = const StringCodec().decodeMessage(message)!;
+        if (missing.contains(key)) {
+          return null;
+        }
         if (key.startsWith('assets/rive/') && key.endsWith('.riv')) {
           return ByteData(4);
         }

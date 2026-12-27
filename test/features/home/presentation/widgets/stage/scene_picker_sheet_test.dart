@@ -14,6 +14,7 @@ import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
 import 'package:yofardev_ai/features/avatar/avatar.dart';
 import 'package:yofardev_ai/features/home/presentation/widgets/stage/scene_picker_sheet.dart';
 
+import '../../../../../helpers/rive_test_assets.dart';
 import '../../../stage_harness.dart';
 
 void main() {
@@ -156,10 +157,9 @@ void main() {
           }
           return ByteData.sublistView(file.readAsBytesSync());
         });
-    addTearDown(
-      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMessageHandler('flutter/assets', null),
-    );
+    // not a null handler: it would remove the test binding's own asset handler
+    // for every file sharing this isolate
+    addTearDown(serveFakeRiveAssets);
   }
 
   Finder fallbackOf(AvatarScene scene) =>

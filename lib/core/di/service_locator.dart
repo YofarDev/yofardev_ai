@@ -412,6 +412,8 @@ Future<void> setupServiceLocator({
     () => PerformanceDirector(
       now: DateTime.now,
       tabletWeather: getIt<TabletWeatherSource>().readings,
+      // the drawn stage has no props
+      idleProps: false,
     ),
   );
   getIt.registerLazySingleton<ComposerActivityService>(
@@ -500,6 +502,7 @@ Future<void> setupServiceLocator({
   );
   getIt.registerLazySingleton<AvatarCueService>(
     () => AvatarCueService(
+      lifecycle: getIt<AppLifecycleService>(),
       playbackService: getIt<TtsPlaybackService>(),
       animationService: getIt<AvatarAnimationService>(),
       streamingCues: getIt<ChatStreamingService>().streamingCues,

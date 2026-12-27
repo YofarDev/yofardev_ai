@@ -71,7 +71,12 @@ class AvatarChangeRequested {
     required this.newConfig,
     required this.configWithAnimation,
     required this.backgroundOnly,
+    this.playedForChat,
   });
+
+  /// Inline changes already reached the stage at sentence start. Persist
+  /// them only for the originating chat, without replaying the animation.
+  final String? playedForChat;
 
   /// Config to persist (raw values only, no animation specials).
   final AvatarConfig newConfig;

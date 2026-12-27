@@ -14,6 +14,7 @@ import '../../../domain/models/face_frame.dart';
 import '../../../domain/models/head_pose.dart';
 import '../../../domain/services/face_performer.dart';
 import '../../../domain/services/head_motion_solver.dart';
+import '../../../domain/services/stage_life/place_looks.dart';
 import '../../../domain/services/stage_life/stage_life.dart';
 import '../../../domain/services/stage_life/stage_life_frame.dart';
 import '../../bloc/avatar_state.dart';
@@ -521,26 +522,19 @@ class RiveStageViewState extends State<RiveStageView>
     _pending = 0;
 
     final bool speaking = widget.phase == TalkingPhase.speaking;
-    final ActionUnits au = face.au;
     final StageLifeFrame frame = _life.step(
       lifeStep,
       place: _nextPlace(),
       acting: StageActing(
+        mood: widget.avatarState.mood,
         speaking: speaking,
-        held:
-            widget.avatarState.headTarget != HeadTarget.zero ||
-            widget.avatarState.headTarget.reading,
+        held: _headHeld,
         yaw: _turn(pose.yaw),
         pitch: _turn(pose.pitch + face.nodPitch),
         roll: face.roll.clamp(-1.0, 1.0),
         gazeX: pose.eyeLeadYaw.clamp(-1.0, 1.0),
         gazeY: pose.eyeLeadPitch.clamp(-1.0, 1.0),
-        brow:
-            (((au.browInnerUp + au.browOuterUp) / 2 - au.browLower).clamp(
-              -1.0,
-              1.0,
-            ) *
-            _browRange),
+        brow: _browBeat().clamp(-1.0, 1.0) * _browRange,
         viseme: (performer?.currentViseme ?? Viseme.sil).index,
         blinkSerial: face.blinkSerial,
       ),
@@ -548,6 +542,25 @@ class RiveStageViewState extends State<RiveStageView>
     _write(frame);
     _report(frame);
   }
+
+  /// A place with its own looks keeps the head from the idle ladder.
+  bool get _headHeld {
+    final HeadTarget target = widget.avatarState.headTarget;
+    if (target.idle && placeLooks.containsKey(_place)) return false;
+    return target != HeadTarget.zero;
+  }
+
+  /// The brows without the mood's own, which [StageLife] draws.
+  double _browBeat() {
+    final FaceFrame? set = widget.faceOverride;
+    if (set == null) {
+      return widget.facePerformer?.browBeat ?? 0;
+    }
+    return _brows(set.au) - _brows(actionUnitsForMood(widget.avatarState.mood));
+  }
+
+  static double _brows(ActionUnits au) =>
+      (au.browInnerUp + au.browOuterUp) / 2 - au.browLower;
 
   /// The place to go to: the wanted one, or while its pictures load, the one
   /// already there. Once arrived, the pictures of the others are freed.

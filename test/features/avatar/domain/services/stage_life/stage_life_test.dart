@@ -424,7 +424,8 @@ void main() {
         acting: const StageActing(held: true, pitch: .8, gazeY: .8, yaw: -.6),
       );
       expect(f.numbers['lookY'], lessThan(-.6));
-      expect(f.numbers['gazeY'], lessThan(-.6));
+      // The file's eyes go further than the acting asks.
+      expect(f.numbers['gazeY'], lessThan(-.45));
       expect(f.numbers['lookX'], lessThan(-.4));
     });
 
@@ -460,7 +461,7 @@ void main() {
       expect(f.numbers['lookX'], lessThan(-.8));
     });
 
-    test('a mood shows in silence', () {
+    test('a brow beat shows in silence', () {
       final StageLife life = StageLife(seed: 1);
       final StageLife twin = StageLife(seed: 1);
       final double mood = _steps(

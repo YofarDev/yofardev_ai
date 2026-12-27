@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'place_looks.dart';
 import 'stage_life_frame.dart';
 
 // ---- settings
@@ -17,9 +18,20 @@ const double _restStiffness = 4.6, _touchStiffness = 9, _fingerStiffness = 15;
 // Seconds between the eyes leaving and the head leaving.
 const double _eyeLead = .1;
 const double _tiltChance = .28;
+// How much the head leans when it turns.
+const double _turnLean = .12;
 // Reactions.
 const double _crackChance = .35, _crackRest = 8;
 const double _gestureMin = 20, _gestureMax = 45, _yawnRest = 100;
+// A place with its own looks: how many of them are drawn at a time, the sighs,
+// and the way down a title (three steps, a rest, the next book).
+const int _bagSize = 40;
+const double _calmSighDepth = 1.4, _calmSighMin = 180, _calmSighMax = 360;
+const int _titleSteps = 3;
+const double _titleStep = .45, _titleDrop = .15, _bookGap = .12;
+const double _titleRestMin = .9, _titleRestMax = 1.8;
+// How far the eyes go with the pendulum, for a full swing.
+const double _pendulumEyes = .21;
 // Wind: nothing moves below the threshold.
 const double _windThreshold = .45;
 const int _strandCount = 5, _cordCount = 2;
@@ -78,6 +90,12 @@ class AvatarLife implements StageLifePart {
 
   final math.Random _random;
 
+  /// A mood shows on the face: no yawn, pout or raised brows over it.
+  bool moody = false;
+
+  /// The avatar looks at a finger or at what was just touched.
+  bool get follows => _priority;
+
   // ---- look
   _Spot _spot = _Spot.viewer;
   double _cx = 0, _cy = 0; // where the eyes go
@@ -88,6 +106,13 @@ class AvatarLife implements StageLifePart {
   final _Spring _headX = _Spring(), _headY = _Spring(), _roll = _Spring();
   double _eyesX = 0, _eyesY = 0, _saccadeX = 0, _saccadeY = 0;
   double _nextSaccade = 1;
+
+  // ---- the place's own looks (null: the campfire's)
+  StagePlace? _here;
+  List<PlaceLook>? _looks;
+  PlaceLook? _now;
+  final List<PlaceLook> _bag = <PlaceLook>[];
+  double _titleAge = 0, _titleRest = 0, _titleShift = 0;
 
   // ---- eyelids
   double _nextBlink = 2, _blink = 9, _sinceBlink = 9, _second = -1;
@@ -118,6 +143,7 @@ class AvatarLife implements StageLifePart {
   @override
   void advance(StageLifeFrame frame) {
     final double dt = math.min(frame.dt, .1);
+    _arrive(frame.place);
     _reactions(frame, dt);
     _look(frame, dt);
     _mimics(frame, dt);
@@ -135,6 +161,7 @@ class AvatarLife implements StageLifePart {
       (x - _cx) * (x - _cx) + (y - _cy) * (y - _cy),
     );
     _spot = spot;
+    _now = null;
     _cx = x;
     _cy = y;
     _share = share ?? _between(.65, .9);
@@ -143,7 +170,11 @@ class AvatarLife implements StageLifePart {
     _tilt = _random.nextDouble() < _tiltChance
         ? _between(.05, .13) * (_random.nextBool() ? 1 : -1)
         : _tilt * .25;
-    // A big change of look often comes with a blink.
+    _blinkOnJump(jump);
+  }
+
+  /// A big change of look often comes with a blink.
+  void _blinkOnJump(double jump) {
     if (jump > .24 &&
         _sinceBlink > _blinkSpacing &&
         _random.nextDouble() < _blinkOnShift) {
@@ -151,7 +182,91 @@ class AvatarLife implements StageLifePart {
     }
   }
 
+  /// Another place, another way to pass the time.
+  void _arrive(StagePlace place) {
+    if (place == _here) return;
+    final bool wasCalm = _looks != null;
+    _here = place;
+    _looks = placeLooks[place];
+    _bag.clear();
+    final bool calm = _looks != null;
+    if (calm == wasCalm) return;
+    if (calm) {
+      _mimicAtSigh = _Mimic.none;
+      _heavyFor = 0;
+    }
+    _nextSigh = calm
+        ? _between(_calmSighMin, _calmSighMax)
+        : _between(_sighMin, _sighMax);
+    _aim(_Spot.viewer, _between(2, 4));
+  }
+
+  /// The next look of the place, dealt like cards: the shares hold, and the
+  /// same one never comes twice in a row.
+  void _nextLook(List<PlaceLook> looks) {
+    if (_bag.every(_isNow)) {
+      final double all = looks.fold(
+        0,
+        (double sum, PlaceLook look) => sum + look.weight,
+      );
+      for (final PlaceLook look in looks) {
+        final int count = (_bagSize * look.weight / all).round();
+        _bag.addAll(List<PlaceLook>.filled(math.max(1, count), look));
+      }
+      _bag.shuffle(_random);
+    }
+    final PlaceLook look = _bag.removeAt(
+      _bag.indexWhere((PlaceLook look) => !_isNow(look)),
+    );
+    final double dx = look.x - _cx, dy = look.y - _cy;
+    _now = look;
+    _spot = _Spot.viewer; // none of the campfire's
+    _cx = look.x;
+    _cy = look.y;
+    _share = look.head;
+    _tilt = look.roll - look.x * look.head * _turnLean;
+    _lead = _eyeLead;
+    _hold = _between(look.min, look.max);
+    _titleAge = 0;
+    _titleShift = 0;
+    _titleRest = _between(_titleRestMin, _titleRestMax);
+    _blinkOnJump(math.sqrt(dx * dx + dy * dy));
+  }
+
+  /// Without a look of the place, the avatar looks at the user.
+  bool _isNow(PlaceLook look) =>
+      _now == null ? look.eyes == LookEyes.viewer : look == _now;
+
+  /// Where the eyes go, before their limits.
+  (double, double) _eyes(StageLifeFrame frame, double dt) {
+    final double x = (_cx - _headX.x) + _cx;
+    final double y = (_cy - _headY.x) + _cy;
+    final PlaceLook? look = _now;
+    switch (look?.eyes) {
+      case null || LookEyes.viewer:
+        return (x + _saccadeX, y + _saccadeY);
+      case LookEyes.still:
+        return (x, y);
+      case LookEyes.titles:
+        _titleAge += dt;
+        if (_titleAge > _titleSteps * _titleStep + _titleRest) {
+          _titleAge = 0;
+          _titleRest = _between(_titleRestMin, _titleRestMax);
+          _titleShift = _between(-_bookGap, _bookGap);
+        }
+        final int step = math.min(_titleSteps - 1, _titleAge ~/ _titleStep);
+        return (look!.eyesX + _titleShift, look.eyesY + _titleDrop * step);
+      case LookEyes.pendulum:
+        final double swing = frame.numbers['biblioBalancier'] ?? 0;
+        return (look!.eyesX + _pendulumEyes * swing, look.eyesY);
+    }
+  }
+
   void _nextSpot() {
+    if (_looks case final List<PlaceLook> looks) {
+      _nextLook(looks);
+      return;
+    }
     if (_spot != _Spot.viewer && _random.nextDouble() < .76) {
       _aim(_Spot.viewer, _between(2.2, 5));
       return;
@@ -258,10 +373,11 @@ class AvatarLife implements StageLifePart {
                   tipBack)
               .clamp(-.31, .31)
               .toDouble();
-      roll = _tilt + _tx * .12;
+      roll = _tilt + _tx * _turnLean;
       stiffness = _restStiffness;
-      gx = ((_cx - _headX.x) + _cx + _saccadeX).clamp(-.85, .85).toDouble();
-      gy = ((_cy - _headY.x) + _cy + _saccadeY).clamp(-.85, .85).toDouble();
+      final (double eyesX, double eyesY) = _eyes(frame, dt);
+      gx = eyesX.clamp(-.85, .85).toDouble();
+      gy = eyesY.clamp(-.85, .85).toDouble();
     }
     _priority = priority;
 
@@ -295,12 +411,12 @@ class AvatarLife implements StageLifePart {
   void _mimics(StageLifeFrame frame, double dt) {
     _mimicAge += dt;
     _sinceYawn += dt;
-    _nextMimic -= dt;
+    if (_looks == null) _nextMimic -= dt;
     if (_nextMimic <= 0 && !_priority) {
       _nextMimic = _between(_gestureMin, _gestureMax);
       final double draw = _random.nextDouble();
       // The yawn and the exhale wait for the next breath in, which will be big.
-      if (draw < .3 && _sinceYawn > _yawnRest) {
+      if (!moody && draw < .3 && _sinceYawn > _yawnRest) {
         _mimicAtSigh = _Mimic.yawn;
         _sinceYawn = 0;
       } else if (draw < .52) {
@@ -309,7 +425,10 @@ class AvatarLife implements StageLifePart {
         _play(draw < .76 ? _Mimic.brows : _Mimic.pout);
       }
     }
-    if (_priority || _mimicAge >= _mimic.duration) _mimic = _Mimic.none;
+    if (moody) _mimicAtSigh = _Mimic.none;
+    if (_priority || moody || _mimicAge >= _mimic.duration) {
+      _mimic = _Mimic.none;
+    }
 
     int mouth = 0;
     double brows = 0;
@@ -365,7 +484,7 @@ class AvatarLife implements StageLifePart {
     }
     if (_nextBlink <= 0) _startBlink();
 
-    _nextHeaviness -= dt;
+    if (_looks == null) _nextHeaviness -= dt;
     _heavyFor -= dt;
     if (_nextHeaviness <= 0) {
       _nextHeaviness = _between(35, 80);
@@ -373,7 +492,7 @@ class AvatarLife implements StageLifePart {
     }
     _heavy = glide(
       _heavy,
-      _heavyFor > 0 && !_priority ? _heavyLid : 0,
+      _heavyFor > 0 && !_priority && !moody ? _heavyLid : 0,
       1.2,
       dt,
     );
@@ -411,9 +530,12 @@ class AvatarLife implements StageLifePart {
     if (_mimicAtSigh != _Mimic.none || _nextSigh <= 0) {
       if (_mimicAtSigh != _Mimic.none) _play(_mimicAtSigh);
       _mimicAtSigh = _Mimic.none;
-      _nextSigh = _between(_sighMin, _sighMax);
+      final bool calm = _looks != null;
+      _nextSigh = calm
+          ? _between(_calmSighMin, _calmSighMax)
+          : _between(_sighMin, _sighMax);
       _cycle = _sighDuration;
-      _depth = _sighDepth;
+      _depth = calm ? _calmSighDepth : _sighDepth;
     } else {
       _cycle = _between(_cycleMin, _cycleMax);
       _depth = _between(_depthMin, _depthMax);

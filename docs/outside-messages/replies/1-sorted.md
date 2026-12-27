@@ -1,6 +1,6 @@
 # Reply to message 1 (moods), sorted
 
-Facts of 2026-12-26. Sorted the same day. Nothing below is in the product.
+Facts of 2026-12-26. Sorted the same day. **In the app since 2026-12-27: ideas 1, 2, 3, 4 and 6** (contract v26, [docs/avatar.md](../../avatar.md)). The rest is not.
 
 ![Seven moods: today, free changes only, six new controls](1-moods-faces.png)
 
@@ -48,8 +48,8 @@ RoboCop's light bars are neither kept nor refused: his helmet hides brows and ey
 ## If it is yes
 
 1. ~~Prove that the mouth bend works live on top of speech.~~ Done, see below.
-2. Add mouth bend and brow tilt to the Rive file, with the wider gaze.
-3. Write the mood table in the app: silent mouth, eyelids, gaze, head. Filter the idle gestures.
+2. ~~Add mouth bend and brow tilt to the Rive file, with the wider gaze.~~ Done.
+3. ~~Write the mood table in the app: silent mouth, eyelids, gaze, head. Filter the idle gestures.~~ Done: `MoodFace` in `stage_life/mood_life.dart`.
 4. Show the seven faces to a few people.
 5. Add the sideways shift, then blush if you like it. Smiling eyes and tilted eyelids only if a mood still fails.
 6. Fading over time, then costumes and reduced motion.
@@ -68,7 +68,17 @@ RoboCop's light bars are neither kept nor refused: his helmet hides brows and ey
 | Batman, RoboCop, Singularity, head turned and lowered (sad only) | The bend follows |
 | File size | Under 1 KB more, on 4.3 MB (measured on the first version, which has two fewer groups) |
 
-Not measured: frame time on a phone, and real speech in the app.
+Not measured: frame time on a phone.
+
+## In the app (2026-12-27)
+
+One spoken reply per mood, in the macOS app with its real voice, filmed: the seven faces show, the corners stay bent while he speaks, and the face settles again after the last word.
+
+| Check | Result |
+| --- | --- |
+| Neutral, old file against new, 7 poses | Identical, pixel for pixel |
+| Smile with the hoodie, Batman, RoboCop, Singularity | Reads on all four |
+| Time per frame, profile build, busy Mac (95th percentile) | 1.6 to 2.1 ms, moods and neutral alike; 60 images a second leave 16.7 |
 
 **Recipe**, for `rive/ghibli/gen.py`:
 

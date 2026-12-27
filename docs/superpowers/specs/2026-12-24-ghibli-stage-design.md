@@ -35,7 +35,8 @@ campfire (`scene.onStage`), which is also the new default.
 ## View model `Ghibli`
 
 Numbers: `lookX lookY roll gazeX gazeY` (-1..1, x to the right of the screen, **y
-down**), `blink` (-1 open, 1 closed), `brow` (-1..1), `viseme` (`Viseme.index`, the
+down**), `blink` (-1 open, 1 closed), `brow`, `browTilt` (-1..1, 1 worried, -1 angry), `bendL`
+`bendR` (-1..1, the corners of the mouth, 1 up), `viseme` (`Viseme.index`, the
 same order), `fire`, `vent`, `feu*`, `hibou_*`, `avatar_*` (the lives write these),
 `bgRefuge`, `bgSalon` (0..1, the hut covers the campfire, the living room
 covers both), `bgTrain` (0..1, covers them all), `lumiereGauche` (0..1, the light on

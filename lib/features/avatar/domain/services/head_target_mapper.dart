@@ -33,14 +33,22 @@ const double kCaretYawSpan = 0.4;
 ///   ((x − 0.5) × 0.4), looking down at the composer.
 /// - A held prop (the tablet or the newspaper) overrides the gaze: (0.6, −0.5),
 ///   reading.
+/// - [idle]: nobody asked for this look, the idle ladder did; it marks the
+///   glances and the held prop ([HeadTarget.idle]).
 /// - `point(x, y)` with normalized 0..1 screen coordinates.
 HeadTarget headTargetFor(
   GazeTarget gaze, {
   String? activeTool,
   AvatarProp prop = AvatarProp.none,
+  bool idle = false,
 }) {
   if (prop != AvatarProp.none) {
-    return const HeadTarget(kTabletYaw, kToolPitch, reading: true);
+    return HeadTarget(
+      kTabletYaw,
+      kToolPitch,
+      reading: true,
+      idle: idle && activeTool == null,
+    );
   }
   return switch (gaze) {
     GazeUser() => HeadTarget.zero,
@@ -52,6 +60,7 @@ HeadTarget headTargetFor(
     GazeAway(:final double angle) => HeadTarget(
       angle.clamp(-1.0, 1.0),
       kThinkingPitch,
+      idle: idle,
     ),
     GazeCaret(:final double x) => HeadTarget(
       (x.clamp(0.0, 1.0) - 0.5) * kCaretYawSpan,
