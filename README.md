@@ -30,7 +30,7 @@ Captures from the iOS simulator, with scripted captions.
 
 ### A character and a living stage
 
-- **Hand-painted Rive avatar:** breathing, blinking, head movement, a wave and speech-driven lip sync, lit by the place they are in.
+- **Hand-painted Rive avatar:** breathing, blinking, head movement, a wave, moods that show on the face and speech-driven lip sync, lit by the place they are in.
 - **Ten places:** campfire, living room, mountain hut, train compartment, library, café, beach, forest cabin, spaceship and greenhouse.
 - **Things to touch:** stir the embers, switch the lamp off and watch the light change on the avatar, close the train curtains. The owl, the cat and other residents react, and each place has its own ambient sound.
 - **Costumes:** Batman, RoboCop and the Singularity, each with its own movement and voice.
@@ -56,7 +56,7 @@ Install an Android APK from [Releases](https://github.com/YofarDev/yofardev_ai/r
 1. Open the stage's **More menu → Settings**.
 2. In **Task LLM Configuration**, add an LLM configuration with your provider's base URL, model name, and API key (if required), then select it for the assistant. Use an OpenAI-compatible endpoint that supports streaming chat completions and JSON responses; use a model with tool support for function calling, or turn **Use tools** off in its configuration (small local models often call them for no reason).
 3. Check the voice status in Settings. The bundled Phonon model is installed and loaded in the background on first launch; once ready, speech generation works offline. LLM replies still need access to your chosen server.
-4. Optionally open **Function Calling Configuration**, enter credentials for the services you want, and enable them:
+4. Optionally open **Function Calling**, enter credentials for the services you want, and enable them:
 
    | Service | Configuration |
    | --- | --- |
@@ -98,7 +98,7 @@ dart run build_runner build --delete-conflicting-outputs
 flutter gen-l10n
 ```
 
-The bundled `.riv` files are ready to use. The stage is built from painted layers: see the [stage source guide](rive/ghibli/README.md) (`rive/ghibli/build.sh`, requires `uv` and `myotion`) and the [asset contract](rive/CONTRACT.md). The other `.riv` files (UI controls and the earlier vector art) are described in the [Rive source guide](rive/README.md).
+The bundled `.riv` files are ready to use. The stage is built from painted layers: see the [stage source guide](rive/ghibli/README.md) (`rive/ghibli/build.sh`, requires `uv` and `myotion`) and the [asset contract](rive/CONTRACT.md). The animated UI controls have their own `.riv` file, described in the [Rive source guide](rive/README.md).
 
 ## Platforms and limitations
 
