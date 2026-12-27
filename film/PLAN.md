@@ -21,7 +21,7 @@ It replaces the November 2026 film, which shows the vector avatar. No footage is
 | Decision | Choice |
 |---|---|
 | Palette, type | Ink `#16121D`, the current place's accent; Fraunces (display), Manrope (labels), both bundled in the app |
-| Framing | A plain phone frame, large; tight crops on the hand-drawn details; the place's own colours blurred behind |
+| Framing | A plain phone frame, large; tight crops on the animated details; the place's own colours blurred behind |
 | Signature move | The frame's light follows the scene: lamp off, the whole picture dims |
 | Motion | Cuts on touches and words. Slow pushes. One whole-picture hit (the lightning) |
 | Sound | The app's ambiences and touch sounds lead; score light, silent in the library, full in the tour |
@@ -38,7 +38,7 @@ It replaces the November 2026 film, which shows the vector avatar. No footage is
 | 17–23 | 0:40 | touch → groove | Quick cuts, one touch each: owl, kettle, train curtain, café window, gull, squirrel, greenhouse plant | "Go on, touch things." | `touch_*` |
 | 24–27 | 0:57 | storm → breakdown | Library at night. Rain, the pendulum, him. Lightning, then thunder | none | `storm` |
 | 28–39 | 1:07 | tour → build, climax | "Show me what you can do." One uncut take | "One reply. One take." | `tour` |
-| 40–43 | 1:37 | hood → verse | The painting comes apart into its real layers; facts | "Hand-drawn. Ten places." / "Voice on the device." / "Any LLM you like." | layers |
+| 40–43 | 1:37 | hood → verse | The painting comes apart into its real layers; facts | "Ten places. One Rive file." / "Voice on the device." / "Any LLM you like." | layers |
 | 44–48 | 1:47 | finale → finale | Campfire: "Goodnight." End card on the last chord | "Open source" + repository address | `goodnight` |
 
 ## Lines
@@ -66,6 +66,6 @@ Not promised on screen: held props, other clothes, seasons, weather outside. The
 ## Music
 
 `storybook` score, new section map, same 96 BPM. Quiet: bars 1–3 and 24–27. Loud: 28–39.
-Suno-style prompt for a drop-in: *"warm hand-drawn animation score, 96 BPM, D major, felt piano,
+Suno-style prompt for a drop-in: *"warm animated-film score, 96 BPM, D major, felt piano,
 pizzicato strings, clarinet, light brushes, near silence at 0:57, joyful full strings from 1:07,
 soft resolve at 1:47, instrumental"*.

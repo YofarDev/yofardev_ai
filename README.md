@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/YofarDev/yofardev_ai/actions/workflows/ci.yml/badge.svg)](https://github.com/YofarDev/yofardev_ai/actions/workflows/ci.yml)
 
-An open-source Flutter app that gives an AI assistant a voice, a hand-painted avatar, and places to live in. Type a message or use speech input on supported platforms; the assistant streams its reply, speaks it aloud, and acts along with the conversation.
+An open-source Flutter app that gives an AI assistant a voice, an animated avatar, and places to live in. Type a message or use speech input on supported platforms; the assistant streams its reply, speaks it aloud, and acts along with the conversation.
 
 [Android releases](https://github.com/YofarDev/yofardev_ai/releases) · [Web demo](https://yofardev-ai.web.app) (limited features) · [Buy me some tokens on Ko-fi](https://ko-fi.com/yofardev)
 
@@ -30,7 +30,7 @@ Captures from the iOS simulator, with scripted captions.
 
 ### A character and a living stage
 
-- **Hand-painted Rive avatar:** breathing, blinking, head movement, a wave, moods that show on the face and speech-driven lip sync, lit by the place they are in.
+- **Animated Rive avatar:** breathing, blinking, head movement, a wave, moods that show on the face and speech-driven lip sync, lit by the place they are in.
 - **Ten places:** campfire, living room, mountain hut, train compartment, library, café, beach, forest cabin, spaceship and greenhouse.
 - **Things to touch:** stir the embers, switch the lamp off and watch the light change on the avatar, close the train curtains. The owl, the cat and other residents react, and each place has its own ambient sound.
 - **Costumes:** Batman, RoboCop and the Singularity, each with its own movement and voice.
