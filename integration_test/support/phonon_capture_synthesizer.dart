@@ -9,7 +9,7 @@ import 'package:yofardev_ai/features/sound/sound.dart';
 /// A [TtsSynthesizer] that speaks with the app's real bundled voice (Phonon,
 /// Trevor in English, Marius in French) and keeps a copy of every WAV for the
 /// capture's mux, so the showcase speaks with the production engine while
-/// `wow_capture` still gets its audio list.
+/// `film_capture_test` still gets its audio list.
 ///
 /// [ensureReady] waits for the engine the app booted with to finish loading
 /// the model bundled in the app's assets.

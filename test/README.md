@@ -19,8 +19,8 @@ architecture and DI smoke tests). Line coverage for the logic layers:
 | `test/helpers/` | `golden_test_helper.dart` (fonts + theme wrapper), `rive_test_assets.dart` (`serveFakeRiveAssets()`) |
 | `test/**/goldens/` | golden PNGs — see `golden_tests_README.md`; regenerate only on intentional visual change |
 | `tool/` | critic/trace harnesses (face–speech, body language, a11y dump) — run with env-var args, not part of `fverify.sh` |
-| `integration_test/` | device/emulator tests, several manual-gated (Phonon capture voice, wow captures, frame cost) — see `AGENTS.md` |
-| `rive/tools/tests/` | the Python suite for the Rive asset pipeline (gated by `./scripts/frive.sh`) |
+| `integration_test/` | device/emulator tests, several manual-gated (on-device voice, film captures, frame cost) — see `docs/rive-pipeline.md` |
+| `rive/tools/tests/` | tests of the sound generator (`uv run --with pytest --with numpy pytest rive/tools/tests`) |
 
 ## Harnesses (reuse before writing a new rig)
 

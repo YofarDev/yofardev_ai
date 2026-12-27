@@ -47,8 +47,8 @@ import './stage/stage_top_bar.dart';
 ///   which carries the live caption whenever it can.
 ///
 /// [speech] and [composerActivity] go to the composer; [onStartDemo] to the
-/// More menu. The drawn stage has no depth planes, weather or NPC: it does
-/// not feed [parallax], [world] or [npc].
+/// More menu. The drawn stage has no depth planes or weather: it does not
+/// feed [parallax] or [world].
 ///
 /// [quality] gates the stage per tier (the Rive file,
 /// the bubble and the mouth anchor's cadence follow its tier), starts
@@ -63,7 +63,6 @@ class HomeContentStack extends StatefulWidget {
     this.world,
     this.facePerformer,
     this.camera,
-    this.npc,
     this.foley,
     this.beds,
     this.lifecycle,
@@ -86,10 +85,6 @@ class HomeContentStack extends StatefulWidget {
 
   /// Frames the Rive stage, chrome excluded (null: always the whole stage).
   final CameraDirector? camera;
-
-  /// The scene NPC's behaviour (null: it rests): hears the scene, the
-  /// talking phase, reduce motion and the pokes from here.
-  final NpcDirector? npc;
 
   /// Foley and haptics: the avatar's `foley` events and every tap on a prop
   /// or the avatar (null: silent).

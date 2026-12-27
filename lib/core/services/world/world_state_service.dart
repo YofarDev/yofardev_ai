@@ -22,7 +22,7 @@ class WorldStateService {
     _recompute();
   }
 
-  /// `SceneVM.moonPhase` default: the moon as drawn before contract v12.
+  /// No phase given: a full moon as drawn.
   static const double _moonAsDrawn = -1;
 
   /// Values closer than this to the current one do not notify.
@@ -64,20 +64,19 @@ class WorldStateService {
   /// 1 at sunrise and sunset, 0 an hour away from them.
   ValueListenable<double> get dusk => _dusk;
 
-  /// The moon's phase for `SceneVM.moonPhase`: 0 new, 0.25 first quarter, 0.5
-  /// full, 0.75 last quarter; -1 draws the moon as it was before v12 (only
-  /// a hand-set value gives that). From the calendar ([SkyCalendar]) and the
+  /// The moon's phase: 0 new, 0.25 first quarter, 0.5 full, 0.75 last
+  /// quarter; -1 for none (only a hand-set value gives that). From the calendar ([SkyCalendar]) and the
   /// hemisphere of the last own-location report (south: mirrored).
   ValueListenable<double> get moonPhase => _moonPhase;
 
   /// 1 from 1 December to 6 January (the local date), else 0.
   ValueListenable<double> get festive => _festive;
 
-  /// Spring's dressing (contract v14 `SceneVM.spring`), 0..1 from the local
+  /// How much it is spring, 0..1 from the local
   /// date ([SkyCalendar.season]; autumn's window south of the equator).
   ValueListenable<double> get spring => _spring;
 
-  /// Autumn's dressing (contract v14 `SceneVM.autumn`), 0..1, like [spring].
+  /// How much it is autumn, 0..1, like [spring].
   ValueListenable<double> get autumn => _autumn;
 
   /// The wind at the user's own location, 0 (calm) to 1 (12 m/s or more),

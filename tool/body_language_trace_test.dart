@@ -2,7 +2,7 @@
 // (fixed sentences, cues and timings, a fake clock) played through the real
 // PerformanceDirector, FacePerformer, HeadMotionSolver and IdleLadder for
 // each of the eight personas; it writes a markdown table to
-// rive/review/m10/personas/trace.md (or PERSONA_OUT):
+// build/traces/personas.md (or PERSONA_OUT):
 //
 //   flutter test tool/body_language_trace_test.dart
 //
@@ -10,7 +10,7 @@
 // syllable per 200 ms, stresses and pitch peaks on a fixed pattern) and the
 // playback events are sent in the order TtsPlaybackService sends them, the
 // director fed as AvatarCueService feeds it. The face and the head are
-// stepped at 60 fps as RiveAvatarView steps them (face first, the solver
+// stepped at 60 fps as RiveStageView steps them (face first, the solver
 // following the face, the head target from the director's gaze and prop);
 // the idle that follows is stepped at 10 fps.
 import 'dart:async';
@@ -350,8 +350,7 @@ String _onset(_Stats s, int stage) {
 void main() {
   test('persona body-language trace', () {
     final String out =
-        Platform.environment['PERSONA_OUT'] ??
-        'rive/review/m10/personas/trace.md';
+        Platform.environment['PERSONA_OUT'] ?? 'build/traces/personas.md';
     final StringBuffer md = StringBuffer()
       ..writeln('# Persona body-language trace (M10 ruling 11)')
       ..writeln()
@@ -377,7 +376,7 @@ void main() {
     md
       ..writeln()
       ..writeln(
-        'Lean, pitch and roll are the written `AvatarVM` values over the '
+        'Lean, pitch and roll are the values of the frame over the '
         'typing and the reply (pitch = head solver + the face\'s nod, as the '
         'avatar view writes it). Nods: dips of the face pitch ≥ '
         '$_nodDip below the posture (stress nods, backchannel nods, the '

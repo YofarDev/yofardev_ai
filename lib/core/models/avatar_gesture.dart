@@ -1,7 +1,5 @@
-/// Gestures the avatar plays. Names mirror `rive/CONTRACT.md`
-/// (`AvatarVM.gestureId`); v11 appends `thumbsUp`, `count` and `grab` (the
-/// journey's jacket reach), v13 `signature` (the worn costume's signature
-/// move, played by the app when a costume is put on).
+/// Gestures the avatar plays. The stage draws [llmCues] (the wave, and the
+/// moves of the head); any other ends at once. The names are stored in chats.
 enum AvatarGesture {
   wave,
   laugh,

@@ -207,12 +207,12 @@ def glow(pool: ThreadPoolExecutor) -> None:
     phases = ("idle", "generating", "speaking")
     futs = {(s, ph): pool.submit(glow_layers, f"--data=phase={ph}", 91, f"glow_{s}_{ph}", SCENE_ACCENT[s])
             for s in SCENES for ph in phases}
-    scene_imgs = {s: pool.submit(shot, ROOT / "rive" / "scenes" / s, "Scene", WORK / "shots" / f"scene_{s}.png",
-                                 "--advance=1", (1080, 1920)) for s in SCENES}
+    scene_imgs = {s: Image.open(ROOT / "assets" / "rive" / "posters" / f"{s}.webp").convert("RGB")
+                  .resize((1080, 1920), Image.LANCZOS) for s in SCENES}
     rows, zooms, report = [], [], []
     worst_border, all_mono = 0, True
     for s in SCENES:
-        bg = scene_imgs[s].result().crop((60, 1500, 1020, 1900)).resize((480, 200), Image.LANCZOS)
+        bg = scene_imgs[s].crop((60, 1500, 1020, 1900)).resize((480, 200), Image.LANCZOS)
         row = []
         for ph in phases:
             k, w = futs[(s, ph)].result()

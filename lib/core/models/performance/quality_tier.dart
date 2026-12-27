@@ -9,12 +9,6 @@ enum QualityTier {
   high,
   ultra;
 
-  /// Feathered hair/fur cards.
-  bool get allowsFeather => this != QualityTier.low;
-
-  /// Full-screen shader effects.
-  bool get allowsShaders => this == QualityTier.ultra;
-
   /// Per-scene particle budget.
   int get particleBudget => switch (this) {
     QualityTier.low => 0,
@@ -45,19 +39,8 @@ enum QualityTier {
     return result;
   }
 
-  /// Whether the scene's `SceneFront` artboard (the weather in front of the
-  /// avatar) may be created (low: never).
-  bool get allowsSceneFront => this != QualityTier.low;
-
-  /// Whether the parallax is written and its sensors run (low: neither).
-  bool get allowsParallax => this != QualityTier.low;
-
   /// Whether the camera pushes in slowly during a sentence (low: cuts only).
   bool get allowsCameraCreep => this != QualityTier.low;
-
-  /// Whether the wardrobe's colour variants are drawn (low: the garment's
-  /// own colour).
-  bool get allowsTints => this != QualityTier.low;
 
   /// Whether the speech bubble is placed once per sentence, like reduce
   /// motion, instead of following the mouth (low).

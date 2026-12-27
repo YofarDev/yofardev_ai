@@ -10,7 +10,7 @@ import 'package:flutter/widgets.dart';
 /// binding reports an accessibility change
 /// (`WidgetsBindingObserver.didChangeAccessibilityFeatures`), so the
 /// services that are not widgets (the parallax source, the idle ladder, the
-/// camera and NPC directors, the journeys) follow the switch without a
+/// camera director, the journeys) follow the switch without a
 /// restart. Widgets keep reading `MediaQuery.disableAnimationsOf`, which
 /// follows the same flag.
 ///

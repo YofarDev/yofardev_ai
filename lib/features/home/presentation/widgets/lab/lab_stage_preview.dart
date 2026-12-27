@@ -37,8 +37,6 @@ class LabStageExtras extends InheritedWidget {
     required this.parallax,
     this.rain,
     this.fog,
-    this.npc,
-    this.npc2,
     this.moonPhase,
     this.festive,
     this.spring,
@@ -59,13 +57,6 @@ class LabStageExtras extends InheritedWidget {
 
   /// The world's fog (contract v11), written to the scene; null: clear.
   final ValueListenable<double>? fog;
-
-  /// A hand-set NPC pose (contract v11); null: the NPC rests.
-  final NpcIntent? npc;
-
-  /// A hand-set second-slot pose (contract v12, the gulls); null: the live
-  /// gull tree is not running in the lab, so they stay away.
-  final NpcIntent? npc2;
 
   /// The world's moon phase and December dressing (contract v12), written to
   /// the scene; null: the moon as drawn, no dressing.
@@ -97,8 +88,6 @@ class LabStageExtras extends InheritedWidget {
       parallax != oldWidget.parallax ||
       rain != oldWidget.rain ||
       fog != oldWidget.fog ||
-      npc != oldWidget.npc ||
-      npc2 != oldWidget.npc2 ||
       moonPhase != oldWidget.moonPhase ||
       festive != oldWidget.festive ||
       spring != oldWidget.spring ||
@@ -287,8 +276,6 @@ class _LabStagePreviewState extends State<LabStagePreview>
                           parallax: config.parallax,
                           rain: widget.world?.rain,
                           fog: widget.world?.fog,
-                          npc: config.npc,
-                          npc2: config.npc2,
                           moonPhase: widget.world?.moonPhase,
                           festive: widget.world?.festive,
                           spring: widget.world?.spring,
@@ -336,7 +323,7 @@ class _LabStagePreviewState extends State<LabStagePreview>
 
 /// The real stage: the drawn Rive file, showing the lab's scene, phase and
 /// hand-set face. Of [LabStageExtras] it follows the prop, the wardrobe tints
-/// and the tier; the drawn stage has no parallax, weather, season or NPC.
+/// and the tier; the drawn stage has no parallax, weather or season.
 class LabRiveStage extends StatelessWidget {
   const LabRiveStage({
     super.key,

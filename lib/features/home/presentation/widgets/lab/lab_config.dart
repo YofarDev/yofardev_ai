@@ -36,8 +36,6 @@ class LabConfig {
     this.prop = AvatarProp.none,
     this.parallax,
     this.shot = Shot.wide,
-    this.npc,
-    this.npc2,
     this.costume = AvatarCostume.none,
     this.topTint = AvatarTint.none,
     this.hatTint = AvatarTint.none,
@@ -83,14 +81,6 @@ class LabConfig {
   /// The camera framing of the stage, cut to by hand.
   final Shot shot;
 
-  /// A hand-set scene NPC pose (contract v11 `npc`, `npcX`, `npcLook`); null
-  /// leaves the NPC at rest.
-  final NpcIntent? npc;
-
-  /// A hand-set second-slot pose (contract v12 `npc2`, `npc2X`, `npc2Look`:
-  /// the beach's gulls); null leaves them to the live tree.
-  final NpcIntent? npc2;
-
   /// What the stage avatar wears (contract v21).
   final AvatarCostume costume;
 
@@ -102,8 +92,7 @@ class LabConfig {
   static const double maxRadiusScale = 3;
 
   /// Copy with the given fields replaced. Pass `null` explicitly to clear
-  /// [accentHueOverride], [radiusScaleOverride], [face], [parallax] or
-  /// [npc] or [npc2].
+  /// [accentHueOverride], [radiusScaleOverride], [face], or [parallax].
   LabConfig copyWith({
     AvatarScene? scene,
     LabLayout? layout,
@@ -117,8 +106,6 @@ class LabConfig {
     AvatarProp? prop,
     Object? parallax = _keep,
     Shot? shot,
-    Object? npc = _keep,
-    Object? npc2 = _keep,
     AvatarCostume? costume,
     AvatarTint? topTint,
     AvatarTint? hatTint,
@@ -142,8 +129,6 @@ class LabConfig {
           ? this.parallax
           : parallax as Offset?,
       shot: shot ?? this.shot,
-      npc: identical(npc, _keep) ? this.npc : npc as NpcIntent?,
-      npc2: identical(npc2, _keep) ? this.npc2 : npc2 as NpcIntent?,
       costume: costume ?? this.costume,
       topTint: topTint ?? this.topTint,
       hatTint: hatTint ?? this.hatTint,
@@ -165,20 +150,6 @@ class LabConfig {
         ? null
         : <String, double>{'x': parallax!.dx, 'y': parallax!.dy},
     'shot': shot.name,
-    'npc': npc == null
-        ? null
-        : <String, Object>{
-            'npc': npc!.npc.name,
-            'npcX': npc!.npcX,
-            'npcLook': npc!.npcLook,
-          },
-    'npc2': npc2 == null
-        ? null
-        : <String, Object>{
-            'npc': npc2!.npc.name,
-            'npcX': npc2!.npcX,
-            'npcLook': npc2!.npcLook,
-          },
     'costume': costume.name,
     'topTint': topTint.name,
     'hatTint': hatTint.name,
@@ -197,8 +168,6 @@ class LabConfig {
     'prop',
     'parallax',
     'shot',
-    'npc',
-    'npc2',
     'costume',
     'topTint',
     'hatTint',
@@ -240,49 +209,10 @@ class LabConfig {
       prop: _enum(json, 'prop', AvatarProp.values, initial.prop),
       parallax: json['parallax'] == null ? null : _parallax(json['parallax']),
       shot: _enum(json, 'shot', Shot.values, initial.shot),
-      npc: json['npc'] == null ? null : _npc(json['npc']),
-      npc2: json['npc2'] == null ? null : _npc2(json['npc2']),
       costume: _enum(json, 'costume', AvatarCostume.values, initial.costume),
       topTint: _enum(json, 'topTint', AvatarTint.values, initial.topTint),
       hatTint: _enum(json, 'hatTint', AvatarTint.values, initial.hatTint),
     );
-  }
-
-  /// Parses the `npc` object: `npc` (a state name, default rest), `npcX`
-  /// (0..1) and `npcLook` (−1..1), each optional (0); anything else throws a
-  /// [FormatException].
-  static NpcIntent _npc(Object? value) {
-    if (value is! Map<String, Object?>) {
-      throw FormatException('"npc" must be an object, got $value');
-    }
-    for (final String key in value.keys) {
-      if (key != 'npc' && key != 'npcX' && key != 'npcLook') {
-        throw FormatException('Unknown npc key "$key"');
-      }
-    }
-    return NpcIntent(
-      npc: _enum(value, 'npc', NpcState.values, NpcState.rest),
-      npcX: value.containsKey('npcX') ? _number(value, 'npcX', 0, 1) : 0,
-      npcLook: value.containsKey('npcLook')
-          ? _number(value, 'npcLook', -1, 1)
-          : 0,
-    );
-  }
-
-  /// Parses `npc2`: a state name alone (`"react"`; `move` stands halfway,
-  /// `npc2X` 0.5, every other state at the landed spot, 0) or the object of
-  /// [_npc]. Anything else throws a [FormatException].
-  static NpcIntent _npc2(Object? value) {
-    if (value is String) {
-      final NpcState state = _enum(
-        <String, Object?>{'npc': value},
-        'npc',
-        NpcState.values,
-        NpcState.away,
-      );
-      return NpcIntent(npc: state, npcX: state == NpcState.move ? 0.5 : 0);
-    }
-    return _npc(value);
   }
 
   /// Parses the `parallax` object: `x` and `y`, each -1..1 (a missing axis
@@ -381,8 +311,6 @@ class LabConfig {
       other.prop == prop &&
       other.parallax == parallax &&
       other.shot == shot &&
-      other.npc == npc &&
-      other.npc2 == npc2 &&
       other.costume == costume &&
       other.topTint == topTint &&
       other.hatTint == hatTint;
@@ -401,8 +329,6 @@ class LabConfig {
     prop,
     parallax,
     shot,
-    npc,
-    npc2,
     costume,
     topTint,
     hatTint,
@@ -412,8 +338,8 @@ class LabConfig {
   String toString() => 'LabConfig(${toJson()})';
 }
 
-/// The lab's face controls (contract v6): every number of a lab face goes by
-/// its `AvatarVM` name. A lab face never auto-blinks (a still pose for
+/// The lab's face controls: every number goes by its name.
+/// A lab face never auto-blinks (a still pose for
 /// screenshots) and has no nod; its `blinkSerial` is `blink` in JSON.
 abstract final class LabFace {
   /// The 14 action units, 0..1.

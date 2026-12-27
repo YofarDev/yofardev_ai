@@ -4,10 +4,7 @@ import '../../models/avatar_scene.dart';
 import '../../models/performance/light_rig.dart';
 import 'app_palette.dart';
 
-/// The light rig of each scene: the single Dart mirror of
-/// `rive/tools/art_bible.py` `SCENES` (a Python test keeps `AppPalette` equal
-/// to it). The key direction is a viewer-space vector, `cos`/`sin` of the art
-/// bible's angle rounded to 3 digits. The UI reads this static rig, never the
+/// The light rig of each scene. The key direction is a viewer-space vector. The UI reads this static rig, never the
 /// flicker (`ScenePalette.glassTint` / `captionInk`).
 abstract final class SceneLights {
   static const double _rimIntensity = 0.35;

@@ -110,18 +110,6 @@ void main() {
       ]);
     });
 
-    test('allowsFeather on high and ultra only', () {
-      expect(QualityTier.low.allowsFeather, isFalse);
-      expect(QualityTier.high.allowsFeather, isTrue);
-      expect(QualityTier.ultra.allowsFeather, isTrue);
-    });
-
-    test('allowsShaders on ultra only', () {
-      expect(QualityTier.low.allowsShaders, isFalse);
-      expect(QualityTier.high.allowsShaders, isFalse);
-      expect(QualityTier.ultra.allowsShaders, isTrue);
-    });
-
     test('particle budgets are 0 / 40 / 120', () {
       expect(QualityTier.low.particleBudget, 0);
       expect(QualityTier.high.particleBudget, 40);

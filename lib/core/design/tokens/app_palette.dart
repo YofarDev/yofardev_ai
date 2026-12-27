@@ -28,8 +28,7 @@ class AppPalette {
   /// [livingRoomAccent] at the look's 35 % glow alpha (0x59).
   static const Color livingRoomGlow = Color(0x59F4B860);
 
-  // Scene light rigs (mirror of `rive/tools/art_bible.py` SCENES; one hex
-  // literal per line, a Python test parses them). Colours are ARGB.
+  // Scene light rigs (`SceneLights`). Colours are ARGB.
   static const Color livingRoomKey = Color(0xFFFFD49A);
   static const Color livingRoomRim = Color(0xFF9FB8E6);
   static const Color livingRoomAmbient = Color(0xFF2C3346);

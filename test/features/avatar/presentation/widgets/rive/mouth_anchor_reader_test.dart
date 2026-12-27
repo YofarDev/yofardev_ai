@@ -3,10 +3,6 @@ import 'package:rive/rive.dart';
 import 'package:yofardev_ai/features/avatar/presentation/widgets/rive/mouth_anchor_reader.dart';
 
 void main() {
-  test('the contract v13 node name', () {
-    expect(MouthAnchorReader.node, 'MouthAnchor');
-  });
-
   test('reads the world translation in artboard px', () {
     final Mat2D world = Mat2D.fromTranslate(400, 480);
     expect(

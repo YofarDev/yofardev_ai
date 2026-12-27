@@ -1,7 +1,7 @@
 // The semantics tree a screen reader walks on Home
 // (the stage in livingRoom and in forestCabin) and on the scene picker,
 // dumped with `debugDumpSemanticsTree` in traversal order into
-// `rive/review/m11/a11y/`.
+// `build/traces/a11y/`.
 //
 //   flutter test tool/a11y_semantics_dump_test.dart
 //
@@ -22,7 +22,7 @@ import 'package:yofardev_ai/features/home/presentation/widgets/home_content_stac
 import '../test/features/home/stage_harness.dart';
 import '../test/helpers/rive_test_assets.dart';
 
-const String _outDir = 'rive/review/m11/a11y';
+const String _outDir = 'build/traces/a11y';
 
 /// The semantics tree, in traversal order, as `debugDumpSemanticsTree`
 /// prints it, then every labelled node's custom actions and value.

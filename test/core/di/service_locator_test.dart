@@ -77,8 +77,6 @@ void main() {
     expect(getIt<WorldStateService>(), same(getIt<WorldStateService>()));
     expect(getIt<WorldStateService>().rain.value, 0);
     expect(getIt<TabletWeatherSource>(), same(getIt<TabletWeatherSource>()));
-    expect(getIt<NpcDirector>(), same(getIt<NpcDirector>()));
-    expect(getIt<NpcFeed>(), isNotNull);
     expect(getIt<SoundEffectsSetting>().enabled.value, isTrue);
     expect(getIt<FoleyService>(), same(getIt<FoleyService>()));
     expect(getIt<AmbientBedService>().cracklePlaying, isFalse);

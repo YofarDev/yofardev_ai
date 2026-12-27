@@ -63,8 +63,8 @@ class PlaceLook {
 
 /// The places with their own idle life: few, long looks at what is there, no
 /// gesture without a cause and rare sighs. The other places share the
-/// campfire's (`AvatarLife`). Chosen on two unlabelled films
-/// (docs/outside-messages/replies/3-sorted.md).
+/// campfire's (`AvatarLife`). Chosen on two unlabelled
+/// films.
 const Map<StagePlace, List<PlaceLook>>
 placeLooks = <StagePlace, List<PlaceLook>>{
   StagePlace.library: <PlaceLook>[

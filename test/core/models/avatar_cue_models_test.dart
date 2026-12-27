@@ -1,72 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
 import 'package:yofardev_ai/core/models/avatar_gesture.dart';
-import 'package:yofardev_ai/core/models/avatar_mood.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
-import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contract.dart';
 
-/// The shared v4 enums must name-match the Rive contract exactly: the cue
-/// syntax, the prompts and the Rive view-model binding all go through
-/// `enum.name`, so a typo here would silently target a property the `.riv`
-/// files don't have.
 void main() {
-  group('contract name parity with avatar_rive_contract.dart', () {
-    test('AvatarMood values match the contract mood list in order', () {
-      expect(
-        AvatarMood.values.map((AvatarMood m) => m.name).toList(),
-        AvatarRiveContract.moodValues,
-      );
-    });
-
-    test('AvatarGesture values match the contract gestureId list in order', () {
-      expect(
-        AvatarGesture.values.map((AvatarGesture g) => g.name).toList(),
-        AvatarRiveContract.gestureIdValues,
-      );
-    });
-
-    test('the scenes with a file of their own match the contract scene ids '
-        'in order', () {
-      expect(
-        AvatarScene.values
-            .where((AvatarScene s) => s.isDiorama)
-            .map((AvatarScene s) => s.name)
-            .toList(),
-        AvatarRiveContract.sceneIds,
-      );
-    });
-
-    test('SceneEvent values cover every scene eventId exactly once', () {
-      final Set<String> allEventNames = AvatarRiveContract.sceneEvents.values
-          .expand((List<String> events) => events)
-          .toSet();
-      expect(
-        SceneEvent.values.map((SceneEvent e) => e.name).toSet(),
-        allEventNames,
-      );
-      expect(
-        SceneEvent.values.map((SceneEvent e) => e.name).toList(),
-        SceneEvent.values.map((SceneEvent e) => e.name).toList(),
-      );
-      // Enum names are unique by construction; assert no eventId was folded
-      // away: the union of the per-scene lists must be fully representable.
-      expect(SceneEvent.values.length, allEventNames.length);
-    });
-
-    test('every scene maps to exactly its contract eventId values', () {
-      AvatarRiveContract.sceneEvents.forEach((
-        String sceneId,
-        List<String> events,
-      ) {
-        final AvatarScene scene = AvatarScene.values.byName(sceneId);
-        expect(
-          scene.allowedEvents.map((SceneEvent e) => e.name).toList(),
-          events,
-        );
-      });
-    });
-  });
-
   group('AvatarScene', () {
     test('the drawn scenes; the campfire is the default', () {
       expect(AvatarScene.drawn, <AvatarScene>[
@@ -198,13 +135,6 @@ void main() {
           }
         }
       });
-    });
-
-    test('only the scenes drawn for the stage alone are no diorama', () {
-      expect(
-        AvatarScene.values.where((AvatarScene s) => !s.isDiorama),
-        <AvatarScene>[AvatarScene.greenhouse],
-      );
     });
 
     test('a scene does not accept another scene’s events', () {

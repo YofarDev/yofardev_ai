@@ -55,11 +55,8 @@ enum AvatarCostume {
   AvatarCostume get onStage => drawn.contains(this) ? this : none;
 }
 
-/// A colour variant of the top or the hat (contract v13 `topTint` /
-/// `hatTint`): the garment keeps its shading, the tint gives
-/// its hue. `none` is the garment as drawn. Values are only ever appended
-/// (stored chats keep their names); the colours live in `WardrobeTints`
-/// (`core/design/tokens/wardrobe_tints.dart`).
+/// A colour variant of the top or the hat. The stage draws none of them; the
+/// names stay because stored chats hold them.
 enum AvatarTint {
   none,
   red,

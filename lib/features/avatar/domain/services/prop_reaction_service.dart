@@ -13,7 +13,7 @@ class PropReaction {
   final SoundEffects? soundEffect;
 }
 
-/// Mapping table from every contract `propId` (per scene) and avatar tap
+/// Mapping table from every `propId` (per scene) and avatar tap
 /// zone to its local reaction.
 class PropReactionService {
   PropReaction? reactionForProp(AvatarScene scene, String propId) {
@@ -22,7 +22,7 @@ class PropReactionService {
 
   PropReaction? reactionForZone(String zone) => _zoneReactions[zone];
 
-  /// Keyed by `<sceneId>/<propId>` — the same ids as in `CONTRACT.md`.
+  /// Keyed by `<sceneId>/<propId>` (a `StageTouch` name).
   static const Map<String, PropReaction> _propReactions =
       <String, PropReaction>{
         // livingRoom

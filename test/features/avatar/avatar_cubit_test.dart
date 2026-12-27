@@ -17,7 +17,6 @@ import 'package:yofardev_ai/core/services/audio/foley_service.dart';
 import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
 import 'package:yofardev_ai/core/models/app_lifecycle_event.dart';
 import 'package:yofardev_ai/features/avatar/domain/models/avatar_animation.dart';
-import 'package:yofardev_ai/features/avatar/presentation/rive/journey_choreography.dart';
 
 class MockAvatarRepository extends Mock implements AvatarRepository {}
 
@@ -1583,37 +1582,6 @@ void main() {
       ]);
     });
 
-    test('a drag start is user activity for the idle ladder, with or without '
-        'a scene event', () async {
-      final PerformanceDirector director = PerformanceDirector(
-        now: DateTime.now,
-      );
-      final AvatarCubit dragCubit = AvatarCubit(
-        MockAvatarRepository(),
-        animationService,
-        MockAudioPlayerService(),
-        MockAppLifecycleService(),
-        PropReactionService(),
-        director: director,
-      );
-      addTearDown(() async {
-        await dragCubit.close();
-        director.dispose();
-      });
-      int activity = 0;
-      final StreamSubscription<void> sub = director.activity.listen(
-        (_) => activity++,
-      );
-      addTearDown(sub.cancel);
-
-      dragCubit.onSceneDragStarted();
-      await drain();
-
-      expect(activity, 1);
-      // nothing else happened: no scene event
-      expect(dragCubit.state.sceneEvent.seq, 0);
-    });
-
     test('a drag action foreign to the scene is ignored', () async {
       cubit.onSceneDragEvent(SceneEvent.bell);
       await drain();
@@ -1679,11 +1647,6 @@ void main() {
           expect(cubit.state.preloadScene, AvatarScene.beach);
           expect(cubit.state.presence, AvatarSpecials.onScreen);
           expect(cubit.state.scene, AvatarScene.livingRoom);
-          // the overlay draws nothing for it
-          expect(
-            JourneyChoreography.at(j(), Duration.zero, reduceMotion: true),
-            JourneyFrame.none,
-          );
 
           async.elapse(JourneyTiming.reducedFade);
           expect(j().phase, JourneyPhase.cut);

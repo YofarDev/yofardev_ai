@@ -464,7 +464,7 @@ class _FaceSlider extends StatelessWidget {
     required this.onChanged,
   });
 
-  /// The `AvatarVM` name.
+  /// The name it goes by in the lab's JSON.
   final String name;
   final double value;
   final ValueChanged<double> onChanged;

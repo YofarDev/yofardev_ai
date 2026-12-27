@@ -13,8 +13,6 @@ import '../../features/avatar/presentation/bloc/avatar_cubit.dart';
 import '../../features/avatar/presentation/bloc/avatar_state.dart';
 import '../../features/avatar/domain/services/camera_director.dart';
 import '../../features/avatar/domain/services/face_performer.dart';
-import '../../features/avatar/domain/services/npc_director.dart';
-import '../../features/avatar/presentation/rive/rive_lab_screen.dart';
 import '../../features/chat/presentation/screens/chat_details_screen.dart';
 import '../../features/chat/presentation/screens/chats_list_screen.dart';
 import '../../features/chat/presentation/screens/image_full_screen.dart';
@@ -84,7 +82,6 @@ class AppRouter {
             world: getIt<WorldStateService>(),
             facePerformer: getIt<FacePerformer>(),
             camera: getIt<CameraDirector>(),
-            npc: getIt<NpcDirector>(),
             foley: getIt<FoleyService>(),
             beds: getIt<AmbientBedService>(),
             lifecycle: getIt<AppLifecycleService>(),
@@ -230,15 +227,6 @@ class AppRouter {
           );
         },
       ),
-      if (kDebugMode)
-        GoRoute(
-          path: RouteConstants.riveLab,
-          pageBuilder: (BuildContext context, GoRouterState state) =>
-              MaterialPage<void>(
-                key: state.pageKey,
-                child: const RiveLabScreen(),
-              ),
-        ),
       if (kDebugMode)
         GoRoute(
           path: RouteConstants.uiLab,

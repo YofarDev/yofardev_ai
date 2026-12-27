@@ -28,7 +28,7 @@ const Set<String> _numericKeys = <String>{
 const Set<String> _boolKeys = <String>{'panelCollapsed'};
 
 /// Keys whose value is a JSON document (`null`/empty clears it).
-const Set<String> _jsonKeys = <String>{'face', 'parallax', 'npc'};
+const Set<String> _jsonKeys = <String>{'face', 'parallax'};
 
 /// Params the VM service adds to every call; never part of the config.
 const Set<String> _vmParams = <String>{'isolateId'};
@@ -233,13 +233,6 @@ Map<String, Object?> _paramsToJson(Map<String, String> params) {
       json[key] = value.isEmpty ? null : jsonDecode(value);
       return;
     }
-    if (key == 'npc2') {
-      // a state name (`react`), an object like `npc`, or null
-      json[key] = _clears(value)
-          ? null
-          : (value.trimLeft().startsWith('{') ? jsonDecode(value) : value);
-      return;
-    }
     if (!_numericKeys.contains(key)) {
       json[key] = value;
       return;
@@ -271,11 +264,7 @@ Map<String, Object?> _paramsToJson(Map<String, String> params) {
 /// `shot` (`wide`, `medium`,
 /// `closeUp` or `propInsert`) cuts the stage camera to that framing;
 /// `parallax` is
-/// `{"x":0.5,"y":-0.2}` (each -1..1) or `null`. `npc` poses the scene's NPC
-/// by hand: `{"npc":"notice","npcX":0.5,"npcLook":-1}` (any key optional) or
-/// `null` (back to rest). `npc2` poses the beach's gulls the same way, or
-/// by a state name alone (`react`; `move` stands halfway) or `null` (the live
-/// tree). `rain` and `fog` are numbers in 0..1 handed to
+/// `{"x":0.5,"y":-0.2}` (each -1..1) or `null`. `rain` and `fog` are numbers in 0..1 handed to
 /// [world] ([WorldStateService.setRain], [WorldStateService.setFog]); they
 /// are rejected when no [world] is given and, like any invalid input, leave
 /// the config alone. So do the sky's params: `moonPhase` (-1..1: -1 the moon

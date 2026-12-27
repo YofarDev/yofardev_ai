@@ -14,8 +14,6 @@ import '../../features/avatar/domain/services/camera_director.dart';
 import '../../features/avatar/domain/services/camera_feed.dart';
 import '../../features/avatar/domain/services/face_performer.dart';
 import '../../features/avatar/domain/services/idle_ladder.dart';
-import '../../features/avatar/domain/services/npc_director.dart';
-import '../../features/avatar/domain/services/npc_feed.dart';
 import '../../features/avatar/domain/services/performance_director.dart';
 import '../../features/avatar/domain/services/stage_place.dart';
 import '../../core/repositories/global_memory_repository.dart';
@@ -96,7 +94,7 @@ import '../utils/logger.dart';
 final GetIt getIt = GetIt.instance;
 
 /// Registers every dependency. The overrides are seams for the macOS capture
-/// harness (`integration_test/wow_capture_test.dart`): [ttsSynthesizer]
+/// harness (`integration_test/film_capture_test.dart`): [ttsSynthesizer]
 /// replaces on-device TTS, [tools] the agent's tool list, [foleyPlayer]
 /// the foley players (the harness logs what played) and [haptics] the
 /// haptics sink (the harness logs the drag haptics). Production passes
@@ -575,39 +573,16 @@ Future<void> setupServiceLocator({
     dispose: (CameraFeed feed) => feed.dispose(),
   );
   getIt<CameraFeed>();
-  // The scene NPCs: eager like the camera, so the feed hears
-  // every sentence, scene event and tier change from the start. The scene,
-  // the talking phase, reduce motion and the pokes come from the Home stage.
-  getIt.registerLazySingleton<NpcDirector>(
-    () => NpcDirector(now: DateTime.now),
-    dispose: (NpcDirector npc) => npc.dispose(),
-  );
-  getIt.registerLazySingleton<NpcFeed>(
-    () => NpcFeed(
-      npc: getIt<NpcDirector>(),
-      intents: getIt<PerformanceDirector>().intents,
-      playback: getIt<TtsPlaybackService>().events,
-      animations: getIt<AvatarAnimationService>().animations,
-      userMessages: getIt<ChatStreamingService>().userMessages,
-      rain: getIt<WorldStateService>().rain,
-      tier: getIt<QualityTierService>().current,
-      tierChanges: getIt<QualityTierService>().changes,
-    ),
-    dispose: (NpcFeed feed) => feed.dispose(),
-  );
-  getIt<NpcFeed>();
   // Reduce motion followed live by the services that are not widgets: the
-  // parallax reads 0, the idle ladder holds, the camera locks medium and the
-  // NPCs jump as soon as the switch flips. (The Home stage also pushes
-  // MediaQuery's flag to the camera and the NPCs.)
+  // parallax reads 0, the idle ladder holds and the camera locks medium as
+  // soon as the switch flips. (The Home stage also pushes MediaQuery's flag
+  // to the camera.)
   getIt<ReduceMotionSource>().addListener(() {
     final bool reduce = getIt<ReduceMotionSource>().value;
     getIt<ParallaxSource>().refresh();
     getIt<IdleLadder>().tick();
     getIt<CameraDirector>().setReduceMotion(reduce);
-    getIt<NpcDirector>().setReduceMotion(reduce);
   });
-  getIt<NpcDirector>().setReduceMotion(getIt<ReduceMotionSource>().value);
   getIt.registerLazySingleton<AmbientBedService>(
     () => AmbientBedService(
       createPlayer: AudioPlayersBedPlayer.new,

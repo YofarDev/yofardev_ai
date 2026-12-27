@@ -22,10 +22,7 @@ void main() {
   test('low drops the front, parallax, creep and tints', () {
     for (final QualityTier tier in QualityTier.values) {
       final bool rich = tier != QualityTier.low;
-      expect(tier.allowsSceneFront, rich, reason: tier.name);
-      expect(tier.allowsParallax, rich, reason: tier.name);
       expect(tier.allowsCameraCreep, rich, reason: tier.name);
-      expect(tier.allowsTints, rich, reason: tier.name);
       expect(tier.placesCaptionOnce, !rich, reason: tier.name);
     }
   });

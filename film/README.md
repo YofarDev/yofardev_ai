@@ -20,7 +20,7 @@ and the news are scripted (`FakeLlmService`, canned tools).
 
 | Step | Tool | Output |
 |---|---|---|
-| Capture (display 2 free, ~35 min) | `capture_all.sh` → `capture.sh` (ffmpeg avfoundation 60 fps + `integration_test/wow_capture_test.dart`, `WOW=film_*`/`wow*`/`tour`/`scene`) | `work/cap/<tag>.mov` + timeline, Phonon WAVs |
+| Capture (display 2 free, ~35 min) | `capture_all.sh` → `capture.sh` (ffmpeg avfoundation 60 fps + `integration_test/film_capture_test.dart`, `RUN=<run>`, see `PLAN.md`) | `work/cap/<tag>.mov` + timeline, Phonon WAVs |
 | Sync | `tools/sync.py` (finds the window and the clock offset by matching the harness's sparse in-app grabs, ±17 ms) | `work/clips/<tag>.mp4` (574×1020, 60 fps) |
 | Sound per run | `tools/runaudio.py` | `<tag>_voice.wav`, `<tag>_foley.wav` |
 | Event index | `tools/events.py` | `video/src/data/events.json` |

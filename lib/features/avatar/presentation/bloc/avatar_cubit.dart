@@ -1049,15 +1049,9 @@ class AvatarCubit extends Cubit<AvatarState>
     _applyReaction(reaction);
   }
 
-  /// A drag started on a scene's handle: presence for the idle ladder, even
-  /// when the drag fires no scene event (the sand, the misted window).
-  void onSceneDragStarted() {
-    _director?.onUserActivity();
-  }
-
-  /// A scene drag's action (M9 ruling 8: the lamp's cord, the hut's rope,
-  /// the campfire's stir): played like any scene event (the scene, the
-  /// NPC and the camera hear it), unless a journey runs or [event] is not
+  /// A scene event set off by the user (a touch on the stage, or its
+  /// screen-reader action): played like any other (the scene and the camera
+  /// hear it), unless a journey runs or [event] is not
   /// one of the scene's.
   void onSceneDragEvent(SceneEvent event) {
     final List<SceneEvent> events = thresholdJourneys
@@ -1065,7 +1059,7 @@ class AvatarCubit extends Cubit<AvatarState>
         : state.scene.drawnEvents;
     if (state.journey != null || !events.contains(event)) {
       AppLogger.debug(
-        'AvatarCubit: drag event ${event.name} ignored in ${state.scene.name}',
+        'AvatarCubit: scene event ${event.name} ignored in ${state.scene.name}',
         tag: 'AvatarCubit',
       );
       return;

@@ -2,14 +2,14 @@
 # Records one harness run of the real macOS app with a 60 fps screen capture
 # of the second display, plus sparse in-app grabs (for sync) and the
 # timeline / Phonon WAVs.
-#   film/capture.sh <WOW> <W> <H> [more --dart-define=... args]
+#   film/capture.sh <RUN> <W> <H> [more --dart-define=... args]
 # W x H = window CONTENT size (logical px); the title bar (28) is added.
 set -u
 cd "$(dirname "$0")/.."
-WOW=$1; W=$2; H=$3; shift 3
+RUN=$1; W=$2; H=$3; shift 3
 OUT="$PWD/film/work/cap"
 mkdir -p "$OUT"
-TAG="${TAG:-$WOW}"
+TAG="${TAG:-$RUN}"
 X=$((1920 + (1920 - W) / 2)); Y=25
 REC="$OUT/${TAG}.mov"
 rm -f "$REC"
@@ -26,12 +26,12 @@ if ! [ -f "$REC" ] || [ "$(stat -f %z "$REC")" -le 200000 ]; then
   echo "REC FAILED: no frames from the screen capture"; kill -9 $FF 2>/dev/null; exit 1
 fi
 perl -MTime::HiRes -e 'printf "%d\n", Time::HiRes::time()*1000' > "$OUT/${TAG}.recstart"
-flutter test integration_test/wow_capture_test.dart -d macos \
-  --dart-define=WOW=$WOW --dart-define=TIER=ultra --dart-define=VOICE=phonon \
-  --dart-define=PXR=0.25 --dart-define=GRAB_MS=250 --dart-define=FRONT=true --dart-define=FILM_OUTFIT=true \
-  "--dart-define=WIN_POS={$X,$Y}" "--dart-define=WIN_SIZE={$W,$((H + 28))}" \
+flutter test integration_test/film_capture_test.dart -d macos \
+  --dart-define=RUN=$RUN \
+  --dart-define=PXR=0.25 --dart-define=GRAB_MS=250 \
+  "--dart-define=WIN_POS=$X,$Y" "--dart-define=WIN_SIZE=$W,$((H + 28))" \
   "--dart-define=SHOW_OUT=$OUT/$TAG" "$@" 2>&1 | tee "$OUT/${TAG}.test.log" | \
-  grep -E "LIVENESS|WOW_DIR|All tests passed|Some tests failed|EXCEPTION|Error:" | head -8
+  grep -E "FILM|All tests passed|Some tests failed|EXCEPTION|Error:" | head -8
 kill -INT $FF
 for i in $(seq 1 20); do kill -0 $FF 2>/dev/null || break; sleep 0.5; done
 kill -9 $FF 2>/dev/null; wait $FF 2>/dev/null

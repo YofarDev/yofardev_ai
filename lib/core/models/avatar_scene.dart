@@ -1,5 +1,4 @@
-/// The Rive scenes replacing photo backgrounds. Names mirror
-/// `rive/CONTRACT.md` (`assets/rive/scenes/<sceneId>.riv`).
+/// The places the avatar can be in, all drawn in `assets/rive/stage.riv`.
 enum AvatarScene {
   livingRoom,
   campfire,
@@ -100,23 +99,7 @@ enum AvatarScene {
     AvatarScene.trainCompartment => const <SceneEvent>[],
   };
 
-  /// Whether the scene is a diorama with depth planes, so its file reads the
-  /// parallax numbers (and the sensors are worth running). The scenes that only
-  /// exist on the drawn stage are not.
-  bool get isDiorama => switch (this) {
-    AvatarScene.livingRoom ||
-    AvatarScene.campfire ||
-    AvatarScene.beach ||
-    AvatarScene.deepSpace ||
-    AvatarScene.cafe ||
-    AvatarScene.mountainHut ||
-    AvatarScene.forestCabin ||
-    AvatarScene.trainCompartment ||
-    AvatarScene.library => true,
-    AvatarScene.greenhouse => false,
-  };
-
-  /// The scene events this scene's `.riv` state machine can play.
+  /// The scene events this scene can play.
   List<SceneEvent> get allowedEvents => switch (this) {
     AvatarScene.livingRoom => const <SceneEvent>[
       SceneEvent.lightsOff,

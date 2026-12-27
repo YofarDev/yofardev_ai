@@ -1,10 +1,13 @@
+import 'dart:ui' show Rect;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/core/models/avatar_mood.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/core/models/sound_effects.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/prop_reaction_service.dart';
-import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contract.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
+import 'package:yofardev_ai/features/avatar/presentation/widgets/rive/rive_stage_view.dart';
 
 void main() {
   late PropReactionService service;
@@ -14,24 +17,21 @@ void main() {
   });
 
   group('PropReactionService prop table', () {
-    test('every contract propId has a reaction in its scene', () {
-      // the Dart contract mirror (its v12 / v14 tests parse CONTRACT.md)
-      final Map<String, List<String>> propsByScene =
-          AvatarRiveContract.sceneProps;
-      expect(
-        propsByScene.keys.toSet(),
-        AvatarScene.values
-            .where((AvatarScene s) => s.isDiorama)
-            .map((AvatarScene s) => s.name)
-            .toSet(),
-      );
-      propsByScene.forEach((String sceneId, List<String> props) {
-        final AvatarScene scene = AvatarScene.values.byName(sceneId);
-        for (final String propId in props) {
+    test('everything that can be touched has a reaction in its scene', () {
+      RiveStageView.zones.forEach((
+        StagePlace place,
+        Map<StageTouch, Rect> zones,
+      ) {
+        for (final StageTouch touch in zones.keys) {
+          // The sun has none on purpose: the whole place answers.
+          if (touch == StageTouch.sun) continue;
           expect(
-            service.reactionForProp(scene, propId),
+            service.reactionForProp(
+              AvatarScene.values.byName(place.name),
+              touch.name,
+            ),
             isNotNull,
-            reason: '$sceneId/$propId must have a reaction',
+            reason: '${place.name}/${touch.name} must have a reaction',
           );
         }
       });
@@ -40,27 +40,6 @@ void main() {
     test('unknown props return null (no reaction)', () {
       expect(service.reactionForProp(AvatarScene.beach, 'volcano'), isNull);
       expect(service.reactionForProp(AvatarScene.beach, ''), isNull);
-    });
-
-    test('reactions only use known sounds, moods and gestures', () {
-      final List<String> allProps = <String>{
-        for (final List<String> props in AvatarRiveContract.sceneProps.values)
-          ...props,
-      }.toList();
-      for (final String propId in allProps) {
-        for (final AvatarScene scene in AvatarScene.values) {
-          final PropReaction? reaction = service.reactionForProp(scene, propId);
-          if (reaction == null) {
-            continue;
-          }
-          if (reaction.soundEffect != null) {
-            expect(
-              SoundEffects.values.map((SoundEffects s) => s.name),
-              contains(reaction.soundEffect!.name),
-            );
-          }
-        }
-      }
     });
 
     test('a few spot checks', () {
@@ -76,15 +55,15 @@ void main() {
         service.reactionForProp(AvatarScene.deepSpace, 'ufo')!.mood,
         AvatarMood.surprised,
       );
-      // Two of the v14 NPCs are cute too
-      for (final (AvatarScene scene, String npc) in <(AvatarScene, String)>[
+      // Two of the animals are cute too
+      for (final (AvatarScene scene, String animal) in <(AvatarScene, String)>[
         (AvatarScene.trainCompartment, 'ladybug'),
         (AvatarScene.library, 'mouse'),
       ]) {
         expect(
-          service.reactionForProp(scene, npc)!.soundEffect,
+          service.reactionForProp(scene, animal)!.soundEffect,
           SoundEffects.uwu,
-          reason: npc,
+          reason: animal,
         );
       }
     });

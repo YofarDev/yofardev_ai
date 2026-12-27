@@ -216,7 +216,7 @@ class Board:
     def anim(self, name: str, frames: int, tracks: list[El], loop: bool = False) -> El:
         if loop:
             # A one-frame rest at both ends of every value that returns to its start keeps the loop
-            # seam pixel-identical under fractional advancement (same trick as gen_scenes.py).
+            # seam pixel-identical under fractional advancement.
             for obj in tracks:
                 for prop in obj.children:
                     first, last = prop.children[0], prop.children[-1]

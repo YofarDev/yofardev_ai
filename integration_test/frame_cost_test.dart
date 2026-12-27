@@ -15,20 +15,17 @@ import 'package:yofardev_ai/core/services/motion/parallax_source.dart';
 import 'package:yofardev_ai/core/services/quality/frame_stats.dart';
 import 'package:yofardev_ai/core/services/quality/quality_tier_service.dart';
 import 'package:yofardev_ai/core/services/quality/thermal_source.dart';
-import 'package:yofardev_ai/core/services/world/world_state_service.dart';
 import 'package:yofardev_ai/features/avatar/avatar.dart';
 import 'package:yofardev_ai/features/home/presentation/widgets/stage/scene_picker_sheet.dart';
 
 /// Frame cost per scene × quality tier, the tilt signs and the battery drain,
 /// on a device, an emulator or the Mac. It is
-/// NOT part of `flutter test` or `scripts/fverify.sh`; the owner's steps are
-/// in `rive/review/m11/device/README.md`.
+/// NOT part of `flutter test` or `scripts/fverify.sh`; how to run it on a
+/// phone: `docs/rive-pipeline.md`.
 ///
 /// Frame cost (default): the real app's Home on every [AvatarScene.drawn] scene
 /// with the avatar on screen; per scene, for every tier in `TIERS` (forced through
-/// [QualityTierService.forceTier]), `SECONDS` of `FrameTiming`. Every scene
-/// with a `SceneFront` ([AvatarRiveContract.sceneFrontScenes]) is measured
-/// again at rain 1 per tier (its front weather is drawn too, except on low).
+/// [QualityTierService.forceTier]), `SECONDS` of `FrameTiming`.
 /// One `FRAME_COST <scene> <tier> {json}` line per pass, and everything as the
 /// driver's response data:
 ///
@@ -40,8 +37,7 @@ import 'package:yofardev_ai/features/home/presentation/widgets/stage/scene_picke
 ///
 /// `SCENES` narrows the run to the named [AvatarScene]s, in enum order
 /// (default: every drawn scene; an unknown or undrawn name fails the run). `REPS` (default 1)
-/// repeats each tier's dry / rain-1 pair that many times, alternating, and
-/// labels the passes `<scene>_r<n>` / `<scene>_rain1_r<n>`.
+/// repeats each tier's pass that many times and labels them `<tier>_r<n>`.
 ///
 /// Each pass reports frames, P50 / P95 / P99 of build, raster and
 /// max(build, raster), the share of frames whose max(build, raster) is over
@@ -150,40 +146,20 @@ void main() {
     report['seconds'] = _seconds;
     final Map<String, Object?> results = <String, Object?>{};
     report['results'] = results;
-    final WorldStateService world = getIt<WorldStateService>();
     final List<AvatarScene> scenes = _selectedScenes();
     report['scenes'] = scenes.map((AvatarScene s) => s.name).toList();
     for (final AvatarScene scene in scenes) {
       await showScene(scene);
-      final bool front = AvatarRiveContract.sceneFrontScenes.contains(
-        scene.name,
-      );
-      final Map<String, Object?> dry = <String, Object?>{};
-      final Map<String, Object?> wet = <String, Object?>{};
-      results[scene.name] = dry;
-      if (front) {
-        results['${scene.name}_rain1'] = wet;
-      }
+      final Map<String, Object?> passes = <String, Object?>{};
+      results[scene.name] = passes;
       for (final QualityTier tier in tiers) {
-        // REPS > 1 alternates dry and rain passes (the emulator's
-        // pass-to-pass noise is several ms; compare medians, same run).
+        // REPS > 1: the emulator's pass-to-pass noise is several ms, compare
+        // medians of one run.
         for (int rep = 0; rep < _reps; rep++) {
           final String r = _reps > 1 ? '_r$rep' : '';
           quality.forceTier(tier);
-          world.setRain(0);
           await _settle(tester, const Duration(seconds: 2));
-          dry['${tier.name}$r'] = await _measure('${scene.name}$r', tier);
-          if (front) {
-            // At rain 1 the front weather is drawn over the avatar too
-            // (contract v9), except on low.
-            world.setRain(1);
-            await _settle(tester, const Duration(seconds: 2));
-            wet['${tier.name}$r'] = await _measure(
-              '${scene.name}_rain1$r',
-              tier,
-            );
-            world.setRain(0);
-          }
+          passes['${tier.name}$r'] = await _measure('${scene.name}$r', tier);
         }
       }
     }

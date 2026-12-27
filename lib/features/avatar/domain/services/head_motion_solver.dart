@@ -3,9 +3,7 @@ import 'dart:math' as math;
 import '../models/face_frame.dart';
 import '../models/head_pose.dart';
 
-/// Tunables of the head motion, ported from `perform_turn` /
-/// `TurnParams` in `rive/tools/rig_dsl.py` and `MotionRules` in
-/// `rive/tools/art_bible.py`. Times in seconds, angles in view-model units.
+/// Tunables of the head motion. Times in seconds, angles in view-model units.
 class HeadMotionParams {
   const HeadMotionParams({
     this.leadS = 0.11,

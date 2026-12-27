@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/core/models/performance/performance.dart';
-import 'package:yofardev_ai/features/avatar/presentation/rive/avatar_rive_contract.dart';
 
 void main() {
   group('TabletWeather.fromCondition', () {
@@ -27,13 +26,6 @@ void main() {
         expect(TabletWeather.fromCondition(id), glyph);
       });
     });
-  });
-
-  test('the glyph names match the contract enum in order', () {
-    expect(
-      TabletWeather.values.map((TabletWeather w) => w.name).toList(),
-      AvatarRiveContract.tabletWeatherValues,
-    );
   });
 
   group('TabletWeatherReading', () {

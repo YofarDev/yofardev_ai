@@ -188,16 +188,11 @@ class SettingsPageState extends State<SettingsPage> {
                         const MemoryConfigTile(),
                         if (kDebugMode) ...<Widget>[
                           const SizedBox(height: 16),
-                          // ignore-l10n: debug-only entry points
+                          // ignore-l10n: debug-only entry point
                           ListTile(
                             leading: const Icon(Icons.palette_outlined),
                             title: const Text('UI lab'),
                             onTap: () => context.push(RouteConstants.uiLab),
-                          ),
-                          ListTile(
-                            leading: const Icon(Icons.pets_outlined),
-                            title: const Text('Rive lab'),
-                            onTap: () => context.push(RouteConstants.riveLab),
                           ),
                         ],
                         const SizedBox(height: 32),

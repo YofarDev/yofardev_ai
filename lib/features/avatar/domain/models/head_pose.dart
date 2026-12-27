@@ -39,7 +39,7 @@ class HeadTarget {
       'HeadTarget(yaw: $yaw, pitch: $pitch, reading: $reading, idle: $idle)';
 }
 
-/// The six head-rig numbers written to `AvatarVM` each frame.
+/// The six head numbers of a frame.
 ///
 /// `hairLag*` are offsets of the hair relative to the head (0 = locked) and
 /// `eyeLeadYaw` is the extra iris shift that lets the eyes lead a turn.

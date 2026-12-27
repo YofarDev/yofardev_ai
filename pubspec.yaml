@@ -89,11 +89,9 @@ flutter:
     - assets/sound_effects/
     - assets/foley/
     - assets/rive/
-    - assets/rive/scenes/
     - assets/rive/stage/
     - assets/rive/posters/
     - assets/rive/ui/
-    - assets/rive/journeys/
     - assets/txt/
     # Phonon voice assets, installed by scripts/fphonon.sh (weights are
     # gitignored): the checkpoint for Android, the Core ML bundle for Apple.

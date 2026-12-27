@@ -54,9 +54,8 @@ It replaces the November 2026 film, which shows the vector avatar. No footage is
 
 ## Capture
 
-Backend: macOS window, proven on this app. The harness (`integration_test/wow_capture_test.dart`)
-drives the old vector scenes: it is rewritten for `RiveStageView` (touch zones, stage events,
-no journeys or drags) and must survive the removal of the old avatar.
+Backend: macOS window, proven on this app. The harness is `integration_test/film_capture_test.dart`
+(one run per launch, `--dart-define=RUN=<run>`).
 About 13 runs, one free 1920×1080 display, roughly 30 minutes.
 
 Must be in `main` before the captures: moods, the calm library, the new spaceship sky, the
