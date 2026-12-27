@@ -21,8 +21,6 @@
   "describeThisImage": "Décris cette image",
   "empty": "(vide)",
   "enableSoundEffects": "Activer les effets sonores",
-  "functionCallingLlmDescription": "LLM utilisé pour la détection d'outils/fonctions",
-  "functionCallingTask": "Appel de fonctions",
   "hiddenPart": "Cette partie n'est pas visible par l'utilisateur, n'en tenez pas compte dans votre réponse.",
   "listChats": "Liste des chats",
   "loadDefaultSystemPrompt": "Charger le prompt système par défaut",
@@ -73,8 +71,8 @@
   "settings_weather": "Météo",
   "settings_weather_description": "Obtenir la météo actuelle pour n'importe quel lieu.",
   "taskLlmConfig": "Configuration LLM par tâche",
-  "taskLlmConfigDescription": "Configurez différents LLM pour l'assistant, la génération de titres et l'appel de fonctions",
-  "taskLlmDescription": "LLM utilisé pour les réponses principales du chat",
+  "taskLlmConfigDescription": "Choisissez les modèles de discussion, de génération de titres et de mémoire",
+  "taskLlmDescription": "Ce modèle répond et utilise les outils activés",
   "taskLlmNote": "Note: Si aucun LLM n’est sélectionné pour une tâche, le LLM assistant par défaut sera utilisé.",
   "titleGenerationPrompt": "Générez un titre concis (max 5 mots) pour cette conversation: ",
   "titleGenerationSystemPrompt": "Vous êtes un assistant utile qui génère des titres de conversation courts et descriptifs. Returnz uniquement le titre, sans guillemets ni texte supplémentaire.",
@@ -249,5 +247,6 @@
   "stagePropStorm": "Appeler un éclair",
   "stagePropKettle": "Pousser la bouilloire",
   "stagePropGust": "Appeler une bourrasque",
-  "stagePropSun": "Faire lever le soleil"
+  "stagePropSun": "Faire lever le soleil",
+  "demoEndedUnsent": "Démo terminée. Message non envoyé. Renvoyez-le pour utiliser votre fournisseur configuré."
 }

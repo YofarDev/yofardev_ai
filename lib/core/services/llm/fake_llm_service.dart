@@ -19,7 +19,7 @@ import 'llm_stream_chunk.dart';
 ///
 /// Config management operations are delegated to the real LlmService
 /// to ensure configs are always accessible.
-class FakeLlmService implements LlmServiceInterface {
+class FakeLlmService implements LlmServiceInterface, DemoSession {
   FakeLlmService({required LlmServiceInterface realService})
     : _realService = realService;
 
@@ -120,19 +120,20 @@ class FakeLlmService implements LlmServiceInterface {
   @override
   List<LlmConfig> getAllConfigs() => _realService.getAllConfigs();
 
-  void _deactivateIfExhausted() {
-    if (!_isActive || hasMore) return;
+  @override
+  bool endIfExhausted() {
+    if (!_isActive || hasMore) return false;
     AppLogger.info(
       'FakeLlmService: script exhausted, deactivating demo mode',
       tag: 'FakeLlmService',
     );
     deactivate();
     onExhausted?.call();
+    return true;
   }
 
   @override
   LlmConfig? getCurrentConfig() {
-    _deactivateIfExhausted();
     return _realService.getCurrentConfig() ??
         (hasNextResponse() ? _scriptedConfig : null);
   }
@@ -151,7 +152,11 @@ class FakeLlmService implements LlmServiceInterface {
 
   @override
   Future<LlmConfig?> getConfigForTask(LlmTaskType task) {
-    _deactivateIfExhausted();
+    // Pin scripted rounds to this provider even if the demo ends while
+    // the planner is awaiting context. Settings reads never end a demo.
+    if (_isActive && task == LlmTaskType.assistant) {
+      return Future<LlmConfig?>.value(_scriptedConfig);
+    }
     return _realService.getConfigForTask(task);
   }
 
@@ -202,7 +207,7 @@ class FakeLlmService implements LlmServiceInterface {
     bool returnJson = false,
     bool debugLogs = false,
   }) async {
-    if (!_isActive) {
+    if (!_isActive && !identical(config, _scriptedConfig)) {
       AppLogger.debug(
         'FakeLlmService: not active, delegating to real LLM service',
         tag: 'FakeLlmService',
@@ -216,13 +221,7 @@ class FakeLlmService implements LlmServiceInterface {
         debugLogs: debugLogs,
       );
     }
-    if (!hasMore) {
-      AppLogger.info(
-        'FakeLlmService: script exhausted, deactivating demo mode',
-        tag: 'FakeLlmService',
-      );
-      deactivate();
-      onExhausted?.call();
+    if (endIfExhausted() || !_isActive) {
       return null;
     }
 
@@ -247,7 +246,7 @@ class FakeLlmService implements LlmServiceInterface {
     List<Map<String, dynamic>>? tools,
     bool allowToolCalls = true,
   }) async* {
-    if (!_isActive) {
+    if (!_isActive && !identical(config, _scriptedConfig)) {
       AppLogger.debug(
         'FakeLlmService: not active, delegating to real LLM service',
         tag: 'FakeLlmService',
@@ -264,13 +263,7 @@ class FakeLlmService implements LlmServiceInterface {
       );
       return;
     }
-    if (!hasMore) {
-      AppLogger.info(
-        'FakeLlmService: script exhausted, deactivating demo mode',
-        tag: 'FakeLlmService',
-      );
-      deactivate();
-      onExhausted?.call();
+    if (endIfExhausted() || !_isActive) {
       yield const LlmStreamChunk.error(
         'Demo script has ended.',
         kind: LlmErrorKind.config,

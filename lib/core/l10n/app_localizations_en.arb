@@ -57,8 +57,6 @@
   "describeThisImage": "Describe this image",
   "empty": "(empty)",
   "enableSoundEffects": "Enable sound effects",
-  "functionCallingLlmDescription": "LLM used for tool/function detection",
-  "functionCallingTask": "Function Calling",
   "hiddenPart": "This part is not visible to the user, do not take it into account in your response.",
   "listChats": "List of chats",
   "loadDefaultSystemPrompt": "Load the default system prompt",
@@ -139,8 +137,8 @@
   "settings_weather": "Weather",
   "settings_weather_description": "Get current weather for any location",
   "taskLlmConfig": "Task LLM Configuration",
-  "taskLlmConfigDescription": "Configure different LLMs for assistant, title generation, and function calling",
-  "taskLlmDescription": "LLM used for main chat responses",
+  "taskLlmConfigDescription": "Choose models for chat, titles and memory",
+  "taskLlmDescription": "Replies and uses enabled tools",
   "taskLlmNote": "Note: If no LLM is selected for a task, the default assistant LLM will be used.",
   "titleGenerationPrompt": "Generate a concise title (max 5 words) for this chat: ",
   "titleGenerationSystemPrompt": "You are a helpful assistant that generates short, descriptive chat titles. Return only the title, no quotes or extra text.",
@@ -495,5 +493,6 @@
   "stagePropStorm": "Call the lightning",
   "stagePropKettle": "Nudge the kettle",
   "stagePropGust": "Call a gust of snow",
-  "stagePropSun": "Bring up the sun"
+  "stagePropSun": "Bring up the sun",
+  "demoEndedUnsent": "Demo ended. Message not sent. Send again to use your configured provider."
 }

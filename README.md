@@ -42,7 +42,7 @@ Captures from the iOS simulator, with scripted captions.
 - **On-device Phonon TTS** for French and English (Trevor in English, Marius in French): the model is bundled in the app, so speech works offline with nothing to download.
 - **Text or microphone input** on supported platforms, plus image attachments when the selected model supports vision.
 - **Live speech captions**, local chat history, generated chat titles, and editable memory carried between conversations.
-- **Multiple LLM configurations**, with task-specific choices for the assistant, title generation, function calling, and memory extraction.
+- **Multiple LLM configurations**, with task-specific choices for the assistant (which also runs the tools), title generation, and memory extraction.
 - **French and English UI**, glass surfaces tinted by the current place, screen-reader actions, and reduced-motion support.
 
 ### Tools

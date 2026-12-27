@@ -21,6 +21,10 @@ final class TtsFailure extends Failure {
   const TtsFailure(super.message, [super.cause]);
 }
 
+final class DemoEndedFailure extends Failure {
+  const DemoEndedFailure() : super('Demo ended before submission');
+}
+
 final class ConfigFailure extends Failure {
   const ConfigFailure(super.message, [super.cause]);
 }

@@ -370,7 +370,7 @@ class _StageComposerState extends State<StageComposer>
     final ChatCubit chatCubit = context.read<ChatCubit>();
     final ChatState chatState = chatCubit.state;
     final String language = context.read<SettingsCubit>().state.currentLanguage;
-    final String? attachedImage = _pickedImage?.path;
+    final File? attachment = _pickedImage;
     _haptic();
     _endTyping();
     _controller.clear();
@@ -384,12 +384,21 @@ class _StageComposerState extends State<StageComposer>
       await chatCubit.streamResponse(
         prompt,
         onlyText: false,
-        attachedImage: attachedImage,
+        attachedImage: attachment?.path,
         avatar: chatState.currentChat.avatar,
         currentChat: chatState.currentChat,
         language: language,
         functionCallingEnabled: chatState.functionCallingEnabled,
       );
+      if (mounted &&
+          chatCubit.state.status == ChatStatus.error &&
+          chatCubit.state.error is DemoEndedFailure &&
+          chatCubit.currentChat.id == chatState.currentChat.id &&
+          _controller.text.isEmpty &&
+          _pickedImage == null) {
+        _controller.text = prompt;
+        _pickedImage = attachment;
+      }
     } catch (e, stackTrace) {
       AppLogger.error(
         'streamResponse failed',

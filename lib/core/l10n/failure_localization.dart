@@ -9,6 +9,7 @@ String localizeFailure(AppLocalizations l10n, Failure failure) =>
       StorageFailure() => l10n.failureStorage,
       NetworkFailure() => l10n.failureNetwork,
       TtsFailure() => l10n.failureTts,
+      DemoEndedFailure() => l10n.demoEndedUnsent,
       ConfigFailure() => l10n.failureConfig,
       UnknownFailure() => l10n.failureUnknown,
     };

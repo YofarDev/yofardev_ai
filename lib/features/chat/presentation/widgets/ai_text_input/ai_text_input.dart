@@ -12,6 +12,7 @@ import '../../../../../core/l10n/failure_localization.dart';
 import '../../../../../core/l10n/generated/app_localizations.dart';
 import '../../../../../core/models/avatar_config.dart';
 import '../../../../../core/models/chat.dart';
+import '../../../../../core/models/failure.dart';
 import '../../../../../core/models/chat_entry.dart';
 import '../../../../../core/models/talking_phase.dart';
 import '../../../../../core/utils/extensions.dart';
@@ -351,7 +352,7 @@ class _AiTextInputState extends State<AiTextInput> {
     }
     if (_controller.text.isEmpty) return;
     final String prompt = _controller.text;
-    final String? attachedImage = _pickedImage?.path;
+    final File? attachment = _pickedImage;
     _controller.clear();
     setState(() {
       _pickedImage = null;
@@ -366,7 +367,7 @@ class _AiTextInputState extends State<AiTextInput> {
     await context.read<ChatCubit>().streamResponse(
       prompt,
       onlyText: widget.onlyText,
-      attachedImage: attachedImage,
+      attachedImage: attachment?.path,
       avatar: currentAvatar,
       currentChat: currentChat,
       language: currentLanguage,
@@ -374,6 +375,19 @@ class _AiTextInputState extends State<AiTextInput> {
     );
 
     if (!mounted) return;
+
+    final ChatState state = context.read<ChatCubit>().state;
+    if (state.status == ChatStatus.error &&
+        state.error is DemoEndedFailure &&
+        state.currentChat.id == currentChat.id &&
+        _controller.text.isEmpty &&
+        _pickedImage == null) {
+      setState(() {
+        _controller.text = prompt;
+        _pickedImage = attachment;
+        _isSubmitting = false;
+      });
+    }
 
     // Reset UI state to success once the streaming request safely returns
     AppLogger.debug(

@@ -74,13 +74,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get enableSoundEffects => 'Activer les effets sonores';
 
   @override
-  String get functionCallingLlmDescription =>
-      'LLM utilisé pour la détection d\'outils/fonctions';
-
-  @override
-  String get functionCallingTask => 'Appel de fonctions';
-
-  @override
   String get hiddenPart =>
       'Cette partie n\'est pas visible par l\'utilisateur, n\'en tenez pas compte dans votre réponse.';
 
@@ -251,11 +244,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get taskLlmConfigDescription =>
-      'Configurez différents LLM pour l\'assistant, la génération de titres et l\'appel de fonctions';
+      'Choisissez les modèles de discussion, de génération de titres et de mémoire';
 
   @override
   String get taskLlmDescription =>
-      'LLM utilisé pour les réponses principales du chat';
+      'Ce modèle répond et utilise les outils activés';
 
   @override
   String get taskLlmNote =>
@@ -827,4 +820,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stagePropSun => 'Faire lever le soleil';
+
+  @override
+  String get demoEndedUnsent =>
+      'Démo terminée. Message non envoyé. Renvoyez-le pour utiliser votre fournisseur configuré.';
 }

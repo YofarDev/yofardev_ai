@@ -117,6 +117,12 @@ class ChatStreamingService {
     void Function(String? toolName)? onToolActivity,
     Avatar Function()? currentAvatar,
   }) async {
+    // Do this before broadcasting or saving the prompt. Otherwise a later
+    // live request would replay a message the user intended for the demo.
+    if (_llmService case DemoSession demo when demo.endIfExhausted()) {
+      onError(const DemoEndedFailure());
+      return;
+    }
     _interruptionService.reset();
     if (prompt.trim().isNotEmpty) {
       _userMessagesController.add(prompt);

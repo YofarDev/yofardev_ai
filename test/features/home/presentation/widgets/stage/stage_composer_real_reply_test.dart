@@ -10,6 +10,7 @@ import 'package:nested/nested.dart';
 import 'package:provider/provider.dart';
 import 'package:yofardev_ai/core/design/rive/ui_kit.dart';
 import 'package:yofardev_ai/core/design/rive/ui_kit_file.dart';
+import 'package:yofardev_ai/core/models/demo_script.dart';
 import 'package:yofardev_ai/core/models/talking_phase.dart';
 import 'package:yofardev_ai/core/services/llm/llm_stream_chunk.dart';
 import 'package:yofardev_ai/core/services/audio/interruption_service.dart';
@@ -93,6 +94,43 @@ void main() {
     await tester.tap(find.byType(ComposerOrb));
     await settle(tester);
   }
+
+  testWidgets('the first submission after a demo stays a draft until resent', (
+    WidgetTester tester,
+  ) async {
+    await pumpComposer(tester);
+    rig.synthesizer.fails = true;
+    int ended = 0;
+    rig.demo.onExhausted = () => ended++;
+    rig.demo.activate(const <FakeLlmResponse>[
+      FakeLlmResponse(jsonBody: '{"message":"Scripted."}'),
+    ]);
+    await send(tester, 'Demo');
+    await tester.pump(TalkingCubit.idleCooldown * 2);
+    await settle(tester);
+    expect(rig.demo.remainingResponses, 0);
+    expect(rig.chat.currentChat.entries, hasLength(2));
+    // Reading settings must never switch a queued submission to live mode.
+    rig.demo.getCurrentConfig();
+    expect(rig.demo.isActive, isTrue);
+    await send(tester, 'Private draft');
+    expect(ended, 1);
+    expect(rig.demo.isActive, isFalse);
+    expect(rig.requests, isEmpty);
+    expect(rig.chat.currentChat.entries, hasLength(2));
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'Private draft',
+    );
+    expect(find.textContaining('Message not sent'), findsOneWidget);
+    await tester.pump(StageComposer.errorFlash);
+    await tester.tap(find.byType(ComposerOrb));
+    await settle(tester);
+    expect(rig.requests, hasLength(1));
+    rig.answer(0, 'Live.');
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 10));
+  });
 
   testWidgets('Stop while thinking returns to idle at once and the next '
       'prompt works', (WidgetTester tester) async {

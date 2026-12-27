@@ -5,6 +5,12 @@ import '../../models/llm_message.dart';
 import '../../models/llm_task_type.dart';
 import 'llm_stream_chunk.dart';
 
+/// A scripted provider can stop a submission before it enters chat history.
+abstract interface class DemoSession {
+  /// Ends a depleted script. The caller must leave this submission unsent.
+  bool endIfExhausted();
+}
+
 /// Interface for LLM service implementations
 ///
 /// Allows swapping between real LLM API and fake/demo implementations

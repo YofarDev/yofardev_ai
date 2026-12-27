@@ -56,10 +56,9 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
 
   void _requestChat(String chatId) {
     final ChatCubit cubit = context.read<ChatCubit>();
-    if (cubit.state.currentChat.id != chatId) {
-      _requestedChat = true;
-      unawaited(cubit.openChatById(chatId));
-    }
+    // Returning to the current chat must invalidate any pending open.
+    _requestedChat = true;
+    unawaited(cubit.openChatById(chatId));
   }
 
   @override

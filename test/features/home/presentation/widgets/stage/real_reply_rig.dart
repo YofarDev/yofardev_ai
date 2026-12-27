@@ -13,6 +13,7 @@ import 'package:yofardev_ai/core/repositories/settings_repository.dart';
 import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
 import 'package:yofardev_ai/core/services/audio/interruption_service.dart';
 import 'package:yofardev_ai/core/services/audio/voice_effects_service.dart';
+import 'package:yofardev_ai/core/services/llm/fake_llm_service.dart';
 import 'package:yofardev_ai/core/services/llm/llm_service_interface.dart';
 import 'package:yofardev_ai/core/services/llm/llm_stream_chunk.dart';
 import 'package:yofardev_ai/core/services/prompt_datasource.dart';
@@ -136,7 +137,7 @@ class RealReplyRig {
       chatTitleService: titles,
       chatStreamingService: ChatStreamingService(
         chatRepository: chatRepository,
-        llmService: llm,
+        llmService: demo,
         streamProcessor: StreamProcessorService(),
         promptDatasource: _FakePromptDatasource(),
         interruptionService: interruption,
@@ -168,6 +169,7 @@ class RealReplyRig {
   final InterruptionService interruption = InterruptionService();
   final RecordingSynthesizer synthesizer = RecordingSynthesizer();
   final TtsPlaybackService playback = TtsPlaybackService();
+  late final FakeLlmService demo = FakeLlmService(realService: llm);
   final MockRigLlmService llm = MockRigLlmService();
   final MockRigChatRepository chatRepository = MockRigChatRepository();
 

@@ -45,11 +45,19 @@ void main() {
     test('the script plays, then a config is needed again', () async {
       expect(fake.getCurrentConfig(), isNull);
 
+      int ended = 0;
+      fake.onExhausted = () => ended++;
       fake.activate(const <FakeLlmResponse>[answer]);
       expect(fake.getCurrentConfig(), isNotNull);
 
       await prompt();
       expect(fake.getCurrentConfig(), isNull);
+      expect(ended, 0);
+      expect(fake.endIfExhausted(), isTrue);
+      expect(fake.isActive, isFalse);
+      expect(ended, 1);
+      expect(fake.endIfExhausted(), isFalse);
+      expect(ended, 1);
     });
   });
 

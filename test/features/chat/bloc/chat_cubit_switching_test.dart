@@ -185,6 +185,21 @@ void main() {
     expect(cubit.state.status, ChatStatus.success);
   });
 
+  test(
+    'returning to the current route cancels a pending uncached open',
+    () async {
+      final Completer<Result<Chat?>> pending = Completer<Result<Chat?>>();
+      when(() => repository.getChat('slow')).thenAnswer((_) => pending.future);
+      final Future<void> opening = cubit.openChatById('slow');
+      await cubit.openChatById(a.id);
+      pending.complete(const Result<Chat?>.ok(Chat(id: 'slow')));
+      await opening;
+      expect(cubit.currentChat.id, a.id);
+      expect(streaming.stops, 0);
+      verifyNever(() => repository.setCurrentChatId(any()));
+    },
+  );
+
   group('opening another chat while a reply streams', () {
     test('stops the reply, saves the choice and tells the avatar', () async {
       ask();

@@ -222,18 +222,6 @@ abstract class AppLocalizations {
   /// **'Enable sound effects'**
   String get enableSoundEffects;
 
-  /// No description provided for @functionCallingLlmDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'LLM used for tool/function detection'**
-  String get functionCallingLlmDescription;
-
-  /// No description provided for @functionCallingTask.
-  ///
-  /// In en, this message translates to:
-  /// **'Function Calling'**
-  String get functionCallingTask;
-
   /// No description provided for @hiddenPart.
   ///
   /// In en, this message translates to:
@@ -537,13 +525,13 @@ abstract class AppLocalizations {
   /// No description provided for @taskLlmConfigDescription.
   ///
   /// In en, this message translates to:
-  /// **'Configure different LLMs for assistant, title generation, and function calling'**
+  /// **'Choose models for chat, titles and memory'**
   String get taskLlmConfigDescription;
 
   /// No description provided for @taskLlmDescription.
   ///
   /// In en, this message translates to:
-  /// **'LLM used for main chat responses'**
+  /// **'Replies and uses enabled tools'**
   String get taskLlmDescription;
 
   /// No description provided for @taskLlmNote.
@@ -1595,6 +1583,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bring up the sun'**
   String get stagePropSun;
+
+  /// No description provided for @demoEndedUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo ended. Message not sent. Send again to use your configured provider.'**
+  String get demoEndedUnsent;
 }
 
 class _AppLocalizationsDelegate

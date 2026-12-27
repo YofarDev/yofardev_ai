@@ -132,27 +132,6 @@ class _TaskLlmConfigPageState extends State<TaskLlmConfigPage>
                                       TaskDropdown(
                                         label: AppLocalizations.of(
                                           context,
-                                        ).functionCallingTask,
-                                        description: AppLocalizations.of(
-                                          context,
-                                        ).functionCallingLlmDescription,
-                                        icon: Icons.extension_outlined,
-                                        currentId:
-                                            taskConfig.functionCallingLlmId,
-                                        availableConfigs: availableConfigs,
-                                        onChanged: (String? id) =>
-                                            _updateTaskConfig(
-                                              context,
-                                              taskConfig.copyWith(
-                                                functionCallingLlmId: id,
-                                              ),
-                                            ),
-                                        delay: 200,
-                                      ),
-                                      const SizedBox(height: 16),
-                                      TaskDropdown(
-                                        label: AppLocalizations.of(
-                                          context,
                                         ).memoryTask,
                                         description: AppLocalizations.of(
                                           context,
@@ -168,7 +147,7 @@ class _TaskLlmConfigPageState extends State<TaskLlmConfigPage>
                                                 memoryExtractionLlmId: id,
                                               ),
                                             ),
-                                        delay: 300,
+                                        delay: 200,
                                       ),
                                       const SizedBox(height: 28),
                                       TaskInfoCard(animation: _fadeAnimation),

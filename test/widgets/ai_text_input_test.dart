@@ -17,6 +17,7 @@ import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/models/chat_entry.dart';
 import 'package:yofardev_ai/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:yofardev_ai/features/chat/presentation/bloc/chat_state.dart';
+import 'package:yofardev_ai/features/chat/presentation/screens/chat_details_screen.dart';
 import 'package:yofardev_ai/features/chat/presentation/widgets/ai_text_input/ai_text_input.dart';
 import 'package:yofardev_ai/core/models/result.dart';
 import 'package:yofardev_ai/core/models/task_llm_config.dart';
@@ -80,7 +81,7 @@ void main() {
       when(() => mockTalkingCubit.state).thenReturn(const TalkingState.idle());
     }
 
-    Widget buildTestWidget() {
+    Widget buildTestWidget({Widget? home}) {
       return MultiBlocProvider(
         providers: <SingleChildWidget>[
           BlocProvider<AvatarCubit>.value(value: mockAvatarCubit),
@@ -97,12 +98,31 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(body: AiTextInput()),
+          home: home ?? const Scaffold(body: AiTextInput()),
         ),
       );
     }
 
     setUp(setupMocks);
+
+    testWidgets('the details route forwards a return to the current chat', (
+      WidgetTester tester,
+    ) async {
+      when(
+        () => mockChatsCubit.state,
+      ).thenReturn(const ChatState(currentChat: Chat(id: 'a')));
+      when(() => mockChatsCubit.openChatById(any())).thenAnswer((_) async {});
+      await tester.pumpWidget(
+        buildTestWidget(home: const ChatDetailsPage(chatId: 'b')),
+      );
+      await tester.pumpWidget(
+        buildTestWidget(home: const ChatDetailsPage(chatId: 'a')),
+      );
+      verifyInOrder(<dynamic Function()>[
+        () => mockChatsCubit.openChatById('b'),
+        () => mockChatsCubit.openChatById('a'),
+      ]);
+    });
 
     testWidgets('widget renders correctly', (WidgetTester tester) async {
       await tester.pumpWidget(buildTestWidget());

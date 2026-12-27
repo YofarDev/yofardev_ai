@@ -74,13 +74,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enableSoundEffects => 'Enable sound effects';
 
   @override
-  String get functionCallingLlmDescription =>
-      'LLM used for tool/function detection';
-
-  @override
-  String get functionCallingTask => 'Function Calling';
-
-  @override
   String get hiddenPart =>
       'This part is not visible to the user, do not take it into account in your response.';
 
@@ -248,10 +241,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskLlmConfigDescription =>
-      'Configure different LLMs for assistant, title generation, and function calling';
+      'Choose models for chat, titles and memory';
 
   @override
-  String get taskLlmDescription => 'LLM used for main chat responses';
+  String get taskLlmDescription => 'Replies and uses enabled tools';
 
   @override
   String get taskLlmNote =>
@@ -816,4 +809,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stagePropSun => 'Bring up the sun';
+
+  @override
+  String get demoEndedUnsent =>
+      'Demo ended. Message not sent. Send again to use your configured provider.';
 }
