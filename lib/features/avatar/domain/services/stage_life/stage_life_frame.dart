@@ -32,6 +32,7 @@ enum StageTouch {
   squirrel,
   branch,
   planet,
+  sun,
   shuttle,
   warp,
   plant,

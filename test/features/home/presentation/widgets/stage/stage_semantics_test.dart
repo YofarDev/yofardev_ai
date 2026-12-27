@@ -167,13 +167,13 @@ void main() {
           hasLength(switch (scene) {
             AvatarScene.mountainHut ||
             AvatarScene.library ||
+            AvatarScene.deepSpace ||
             AvatarScene.greenhouse => 3,
             AvatarScene.campfire ||
             AvatarScene.livingRoom ||
             AvatarScene.cafe ||
             AvatarScene.beach ||
-            AvatarScene.forestCabin ||
-            AvatarScene.deepSpace => 2,
+            AvatarScene.forestCabin => 2,
             AvatarScene.trainCompartment => 1,
           }),
           reason: '${scene.name} (${locale.languageCode})',
