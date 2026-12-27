@@ -84,7 +84,7 @@ range and who writes it: `docs/superpowers/specs/2026-12-24-ghibli-stage-design.
 
 ## `assets/rive/ui/ui_kit.riv`
 
-The v4 UI kit (design: `docs/superpowers/specs/2026-10-26-v4-ui-redesign-plan.md` §5). One file,
+The v4 UI kit. One file,
 several artboards. The app loads it lazily, once, and creates one controller per widget.
 
 - Every artboard has a state machine named `Main` and its own view model named `<Artboard>VM`

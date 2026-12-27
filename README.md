@@ -133,7 +133,7 @@ The local quality gate checks formatting, analyzes the app, and runs tests, incl
 
 ## Earlier versions
 
-The avatar and places used to be vector art. The [first showcase film](https://github.com/YofarDev/yofardev_ai/blob/780014d2/film/yofardev-ai-film.mp4) shows that version ([how it was made](film/README.md)), and the [original YouTube demo](https://www.youtube.com/watch?v=UXpE2vQsJhY) an even earlier one.
+The avatar and places used to be vector art. The [first showcase film](https://github.com/YofarDev/yofardev_ai/blob/780014d2/film/yofardev-ai-film.mp4) shows that version ([how it was made](https://github.com/YofarDev/yofardev_ai/blob/780014d2/film/README.md)), and the [original YouTube demo](https://www.youtube.com/watch?v=UXpE2vQsJhY) an even earlier one.
 
 ## Support
 
