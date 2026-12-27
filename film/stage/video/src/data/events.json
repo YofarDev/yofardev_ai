@@ -1,0 +1,796 @@
+{
+ "goodnight": {
+  "events": [
+   {
+    "ms": 880,
+    "type": "typing",
+    "text": "Goodnight!"
+   },
+   {
+    "ms": 2322,
+    "type": "send",
+    "text": "Goodnight!"
+   },
+   {
+    "ms": 2344,
+    "type": "stop"
+   },
+   {
+    "ms": 2384,
+    "type": "mood",
+    "name": "happy"
+   },
+   {
+    "ms": 2543,
+    "type": "preroll"
+   },
+   {
+    "ms": 2916,
+    "type": "start"
+   },
+   {
+    "ms": 2921,
+    "type": "caption",
+    "text": "Goodnight."
+   },
+   {
+    "ms": 2922,
+    "type": "gesture",
+    "name": "wave"
+   },
+   {
+    "ms": 4666,
+    "type": "stop"
+   },
+   {
+    "ms": 4668,
+    "type": "preroll"
+   },
+   {
+    "ms": 5025,
+    "type": "start"
+   },
+   {
+    "ms": 5027,
+    "type": "caption",
+    "text": "I'll keep the fire going."
+   },
+   {
+    "ms": 7278,
+    "type": "stop"
+   },
+   {
+    "ms": 11778,
+    "type": "turnEnd"
+   }
+  ],
+  "duration": 23.15,
+  "audio": [
+   "Goodnight.",
+   "I'll keep the fire going."
+  ]
+ },
+ "hello": {
+  "events": [
+   {
+    "ms": 854,
+    "type": "typing",
+    "text": "Hey, anyone home?"
+   },
+   {
+    "ms": 3001,
+    "type": "send",
+    "text": "Hey, anyone home?"
+   },
+   {
+    "ms": 3020,
+    "type": "stop"
+   },
+   {
+    "ms": 3057,
+    "type": "mood",
+    "name": "happy"
+   },
+   {
+    "ms": 3338,
+    "type": "preroll"
+   },
+   {
+    "ms": 3704,
+    "type": "start"
+   },
+   {
+    "ms": 3709,
+    "type": "caption",
+    "text": "Oh, hi!"
+   },
+   {
+    "ms": 3710,
+    "type": "gesture",
+    "name": "wave"
+   },
+   {
+    "ms": 5538,
+    "type": "stop"
+   },
+   {
+    "ms": 5539,
+    "type": "preroll"
+   },
+   {
+    "ms": 5896,
+    "type": "start"
+   },
+   {
+    "ms": 5898,
+    "type": "caption",
+    "text": "Come in, I was just talking to the cat."
+   },
+   {
+    "ms": 9159,
+    "type": "stop"
+   },
+   {
+    "ms": 13725,
+    "type": "turnEnd"
+   },
+   {
+    "ms": 14459,
+    "type": "typing",
+    "text": "I got the job!"
+   },
+   {
+    "ms": 16325,
+    "type": "send",
+    "text": "I got the job!"
+   },
+   {
+    "ms": 16335,
+    "type": "mood",
+    "name": "surprised"
+   },
+   {
+    "ms": 16338,
+    "type": "stop"
+   },
+   {
+    "ms": 16453,
+    "type": "preroll"
+   },
+   {
+    "ms": 16816,
+    "type": "start"
+   },
+   {
+    "ms": 16817,
+    "type": "caption",
+    "text": "You did?"
+   },
+   {
+    "ms": 16817,
+    "type": "gesture",
+    "name": "think"
+   },
+   {
+    "ms": 18493,
+    "type": "stop"
+   },
+   {
+    "ms": 18494,
+    "type": "preroll"
+   },
+   {
+    "ms": 18851,
+    "type": "start"
+   },
+   {
+    "ms": 18852,
+    "type": "caption",
+    "text": "That's wonderful!"
+   },
+   {
+    "ms": 20850,
+    "type": "stop"
+   },
+   {
+    "ms": 25396,
+    "type": "turnEnd"
+   },
+   {
+    "ms": 26131,
+    "type": "typing",
+    "text": "But I broke your mug."
+   },
+   {
+    "ms": 28731,
+    "type": "send",
+    "text": "But I broke your mug."
+   },
+   {
+    "ms": 28745,
+    "type": "mood",
+    "name": "sad"
+   },
+   {
+    "ms": 28751,
+    "type": "stop"
+   },
+   {
+    "ms": 29163,
+    "type": "preroll"
+   },
+   {
+    "ms": 29542,
+    "type": "start"
+   },
+   {
+    "ms": 29543,
+    "type": "caption",
+    "text": "Oh."
+   },
+   {
+    "ms": 31067,
+    "type": "stop"
+   },
+   {
+    "ms": 31067,
+    "type": "preroll"
+   },
+   {
+    "ms": 31422,
+    "type": "start"
+   },
+   {
+    "ms": 31424,
+    "type": "caption",
+    "text": "Not the blue one."
+   },
+   {
+    "ms": 33494,
+    "type": "stop"
+   },
+   {
+    "ms": 38040,
+    "type": "turnEnd"
+   }
+  ],
+  "duration": 41.416667,
+  "audio": [
+   "Oh, hi!",
+   "Come in, I was just talking to the cat.",
+   "You did?",
+   "That's wonderful!",
+   "Oh.",
+   "Not the blue one."
+  ]
+ },
+ "lamp": {
+  "events": [
+   {
+    "ms": 1522,
+    "type": "tap",
+    "name": "lamp",
+    "x": 62.049679487179354,
+    "y": 542.443910256409
+   },
+   {
+    "ms": 1653,
+    "type": "foley",
+    "kind": "lamp_0"
+   },
+   {
+    "ms": 5175,
+    "type": "tap",
+    "name": "lamp",
+    "x": 62.049679487179354,
+    "y": 542.443910256409
+   },
+   {
+    "ms": 5293,
+    "type": "foley",
+    "kind": "lamp_0"
+   }
+  ],
+  "duration": 16.6,
+  "audio": []
+ },
+ "storm": {
+  "events": [
+   {
+    "ms": 9019,
+    "type": "tap",
+    "name": "storm",
+    "x": 287.18429487179424,
+    "y": 240.63301282051228
+   },
+   {
+    "ms": 9147,
+    "type": "mood",
+    "name": "surprised"
+   },
+   {
+    "ms": 10031,
+    "type": "foley",
+    "kind": "thunder_1"
+   }
+  ],
+  "duration": 19.45,
+  "audio": []
+ },
+ "touch_curtain": {
+  "events": [
+   {
+    "ms": 1521,
+    "type": "tap",
+    "name": "curtain",
+    "x": 81.21874999999982,
+    "y": 356.8709935897428
+   },
+   {
+    "ms": 1653,
+    "type": "foley",
+    "kind": "curtain_0"
+   }
+  ],
+  "duration": 9.916667,
+  "audio": []
+ },
+ "touch_gull": {
+  "events": [
+   {
+    "ms": 1522,
+    "type": "tap",
+    "name": "seagull",
+    "x": 499.2676282051271,
+    "y": 636.2499999999985
+   },
+   {
+    "ms": 1650,
+    "type": "gesture",
+    "name": "nod"
+   },
+   {
+    "ms": 1653,
+    "type": "foley",
+    "kind": "gull_0"
+   },
+   {
+    "ms": 1653,
+    "type": "foley",
+    "kind": "flap_0"
+   }
+  ],
+  "duration": 9.95,
+  "audio": []
+ },
+ "touch_kettle": {
+  "events": [
+   {
+    "ms": 1523,
+    "type": "tap",
+    "name": "kettle",
+    "x": 538.7553125000038,
+    "y": 553.5375000000038
+   },
+   {
+    "ms": 1653,
+    "type": "foley",
+    "kind": "steam_0"
+   }
+  ],
+  "duration": 10.0,
+  "audio": []
+ },
+ "touch_owl": {
+  "events": [
+   {
+    "ms": 1522,
+    "type": "tap",
+    "name": "owl",
+    "x": 490.8516987179521,
+    "y": 263.6155048076941
+   },
+   {
+    "ms": 1650,
+    "type": "gesture",
+    "name": "think"
+   }
+  ],
+  "duration": 9.966667,
+  "audio": []
+ },
+ "touch_plant": {
+  "events": [
+   {
+    "ms": 1522,
+    "type": "tap",
+    "name": "plant",
+    "x": 106.50560897435874,
+    "y": 507.7764423076911
+   },
+   {
+    "ms": 1653,
+    "type": "mood",
+    "name": "happy"
+   },
+   {
+    "ms": 1656,
+    "type": "foley",
+    "kind": "leaves_0"
+   },
+   {
+    "ms": 4655,
+    "type": "foley",
+    "kind": "drip_1"
+   }
+  ],
+  "duration": 9.966667,
+  "audio": []
+ },
+ "touch_squirrel": {
+  "events": [
+   {
+    "ms": 1524,
+    "type": "tap",
+    "name": "squirrel",
+    "x": 427.48557692307594,
+    "y": 101.14743589743567
+   },
+   {
+    "ms": 1667,
+    "type": "foley",
+    "kind": "scurry_0"
+   }
+  ],
+  "duration": 10.183333,
+  "audio": []
+ },
+ "touch_window": {
+  "events": [
+   {
+    "ms": 1521,
+    "type": "dragStart",
+    "name": "window"
+   },
+   {
+    "ms": 1708,
+    "type": "gesture",
+    "name": "think"
+   },
+   {
+    "ms": 1709,
+    "type": "foley",
+    "kind": "wipe_0"
+   },
+   {
+    "ms": 2426,
+    "type": "foley",
+    "kind": "wipe_1"
+   },
+   {
+    "ms": 3173,
+    "type": "foley",
+    "kind": "wipe_0"
+   },
+   {
+    "ms": 3840,
+    "type": "foley",
+    "kind": "wipe_1"
+   },
+   {
+    "ms": 4316,
+    "type": "dragEnd",
+    "name": "window"
+   }
+  ],
+  "duration": 12.683333,
+  "audio": []
+ },
+ "tour": {
+  "events": [
+   {
+    "ms": 910,
+    "type": "typing",
+    "text": "Show me what you can do."
+   },
+   {
+    "ms": 3895,
+    "type": "send",
+    "text": "Show me what you can do."
+   },
+   {
+    "ms": 3916,
+    "type": "stop"
+   },
+   {
+    "ms": 4344,
+    "type": "preroll"
+   },
+   {
+    "ms": 4733,
+    "type": "start"
+   },
+   {
+    "ms": 4744,
+    "type": "caption",
+    "text": "Come in, it's pouring."
+   },
+   {
+    "ms": 4744,
+    "type": "mood",
+    "name": "happy"
+   },
+   {
+    "ms": 4747,
+    "type": "scene",
+    "name": "library"
+   },
+   {
+    "ms": 7113,
+    "type": "stop"
+   },
+   {
+    "ms": 7114,
+    "type": "preroll"
+   },
+   {
+    "ms": 7486,
+    "type": "start"
+   },
+   {
+    "ms": 7489,
+    "type": "caption",
+    "text": "Did you see that?"
+   },
+   {
+    "ms": 7489,
+    "type": "mood",
+    "name": "surprised"
+   },
+   {
+    "ms": 7491,
+    "type": "sceneEvent",
+    "name": "lightning"
+   },
+   {
+    "ms": 7491,
+    "type": "gesture",
+    "name": "think"
+   },
+   {
+    "ms": 8830,
+    "type": "foley",
+    "kind": "thunder_0"
+   },
+   {
+    "ms": 9481,
+    "type": "stop"
+   },
+   {
+    "ms": 9481,
+    "type": "preroll"
+   },
+   {
+    "ms": 9850,
+    "type": "start"
+   },
+   {
+    "ms": 9852,
+    "type": "caption",
+    "text": "Brr."
+   },
+   {
+    "ms": 9852,
+    "type": "mood",
+    "name": "sad"
+   },
+   {
+    "ms": 9854,
+    "type": "scene",
+    "name": "mountainHut"
+   },
+   {
+    "ms": 11454,
+    "type": "stop"
+   },
+   {
+    "ms": 11455,
+    "type": "preroll"
+   },
+   {
+    "ms": 11823,
+    "type": "start"
+   },
+   {
+    "ms": 11824,
+    "type": "caption",
+    "text": "Too cold."
+   },
+   {
+    "ms": 13661,
+    "type": "stop"
+   },
+   {
+    "ms": 13661,
+    "type": "preroll"
+   },
+   {
+    "ms": 14029,
+    "type": "start"
+   },
+   {
+    "ms": 14031,
+    "type": "caption",
+    "text": "Let's try the beach."
+   },
+   {
+    "ms": 14031,
+    "type": "mood",
+    "name": "happy"
+   },
+   {
+    "ms": 14032,
+    "type": "scene",
+    "name": "beach"
+   },
+   {
+    "ms": 16110,
+    "type": "stop"
+   },
+   {
+    "ms": 16111,
+    "type": "preroll"
+   },
+   {
+    "ms": 16481,
+    "type": "start"
+   },
+   {
+    "ms": 16483,
+    "type": "caption",
+    "text": "Or somewhere further."
+   },
+   {
+    "ms": 16483,
+    "type": "mood",
+    "name": "thinking"
+   },
+   {
+    "ms": 16484,
+    "type": "scene",
+    "name": "deepSpace"
+   },
+   {
+    "ms": 16484,
+    "type": "costume",
+    "name": "singularity"
+   },
+   {
+    "ms": 16718,
+    "type": "foley",
+    "kind": "cloth_0"
+   },
+   {
+    "ms": 18722,
+    "type": "stop"
+   },
+   {
+    "ms": 18723,
+    "type": "preroll"
+   },
+   {
+    "ms": 19080,
+    "type": "start"
+   },
+   {
+    "ms": 19081,
+    "type": "caption",
+    "text": "And back home."
+   },
+   {
+    "ms": 19081,
+    "type": "mood",
+    "name": "happy"
+   },
+   {
+    "ms": 19082,
+    "type": "scene",
+    "name": "campfire"
+   },
+   {
+    "ms": 19082,
+    "type": "costume",
+    "name": "none"
+   },
+   {
+    "ms": 19317,
+    "type": "foley",
+    "kind": "cloth_1"
+   },
+   {
+    "ms": 20986,
+    "type": "stop"
+   },
+   {
+    "ms": 25598,
+    "type": "turnEnd"
+   }
+  ],
+  "duration": 28.916667,
+  "audio": [
+   "Come in, it's pouring.",
+   "Did you see that?",
+   "Brr.",
+   "Too cold.",
+   "Let's try the beach.",
+   "Or somewhere further.",
+   "And back home."
+  ]
+ },
+ "weather": {
+  "events": [
+   {
+    "ms": 880,
+    "type": "typing",
+    "text": "Do I need an umbrella in Tokyo?"
+   },
+   {
+    "ms": 4455,
+    "type": "send",
+    "text": "Do I need an umbrella in Tokyo?"
+   },
+   {
+    "ms": 4473,
+    "type": "stop"
+   },
+   {
+    "ms": 7025,
+    "type": "mood",
+    "name": "happy"
+   },
+   {
+    "ms": 7275,
+    "type": "preroll"
+   },
+   {
+    "ms": 7650,
+    "type": "start"
+   },
+   {
+    "ms": 7654,
+    "type": "caption",
+    "text": "Eighteen degrees and light rain."
+   },
+   {
+    "ms": 10363,
+    "type": "stop"
+   },
+   {
+    "ms": 10364,
+    "type": "preroll"
+   },
+   {
+    "ms": 10722,
+    "type": "start"
+   },
+   {
+    "ms": 10723,
+    "type": "caption",
+    "text": "So, yes."
+   },
+   {
+    "ms": 12719,
+    "type": "stop"
+   },
+   {
+    "ms": 17220,
+    "type": "turnEnd"
+   }
+  ],
+  "duration": 20.516667,
+  "audio": [
+   "Eighteen degrees and light rain.",
+   "So, yes."
+  ]
+ }
+}

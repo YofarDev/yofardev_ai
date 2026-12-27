@@ -12,4 +12,4 @@
 | [../rive/CONTRACT.md](../rive/CONTRACT.md) | Every artboard, state machine, view model and event name shared with the app. |
 | [../rive/ghibli/README.md](../rive/ghibli/README.md) | How the stage is painted, rigged and built. |
 | [../scripts/README.md](../scripts/README.md) | Developer scripts: tests, gate, scaffolding, localization. |
-| [../film/README.md](../film/README.md) | How the showcase film is made. |
+| [../film/stage/README.md](../film/stage/README.md) | How the showcase film is made. |

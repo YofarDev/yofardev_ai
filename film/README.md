@@ -1,4 +1,8 @@
-# Yofardev AI — portfolio film
+# Yofardev AI: the first film (November 2026)
+
+> **Kept for reference.** This film shows the vector avatar. The current film is in [stage/](stage/README.md).
+> The [video itself](https://github.com/YofarDev/yofardev_ai/blob/780014d2/film/yofardev-ai-film.mp4) stays in the git history, and so do its capture runs: the harness now plays the
+> runs of the current film.
 
 `out/yofardev-ai-film.mp4`: 1920×1080, 60 fps, H.264 + AAC 320k, about 2 min (the
 master, git-ignored). `yofardev-ai-film.mp4` next to this file is the web encode

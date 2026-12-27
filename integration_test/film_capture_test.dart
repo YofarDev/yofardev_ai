@@ -44,7 +44,8 @@ import 'support/phonon_capture_synthesizer.dart';
 /// from `FakeLlmService`, the weather from a canned tool. The voice, the
 /// sounds, the touches and the drawing are the app's own. A screen capture
 /// makes the footage; this file logs the run's timeline and keeps small, sparse
-/// grabs to line both up. The runs and their lines are in `film/PLAN.md`.
+/// grabs to line both up. The runs and their lines are in
+/// `film/stage/PLAN.md`.
 ///
 /// Output: `<SHOW_OUT, or the app's cache dir>/wow/<run>/`, printed as
 /// `FILM_DIR <path>`.

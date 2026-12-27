@@ -1,0 +1,74 @@
+[
+ {
+  "id": "cold",
+  "bars": 3,
+  "from": 0,
+  "dur": 450,
+  "startBar": 1,
+  "role": "intro"
+ },
+ {
+  "id": "title",
+  "bars": 2,
+  "from": 450,
+  "dur": 300,
+  "startBar": 4,
+  "role": "hit"
+ },
+ {
+  "id": "listen",
+  "bars": 8,
+  "from": 750,
+  "dur": 1200,
+  "startBar": 6,
+  "role": "verse"
+ },
+ {
+  "id": "tools",
+  "bars": 5,
+  "from": 1950,
+  "dur": 750,
+  "startBar": 14,
+  "role": "verse2"
+ },
+ {
+  "id": "touch",
+  "bars": 7,
+  "from": 2700,
+  "dur": 1050,
+  "startBar": 19,
+  "role": "groove"
+ },
+ {
+  "id": "storm",
+  "bars": 4,
+  "from": 3750,
+  "dur": 600,
+  "startBar": 26,
+  "role": "breakdown"
+ },
+ {
+  "id": "tour",
+  "bars": 8,
+  "from": 4350,
+  "dur": 1200,
+  "startBar": 30,
+  "role": "climax"
+ },
+ {
+  "id": "hood",
+  "bars": 5,
+  "from": 5550,
+  "dur": 750,
+  "startBar": 38,
+  "role": "verse"
+ },
+ {
+  "id": "finale",
+  "bars": 5,
+  "from": 6300,
+  "dur": 750,
+  "startBar": 43,
+  "role": "finale"
+ }
+]

@@ -1,0 +1,72 @@
+{
+  "app": "yofardev-ai",
+  "wordmark": "Yofardev",
+  "brandSuffix": "AI",
+  "endLine": "Open source",
+  "hook": "Somebody lives in this app.",
+  "outputSize": [
+    1920,
+    1080
+  ],
+  "fps": 60,
+  "repoRoot": "../..",
+  "contentSize": [
+    576,
+    1024
+  ],
+  "recordSize": [
+    1920,
+    1080
+  ],
+  "clipAspect": [
+    9,
+    16
+  ],
+  "grabPxr": 0.25,
+  "bpm": 96,
+  "musicStyle": "storybook",
+  "seed": 7,
+  "sectionDb": {
+    "cold": -5,
+    "title": 0,
+    "finale": -1.5
+  },
+  "capture": {
+    "backend": "macos",
+    "screenDevice": "3:none",
+    "displayX": 1920,
+    "displayWidth": 1920,
+    "harness": [
+      "flutter",
+      "test",
+      "integration_test/film_capture_test.dart",
+      "-d",
+      "macos",
+      "--dart-define=RUN={run}",
+      "--dart-define=GRAB_MS=250",
+      "--dart-define=PXR=0.25",
+      "--dart-define=WIN_POS={x},{y}",
+      "--dart-define=WIN_SIZE={w},{wh}",
+      "--dart-define=SHOW_OUT={out}"
+    ],
+    "recordOn": "FILM ready"
+  },
+  "keepEvents": [
+    "tap",
+    "typing",
+    "send",
+    "start",
+    "stop",
+    "preroll",
+    "caption",
+    "scene",
+    "costume",
+    "mood",
+    "sceneEvent",
+    "gesture",
+    "foley",
+    "dragStart",
+    "dragEnd",
+    "turnEnd"
+  ]
+}

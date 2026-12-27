@@ -1,0 +1,17 @@
+{
+  "fps": 60,
+  "bpm": 96.0,
+  "size": [
+    1920,
+    1080
+  ],
+  "aspect": [
+    9,
+    16
+  ],
+  "wordmark": "Yofardev",
+  "lang": "en",
+  "hook": "Somebody lives in this app.",
+  "suffix": "AI",
+  "endLine": "Open source"
+}

@@ -36,12 +36,12 @@ The app ships two Rive files, both generated. Never edit a `.riv` by hand. See a
 
 | `--dart-define` | Meaning |
 | --- | --- |
-| `RUN` | the run (`hello` by default); they are listed in [film/PLAN.md](../film/PLAN.md) |
+| `RUN` | the run (`hello` by default); they are listed in [film/stage/PLAN.md](../film/stage/PLAN.md) |
 | `WIN_POS`, `WIN_SIZE` | `x,y` and `width,height` of the window |
 | `GRAB_MS`, `PXR` | period and pixel ratio of the in-app grabs used to line up the screen capture |
 | `SHOW_OUT` | output folder |
 
-The run prints `FILM_DIR <path>`. The rest of the film: [film/README.md](../film/README.md).
+The run prints `FILM_DIR <path>`. The rest of the film: [film/stage/README.md](../film/stage/README.md).
 
 ## Performance
 
