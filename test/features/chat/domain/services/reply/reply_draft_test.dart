@@ -48,6 +48,24 @@ void main() {
     expect(draft.chat.entries.last.body, 'One moment.');
   });
 
+  for (final String? json in <String?>[null, '{"text":""}']) {
+    test('an empty last round ($json) keeps what was said before the tool', () {
+      draft
+        ..addSentence('One moment.')
+        ..insertBefore(<ChatEntry>[_entry('tool', EntryType.functionCalling)])
+        ..startRound()
+        ..fullJson = json;
+
+      expect(draft.text, isEmpty);
+      expect(draft.complete(), isFalse);
+      expect(draft.chat.entries.map((ChatEntry entry) => entry.body), <String>[
+        'prompt',
+        'tool',
+        'One moment.',
+      ]);
+    });
+  }
+
   test('stores the full JSON when the provider sent it', () {
     draft
       ..addSentence('Hello.')

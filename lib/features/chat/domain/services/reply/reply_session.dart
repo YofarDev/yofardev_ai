@@ -100,7 +100,8 @@ class ReplySession {
 
   static const String _tag = 'ReplySession';
 
-  /// Keeps a model that never stops calling tools from looping.
+  /// Keeps a model that never stops calling tools from looping: the last
+  /// request asks for an answer, with no more tool calls.
   static const int maxRounds = 3;
 
   final ReplyRequest request;
@@ -114,12 +115,8 @@ class ReplySession {
   final ReplyToolRunner _toolRunner;
   final TtsQueueService? _ttsQueue;
 
-  /// Takes the avatar's cues out of the text. The scene decides which of its
-  /// events are valid: the one on stage now, which a tool may have changed.
-  late final CueParser _cueParser = CueParser(
-    currentScene: request.avatar.background,
-  );
-  late final CueSentenceCollector _cues = CueSentenceCollector(_cueParser);
+  /// Takes the avatar's cues out of the text.
+  final CueSentenceCollector _cues = CueSentenceCollector(CueParser());
 
   Avatar get _avatarNow => listener.currentAvatar?.call() ?? request.avatar;
 
@@ -195,7 +192,13 @@ class ReplySession {
     List<LlmMessage> messages = plan.messages;
     for (int round = 1; !stop.isStopped; round++) {
       final ToolCallAssembler toolCalls = ToolCallAssembler();
-      final Failure? failure = await _stream(draft, plan, messages, toolCalls);
+      final Failure? failure = await _stream(
+        draft,
+        plan,
+        messages,
+        toolCalls,
+        allowToolCalls: round < maxRounds,
+      );
       if (failure != null || stop.isStopped) return failure;
 
       final List<ToolCall> calls = toolCalls.calls;
@@ -219,7 +222,9 @@ class ReplySession {
         ...messages,
         LlmMessage(
           role: LlmMessageRole.assistant,
-          body: '',
+          // What was shown and spoken before the call: without it the model
+          // does not know and may say it again.
+          body: draft.text,
           toolCalls: <Map<String, dynamic>>[
             for (final ToolCall call in calls) call.toRequestJson(),
           ],
@@ -241,8 +246,9 @@ class ReplySession {
     ReplyDraft draft,
     ReplyPlan plan,
     List<LlmMessage> messages,
-    ToolCallAssembler toolCalls,
-  ) async {
+    ToolCallAssembler toolCalls, {
+    required bool allowToolCalls,
+  }) async {
     draft.startRound();
     // Cut on both sides of the sentence processor: cancelling the request
     // closes it instead of waiting for the provider's next chunk.
@@ -254,6 +260,7 @@ class ReplySession {
             config: plan.config,
             returnJson: true,
             tools: plan.tools,
+            allowToolCalls: allowToolCalls,
           ),
         )
         .map((LlmStreamChunk chunk) {
@@ -268,7 +275,6 @@ class ReplySession {
       if (stop.isStopped) break;
       chunk.when(
         sentence: (String text, int _) {
-          _cueParser.currentScene = _avatarNow.background;
           // Null for a chunk of cues only: they ride the next sentence.
           final CueDelivery? delivery = _cues.add(text);
           if (delivery != null) _deliver(draft, delivery);

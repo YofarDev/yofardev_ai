@@ -49,6 +49,9 @@ abstract class LlmServiceInterface {
   ///
   /// [tools]: optional OpenAI-format tool definitions; when provided the
   /// stream may carry toolCallDelta chunks instead of text.
+  /// [allowToolCalls]: false when the model must answer now. The [tools] are
+  /// still sent: some providers refuse a conversation that holds tool results
+  /// without them.
   Stream<LlmStreamChunk> promptModelStream({
     required List<LlmMessage> messages,
     required String systemPrompt,
@@ -56,6 +59,7 @@ abstract class LlmServiceInterface {
     bool returnJson = false,
     bool debugLogs = false,
     List<Map<String, dynamic>>? tools,
+    bool allowToolCalls = true,
   });
 
   /// Whether this service is active (for fake/demo service)

@@ -411,4 +411,58 @@ void main() {
 
     expect(log, <String>['tool:fakeTool', 'execute', 'tool:null', 'complete']);
   });
+
+  test('the model reads again what it said before the tool, and the last '
+      'request takes no tool call', () async {
+    final List<List<LlmMessage>> sent = <List<LlmMessage>>[];
+    final List<bool> mayCall = <bool>[];
+    when(
+      () => llmService.promptModelStream(
+        messages: any(named: 'messages'),
+        systemPrompt: any(named: 'systemPrompt'),
+        config: any(named: 'config'),
+        returnJson: any(named: 'returnJson'),
+        debugLogs: any(named: 'debugLogs'),
+        tools: any(named: 'tools', that: isNotNull),
+        allowToolCalls: any(named: 'allowToolCalls'),
+      ),
+    ).thenAnswer((Invocation call) {
+      sent.add(
+        List<LlmMessage>.of(call.namedArguments[#messages] as List<LlmMessage>),
+      );
+      final bool allowed = call.namedArguments[#allowToolCalls] as bool;
+      mayCall.add(allowed);
+      return Stream<LlmStreamChunk>.fromIterable(<LlmStreamChunk>[
+        LlmStreamChunk.text(
+          content: allowed ? 'Checking ${sent.length}.' : 'Sunny.',
+          isComplete: false,
+        ),
+        if (allowed)
+          LlmStreamChunk.toolCallDelta(
+            index: 0,
+            id: 'call_${sent.length}',
+            name: 'fakeTool',
+            argumentsDelta: '{}',
+          ),
+        const LlmStreamChunk.complete(),
+      ]);
+    });
+    Chat? shown;
+
+    await run(
+      buildService(_FakeTool(log)),
+      onChatUpdated: (Chat chat) => shown = chat,
+    );
+
+    expect(mayCall.last, isFalse);
+    expect(mayCall.take(mayCall.length - 1), everyElement(isTrue));
+    expect(
+      sent.last
+          .where((LlmMessage m) => m.toolCalls?.isNotEmpty ?? false)
+          .map((LlmMessage m) => m.body),
+      <String>[for (int i = 1; i < sent.length; i++) 'Checking $i.'],
+    );
+    expect(shown!.entries.last.body, 'Sunny.');
+    expect(log.last, 'complete');
+  });
 }

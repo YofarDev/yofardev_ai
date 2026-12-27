@@ -14,6 +14,7 @@ import '../models/performance_intent.dart';
 import 'avatar_animation_service.dart';
 import 'idle_ladder.dart';
 import 'performance_director.dart';
+import 'stage_place.dart';
 
 /// Delivers avatar cues to the animation pipeline at the right moment.
 ///
@@ -25,8 +26,14 @@ import 'performance_director.dart';
 ///
 /// Gesture cues are forwarded to the [PerformanceDirector] (source: llm),
 /// which owns arbitration: one gesture at a time, a bounded queue and the
-/// cooldown. Scene events are never throttled. The animation is triggered
-/// from the director's `pendingGesture` changes.
+/// cooldown. The animation is triggered from the director's
+/// `pendingGesture` changes.
+///
+/// Scene events are never throttled, but only play in a place that has them
+/// ([StagePlace]). One that does not fit where the avatar is may be meant for
+/// the place this reply takes him to, and the move often comes later than
+/// the sentence: it waits for the arrival, at most [arrivalWait], and a stop
+/// drops it.
 ///
 /// Presence: the composer's typing reports go to the director, and the
 /// optional [IdleLadder] is bridged both ways: the director's `activity`
@@ -50,9 +57,14 @@ class AvatarCueService {
     Stream<String?> toolActivity = const Stream<String?>.empty(),
     Stream<ComposerActivity> composer = const Stream<ComposerActivity>.empty(),
     IdleLadder? idleLadder,
+    StagePlace? place,
+    Stream<void> interruptions = const Stream<void>.empty(),
+    DateTime Function() now = DateTime.now,
   }) : _animationService = animationService,
        _director = director,
-       _idleLadder = idleLadder {
+       _idleLadder = idleLadder,
+       _place = place,
+       _now = now {
     _subscriptions.add(playbackService.events.listen(_onPlaybackEvent));
     _subscriptions.add(streamingCues.listen(_onCues));
     _subscriptions.add(director.intents.listen(_onIntent));
@@ -66,6 +78,10 @@ class AvatarCueService {
     );
     _subscriptions.add(toolActivity.listen(director.setActiveTool));
     _subscriptions.add(composer.listen(director.setComposer));
+    if (place != null) {
+      _subscriptions.add(place.arrivals.listen(_onArrival));
+    }
+    _subscriptions.add(interruptions.listen((_) => _waitingEvents.clear()));
     if (idleLadder != null) {
       _subscriptions.add(
         director.activity.listen((_) => idleLadder.onActivity()),
@@ -77,6 +93,17 @@ class AvatarCueService {
   final AvatarAnimationService _animationService;
   final PerformanceDirector _director;
   final IdleLadder? _idleLadder;
+
+  /// Null in tests with no stage: every scene event then plays at once.
+  final StagePlace? _place;
+  final DateTime Function() _now;
+
+  /// Longest a scene event waits for the place it is meant for.
+  static const Duration arrivalWait = Duration(seconds: 10);
+
+  /// Scene events the place does not have, with the time they were due.
+  final List<({SceneEvent event, DateTime due})> _waitingEvents =
+      <({SceneEvent event, DateTime due})>[];
 
   /// The ladder's pace follows the profile the director has applied, so a
   /// persona that changes mid-sentence changes both at the sentence's end.
@@ -125,11 +152,31 @@ class AvatarCueService {
         gesture: (AvatarGesture gesture) {
           _director.requestGesture(gesture, source: GestureSource.llm);
         },
-        sceneEvent: (SceneEvent sceneEvent) {
-          _animationService.trigger(AvatarAnimation.sceneEvent(sceneEvent));
-        },
+        sceneEvent: _onSceneEvent,
       );
     }
+  }
+
+  void _onSceneEvent(SceneEvent event) {
+    final StagePlace? place = _place;
+    if (place == null || _plays(place.current, event)) {
+      _animationService.trigger(AvatarAnimation.sceneEvent(event));
+    } else {
+      _waitingEvents.add((event: event, due: _now()));
+    }
+  }
+
+  static bool _plays(AvatarScene? scene, SceneEvent event) =>
+      scene != null && scene.onStage.drawnEvents.contains(event);
+
+  void _onArrival(AvatarScene scene) {
+    final DateTime now = _now();
+    for (final (:SceneEvent event, :DateTime due) in _waitingEvents) {
+      if (_plays(scene, event) && now.difference(due) <= arrivalWait) {
+        _animationService.trigger(AvatarAnimation.sceneEvent(event));
+      }
+    }
+    _waitingEvents.clear();
   }
 
   /// Triggers the animation whenever the director starts a new gesture

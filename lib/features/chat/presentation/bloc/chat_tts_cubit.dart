@@ -83,6 +83,10 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
   /// fallback).
   static const Duration timelineWait = Duration(milliseconds: 150);
 
+  /// Longest a sentence waits for its loudness (a small local file: only a
+  /// read that hangs takes that long).
+  static const Duration amplitudesWait = Duration(seconds: 3);
+
   /// Time between announcing a sentence and playing it: the avatar draws a
   /// breath before speaking (at 350 ms, an eased inhale rather than a gasp). The audio of every
   /// sentence starts this long after it is ready to play.
@@ -152,7 +156,12 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
     ) async {
       AppLogger.debug('Interrupting active TTS playback', tag: 'ChatTtsCubit');
       _generation++;
-      _pendingPlaybackQueue.clear();
+      // Nobody else will delete the sentences that never got their turn.
+      _pendingPlaybackQueue
+        ..forEach(
+          (String path) => unawaited(_ttsQueueManager.deleteAudio(path)),
+        )
+        ..clear();
       _cuesAfter.clear();
       _playingFromQueue = null;
       _amplitudeFutures.clear();
@@ -259,6 +268,11 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
     // playing it after the user stopped the speech.
     final int generation = _generation;
     bool interrupted() => isClosed || generation != _generation;
+    // It exists before the first await: an interruption while the loudness is
+    // read or the player loads must end this sentence, not leave the loop
+    // waiting.
+    final Completer<void> stopSignal = Completer<void>();
+    _currentPlaybackStopSignal = stopSignal;
     try {
       AppLogger.debug(
         'Starting TTS playback for $audioPath',
@@ -266,11 +280,15 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
       );
 
       // 1. Amplitudes were prefetched on arrival; await them here so
-      // lip-sync stays aligned (extract-before-play contract preserved).
-      final List<int> amplitudes = await _amplitudeFutures.putIfAbsent(
-        audioPath,
-        () => _audioAmplitudeService.extractAmplitudes(audioPath),
-      );
+      // lip-sync stays aligned (extract-before-play contract preserved). A
+      // read that hangs is given up: the sentence plays without them.
+      final List<int> amplitudes = await Future.any(<Future<List<int>>>[
+        _amplitudeFutures.putIfAbsent(
+          audioPath,
+          () => _audioAmplitudeService.extractAmplitudes(audioPath),
+        ),
+        stopSignal.future.then((_) => const <int>[]),
+      ]).timeout(amplitudesWait, onTimeout: () => const <int>[]);
       AppLogger.debug(
         'Extracted ${amplitudes.length} amplitudes for $audioPath',
         tag: 'ChatTtsCubit',
@@ -322,11 +340,7 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
       });
       emit(state.copyWith(audioPathsWaitingSentences: currentList));
 
-      // 3. Play the audio and get its duration. The stop signal exists before
-      // the player starts: an interruption while it loads must end this
-      // sentence, not leave the loop waiting for a completion.
-      final Completer<void> stopSignal = Completer<void>();
-      _currentPlaybackStopSignal = stopSignal;
+      // 3. Play the audio and get its duration.
       final Duration audioDuration = await _audioPlayerService.play(audioPath);
       if (interrupted()) {
         _dropUnplayed(audioPath);
@@ -445,12 +459,15 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
       );
       _currentPlaybackStopSignal = null;
       _timelineFutures.remove(audioPath);
-      // The sentence never played: drop its parked caption text (no-op if
-      // it was already consumed).
+      // The sentence is not heard, but its gestures and scene events stay.
+      // Its parked caption text goes (no-op if it was already consumed).
+      final List<AvatarCue> cues = _ttsQueueManager.consumeCues(audioPath);
       _ttsQueueManager.consumeText(audioPath);
       removeWaitingSentence(audioPath);
       unawaited(_ttsQueueManager.deleteAudio(audioPath));
+      await _ttsPlaybackService.stop();
       if (interrupted()) return;
+      _ttsPlaybackService.fireCues(cues);
       emit(
         state.copyWith(
           hasError: true,

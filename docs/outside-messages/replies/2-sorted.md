@@ -1,6 +1,8 @@
 # Reply to message 2 (break the voice), sorted
 
-Facts of 2026-12-26. Sorted the same day, in a copy of the app. Nothing below is in the product.
+Facts of 2026-12-26. Sorted the same day, in a copy of the app.
+
+**Fixed on 2026-12-27**: holes 1, 2, 4, 5, 6, 7, 8, 9 and 10. What was done is [at the end](#what-was-done); the sections before it are the sorting as it was written, before the fixes.
 
 ## Verdict
 
@@ -45,12 +47,18 @@ The existing chat, talking, stage and sentence tests pass with it, except three 
 - Lists with dashes and no full stops are still read as one long sentence. The reply doesn't mention them.
 - Seen along the way: the copies made for costume voices (`_fx.wav`) are never cleaned up if they were not played.
 
-## If it is yes
+## What was done
 
-1. Hole 1 with the cure above, then hole 4: the two you can hear.
-2. Holes 9, 10 and 2: small, already tried.
-3. Hole 8, with the forgotten costume copies.
-4. Hole 7, once we know what he does if the effect is due before he arrives.
-5. Hole 5 with a real model, and hole 6 with each provider.
+| # | Now | Test |
+| --- | --- | --- |
+| 1 | Sending stops the old reply, written or spoken, and he goes on thinking | `chat_cubit_resend_test.dart` |
+| 2 | A stop frees the voice while the loudness is read; a read that hangs is given up after 3 s | `chat_tts_cubit_test.dart` |
+| 4 | "p. ex." is kept whole; each numbered or dashed list line is a sentence | `sentence_splitter_test.dart` |
+| 5 | After a tool, the model reads what it said before it. If it then says nothing, that text stays on screen | `chat_streaming_tool_activity_test.dart`, `reply_draft_test.dart` |
+| 6 | The third request still sends the tools, with `tool_choice: none`: the model has to answer | `chat_streaming_tool_activity_test.dart`, `llm_service_stream_test.dart` |
+| 7 | An effect the place doesn't have waits up to 10 s for the place he is going to. Arriving elsewhere, or a stop, drops it | `avatar_cue_service_test.dart` |
+| 8 | The cleanup spares the sentences still waiting, and takes the forgotten costume copies. A stop deletes the sentences that never played | `tts_scratch_files_test.dart`, `chat_tts_cubit_test.dart` |
+| 9 | A sentence the player can't load keeps its gestures | `chat_tts_cubit_test.dart` |
+| 10 | Sentences keep the order they came in, whatever the clock says | `tts_queue_manager_test.dart` |
 
-Each one comes with its test.
+Not checked: nothing was heard on a phone, no real model was asked whether it still repeats itself after a tool (5), and `tool_choice: none` was not tried with each provider (6).

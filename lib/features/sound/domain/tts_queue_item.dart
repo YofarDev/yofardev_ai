@@ -16,7 +16,6 @@ sealed class TtsQueueItem with _$TtsQueueItem {
     required String language,
     required VoiceEffect voiceEffect,
     required TtsPriority priority,
-    required DateTime timestamp,
     String? audioPath,
     @Default(false) bool isProcessing,
     @Default(false) bool isCompleted,

@@ -25,17 +25,10 @@ class ParsedChunk {
 /// cue (`[note]`) passes through untouched. Cues are removed from the text
 /// and returned per chunk so they can fire in time with TTS.
 ///
-/// When [currentScene] is set, scene events that the scene's state machine
-/// cannot play are dropped; when it is null (scene unknown), valid scene
-/// events are kept unfiltered. Unknown cue names are always dropped and
-/// logged.
+/// Unknown cue names are dropped and logged. Whether the place can play a
+/// scene event is checked when it fires (`AvatarCueService`): the reply that
+/// holds it may also move the avatar.
 class CueParser {
-  CueParser({AvatarScene? currentScene}) : _currentScene = currentScene;
-
-  AvatarScene? _currentScene;
-
-  set currentScene(AvatarScene? scene) => _currentScene = scene;
-
   /// Tail of the input that may still grow into a cue.
   String _pending = '';
 
@@ -132,14 +125,6 @@ class CueParser {
     if (event == null) {
       AppLogger.debug(
         'Dropped unknown scene event cue: $name',
-        tag: 'CueParser',
-      );
-      return null;
-    }
-    final AvatarScene? scene = _currentScene;
-    if (scene != null && !scene.onStage.drawnEvents.contains(event)) {
-      AppLogger.debug(
-        'Dropped scene event cue "$name": not valid for scene ${scene.name}',
         tag: 'CueParser',
       );
       return null;

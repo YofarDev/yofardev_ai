@@ -26,6 +26,9 @@ class ReplyDraft {
 
   Chat get chat => _chat;
 
+  /// The sentences of the current round, as shown and spoken.
+  String get text => _text.toString();
+
   /// Chain of thought of the current round, null when the model sent none.
   /// Thinking-mode backends require it verbatim on the assistant messages of
   /// the next request, so it is stored with the entry.
@@ -44,7 +47,7 @@ class ReplyDraft {
   void addSentence(String sentence) {
     if (_text.isNotEmpty) _text.write(' ');
     _text.write(sentence);
-    _write(_text.toString());
+    _write(text);
   }
 
   /// Puts [entries] before the reply, which has to stay last.
@@ -56,11 +59,18 @@ class ReplyDraft {
   }
 
   /// Settles the stored text: the full JSON, or the sentences received when
-  /// the provider sent none. Returns false when the model said nothing.
+  /// the provider sent none. Returns false when the model said nothing in
+  /// this round; what it said before a tool, if anything, stays.
   bool complete() {
-    _write(fullJson ?? _text.toString());
-    dropIfEmpty();
-    return _chat.entries.last.id == _entry.id;
+    final String body = fullJson ?? text;
+    // JSON without a word (`{"text":""}`) must not erase the earlier text.
+    final bool silent = text.trim().isEmpty && _hasText;
+    if (silent || body.trim().isEmpty) {
+      dropIfEmpty();
+      return false;
+    }
+    _write(body);
+    return true;
   }
 
   /// Removes the reply when it holds no text. The history is replayed on every
@@ -79,6 +89,11 @@ class ReplyDraft {
   void wear(Avatar Function()? currentAvatar) {
     if (currentAvatar != null) _chat = _chat.copyWith(avatar: currentAvatar());
   }
+
+  /// Whether the reply shows something, from this round or an earlier one.
+  bool get _hasText =>
+      _chat.entries.last.id == _entry.id &&
+      _chat.entries.last.body.trim().isNotEmpty;
 
   void _write(String body) {
     final List<ChatEntry> entries = List<ChatEntry>.from(_chat.entries);

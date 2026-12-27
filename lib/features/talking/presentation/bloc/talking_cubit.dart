@@ -181,7 +181,11 @@ class TalkingCubit extends Cubit<TalkingState> {
   void _startIdleCooldown() {
     _idleCooldownTimer?.cancel();
     _idleCooldownTimer = Timer(idleCooldown, () {
-      if (!isClosed && !_ttsQueue.hasPendingSpeech) {
+      // The speech that just ended was an older reply's: the next one is
+      // being written.
+      final bool thinking =
+          !_replyDone && state.phase == TalkingPhase.generating;
+      if (!isClosed && !thinking && !_ttsQueue.hasPendingSpeech) {
         emit(const TalkingState.idle());
       }
     });

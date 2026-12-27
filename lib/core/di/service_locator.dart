@@ -17,6 +17,7 @@ import '../../features/avatar/domain/services/idle_ladder.dart';
 import '../../features/avatar/domain/services/npc_director.dart';
 import '../../features/avatar/domain/services/npc_feed.dart';
 import '../../features/avatar/domain/services/performance_director.dart';
+import '../../features/avatar/domain/services/stage_place.dart';
 import '../../core/repositories/global_memory_repository.dart';
 import '../../features/chat/presentation/bloc/chat_tts_cubit.dart';
 import '../../features/chat/presentation/bloc/chat_cubit.dart';
@@ -349,6 +350,7 @@ Future<void> setupServiceLocator({
       reduceMotion: () => getIt<ReduceMotionSource>().value,
       // the book journey's riffles and cover land
       foley: getIt<FoleyService>(),
+      place: getIt<StagePlace>(),
       // the places are drawn in one file: no walk to another
       thresholdJourneys: false,
     ),
@@ -491,6 +493,11 @@ Future<void> setupServiceLocator({
     ),
     dispose: (IdleLadder ladder) => ladder.dispose(),
   );
+  // Where the avatar is: told by the avatar cubit, read by the cues.
+  getIt.registerLazySingleton<StagePlace>(
+    StagePlace.new,
+    dispose: (StagePlace place) => place.dispose(),
+  );
   getIt.registerLazySingleton<AvatarCueService>(
     () => AvatarCueService(
       playbackService: getIt<TtsPlaybackService>(),
@@ -503,6 +510,8 @@ Future<void> setupServiceLocator({
       toolActivity: getIt<ChatStreamingService>().toolActivity,
       composer: getIt<ComposerActivityService>().activity,
       idleLadder: getIt<IdleLadder>(),
+      place: getIt<StagePlace>(),
+      interruptions: getIt<InterruptionService>().interruptionStream,
     ),
   );
   getIt<AvatarCueService>();

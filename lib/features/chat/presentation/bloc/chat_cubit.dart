@@ -85,6 +85,9 @@ class ChatCubit extends Cubit<ChatState> {
 
   /// How many replies were started, and the chat of the last one.
   int _replies = 0;
+
+  /// Calls to [streamResponse] that have not returned yet.
+  int _runningReplies = 0;
   String? _replyChatId;
 
   void _drainPendingDeletedIds() {
@@ -420,8 +423,10 @@ class ChatCubit extends Cubit<ChatState> {
     emit(state.copyWith(functionCallingEnabled: !state.functionCallingEnabled));
   }
 
-  /// Reset status to success
+  /// Reset status to success, once no reply is running: the caller of a reply
+  /// cut short by a newer one must not end the newer one's "typing".
   void resetStatus() {
+    if (isClosed || _runningReplies > 0) return;
     emit(state.copyWith(status: ChatStatus.success));
   }
 
@@ -514,6 +519,11 @@ class ChatCubit extends Cubit<ChatState> {
       'Setting status to typing, current status: ${state.status}',
       tag: 'ChatCubit',
     );
+    _runningReplies++;
+    // The previous reply ends here, written or spoken: its next sentences
+    // would mix with the new one's. Before "typing", which the stop would
+    // otherwise erase.
+    _chatStreamingService.stopReply();
     emit(state.copyWith(status: ChatStatus.typing));
     AppLogger.debug('Status after emit: ${state.status}', tag: 'ChatCubit');
     _appLifecycleService.emitStreamingStateChanged(ChatStatus.typing);
@@ -538,6 +548,8 @@ class ChatCubit extends Cubit<ChatState> {
         stackTrace: stackTrace,
       );
       _failReply(UnknownFailure(e.toString(), e));
+    } finally {
+      _runningReplies--;
     }
   }
 

@@ -6,12 +6,12 @@ class SentenceSplitter {
   /// line break. The text after it must have started: at the end of the
   /// buffer, "7." may still become "7.5" and "Wait." may become "Wait...".
   static final RegExp _sentenceEnd = RegExp(
-    r'''[.!?]+(?:\s*»)?["'”’)*_]*(?=\s+[^\s»])|:(?=[^\S\n]*\n\s*\S)''',
+    r'''[.!?]+(?:\s*»)?["'”’)*_]*(?=\s+[^\s»])|:(?=[^\S\n]*\n\s*\S)|\n(?=[^\S\n]*(?:\d{1,2}\.|[-*•])\s)''',
   );
 
   /// A full stop that ends a title, a shortened word or a list number.
   static final RegExp _notAnEnd = RegExp(
-    r'(?:^|[\s("«])(?:M|MM|Mr|Mrs|Ms|Dr|Prof|St|vs|e\.g|i\.e|p\. ?ex)\.$|^\d+\.$',
+    r'(?:^|[\s("«])(?:M|MM|Mr|Mrs|Ms|Dr|Prof|St|vs|e\.g|i\.e|p|p\. ?ex)\.$|^\d+\.$',
   );
 
   /// Buffer length beyond which an unpunctuated run is force-flushed at the
@@ -39,7 +39,7 @@ class SentenceSplitter {
     int start = 0;
     for (final RegExpMatch match in _sentenceEnd.allMatches(fullText)) {
       final String sentence = fullText.substring(start, match.end).trim();
-      if (_notAnEnd.hasMatch(sentence)) continue;
+      if (sentence.isEmpty || _notAnEnd.hasMatch(sentence)) continue;
       sentences.add(sentence);
       _sentenceCount++;
       start = match.end;

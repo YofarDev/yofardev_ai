@@ -36,6 +36,7 @@ class LlmStreamingService {
     bool returnJson = false,
     bool debugLogs = false,
     List<Map<String, dynamic>>? tools,
+    bool allowToolCalls = true,
   }) async* {
     final LlmConfig? activeConfig = config ?? _configManager.getCurrentConfig();
     if (activeConfig == null) {
@@ -69,7 +70,7 @@ class LlmStreamingService {
 
     if (tools != null && tools.isNotEmpty) {
       body['tools'] = tools;
-      body['tool_choice'] = 'auto';
+      body['tool_choice'] = allowToolCalls ? 'auto' : 'none';
     }
 
     if (debugLogs) {

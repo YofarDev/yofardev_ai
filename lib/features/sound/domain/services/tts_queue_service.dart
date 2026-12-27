@@ -149,7 +149,6 @@ class TtsQueueService {
       language: language,
       voiceEffect: voiceEffect,
       priority: priority,
-      timestamp: DateTime.now(),
       isProcessing: false,
       isCompleted: false,
       cues: cues,
@@ -200,18 +199,14 @@ class TtsQueueService {
   }
 
   void _insertInPriorityOrder(TtsQueueItem item) {
-    // Find insert position based on priority and timestamp
+    // Before the first item of lower priority: equals keep the order they
+    // were enqueued in, whatever the clock says.
     int insertIndex = _queue.length;
 
     for (int i = 0; i < _queue.length; i++) {
       if (item.priority.index > _queue[i].priority.index) {
         insertIndex = i;
         break;
-      } else if (item.priority == _queue[i].priority) {
-        if (item.timestamp.isBefore(_queue[i].timestamp)) {
-          insertIndex = i;
-          break;
-        }
       }
     }
 
