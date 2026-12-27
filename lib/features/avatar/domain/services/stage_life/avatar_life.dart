@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'place_looks.dart';
 import 'stage_life_frame.dart';
+import 'storm_reaction.dart';
 
 // ---- settings
 // Breathing: duration and depth of a cycle, then the sigh.
@@ -32,6 +33,8 @@ const double _titleStep = .45, _titleDrop = .15, _bookGap = .12;
 const double _titleRestMin = .9, _titleRestMax = 1.8;
 // How far the eyes go with the pendulum, for a full swing.
 const double _pendulumEyes = .21;
+// How fast the eyes shut at a clap of thunder.
+const double _startleSpeed = 26;
 // Wind: nothing moves below the threshold.
 const double _windThreshold = .45;
 const int _strandCount = 5, _cordCount = 2;
@@ -93,6 +96,9 @@ class AvatarLife implements StageLifePart {
   /// A mood shows on the face: no yawn, pout or raised brows over it.
   bool moody = false;
 
+  /// The avatar speaks, or something holds its head: a storm does not interrupt.
+  bool busy = false;
+
   /// The avatar looks at a finger or at what was just touched.
   bool get follows => _priority;
 
@@ -113,6 +119,8 @@ class AvatarLife implements StageLifePart {
   PlaceLook? _now;
   final List<PlaceLook> _bag = <PlaceLook>[];
   double _titleAge = 0, _titleRest = 0, _titleShift = 0;
+
+  final StormReaction _storm = StormReaction();
 
   // ---- eyelids
   double _nextBlink = 2, _blink = 9, _sinceBlink = 9, _second = -1;
@@ -189,6 +197,7 @@ class AvatarLife implements StageLifePart {
     _here = place;
     _looks = placeLooks[place];
     _bag.clear();
+    _storm.stop();
     final bool calm = _looks != null;
     if (calm == wasCalm) return;
     if (calm) {
@@ -282,7 +291,26 @@ class AvatarLife implements StageLifePart {
     _aim(spot == _spot ? _Spot.viewer : spot, _between(1.5, 3.4));
   }
 
+  void _reactToStorm(StageLifeFrame frame, double dt) {
+    if (_priority || busy) _storm.stop();
+    if (frame.events.contains(StageLifeEvent.lightning) &&
+        _looks != null &&
+        !_priority &&
+        !busy) {
+      _storm.strike(frame.thunderWait);
+      return;
+    }
+    if (!_storm.step(dt)) return;
+    if (_storm.size == StormSize.blink) _startBlink();
+    if (_storm.size == StormSize.whole) {
+      // The breath it held goes at once, then a deep one: that was close.
+      _nextSigh = 0;
+      _newCycle();
+    }
+  }
+
   void _reactions(StageLifeFrame frame, double dt) {
+    _reactToStorm(frame, dt);
     _sinceCrack += dt;
     if (frame.events.contains(StageLifeEvent.owlHoot)) {
       _owlWait = _between(.3, .6);
@@ -328,8 +356,17 @@ class AvatarLife implements StageLifePart {
     final bool priority =
         frame.fingerX.abs() + frame.fingerY.abs() > .001 || _touch > 0;
 
+    final StormPose? storm = priority ? null : _storm.pose;
     final double tx, ty, roll, gx, gy, stiffness;
-    if (priority) {
+    if (storm != null) {
+      // The look it interrupts waits, and goes on afterwards.
+      tx = storm.headX;
+      ty = storm.headY;
+      roll = storm.headX * _turnLean;
+      stiffness = storm.stiffness;
+      gx = storm.eyesX;
+      gy = storm.eyesY;
+    } else if (priority) {
       final double x = _touch > 0 ? _touchX : frame.fingerX;
       final double y = _touch > 0 ? _touchY : frame.fingerY;
       tx = x;
@@ -455,6 +492,10 @@ class AvatarLife implements StageLifePart {
             : 0; // oo, oh, oo
         brows = a < 2.1 ? .6 : 0;
     }
+    if (_storm.pose case final StormPose storm when !moody) {
+      mouth = storm.mouth;
+      brows = storm.brow;
+    }
     _brows = glide(_brows, brows, 10, dt);
     frame.numbers['viseme'] = mouth.toDouble();
     frame.numbers['brow'] = _brows;
@@ -505,10 +546,11 @@ class AvatarLife implements StageLifePart {
     );
     final bool yawning =
         _mimic == _Mimic.yawn && _mimicAge > .25 && _mimicAge < 2.05;
+    final double startled = _storm.pose?.lid ?? 0;
     _closed = glide(
       _closed,
-      yawning ? .95 : math.max(_heavy, _squinting),
-      11,
+      yawning ? .95 : math.max(startled, math.max(_heavy, _squinting)),
+      startled > .5 ? _startleSpeed : 11,
       dt,
     );
 
@@ -544,7 +586,7 @@ class AvatarLife implements StageLifePart {
 
   void _breathe(StageLifeFrame frame, double dt) {
     _nextSigh -= dt;
-    _phase += dt / _cycle;
+    if (!_storm.holdsBreath) _phase += dt / _cycle;
     if (_phase >= 1) _newCycle();
     // In (40 %), out (50 %), a small pause.
     final double p = _phase;

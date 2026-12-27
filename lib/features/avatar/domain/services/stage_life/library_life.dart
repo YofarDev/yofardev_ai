@@ -113,6 +113,11 @@ class LibraryLife extends CoveringLife implements LampLife {
       _thunderIn =
           _thunderMin + (_thunderMax - _thunderMin) * _random.nextDouble();
       n['foudre'] = _random.nextInt(_boltCount).toDouble();
+      if (!calm) {
+        frame
+          ..thunderWait = _thunderIn
+          ..events.add(StageLifeEvent.lightning);
+      }
     }
     n.putIfAbsent('foudre', () => 0);
     if (_thunderIn > 0) {

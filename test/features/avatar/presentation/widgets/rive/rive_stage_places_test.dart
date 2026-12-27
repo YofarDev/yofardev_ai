@@ -89,6 +89,7 @@ void main() {
               StageTouch.storm,
               StageTouch.wave,
               StageTouch.planet,
+              StageTouch.sun,
             }.contains(zone.key)) {
               expect(stage.heard.sounds, isNotEmpty, reason: name);
             }
@@ -104,6 +105,7 @@ void main() {
                   'forestCabin/squirrel',
                   'forestCabin/branch',
                   'deepSpace/lamp',
+                  'deepSpace/planet',
                   'greenhouse/lamp',
                 ]
               : isEmpty,

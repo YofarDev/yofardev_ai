@@ -14,6 +14,9 @@ that rigs them into a myotion scene. Rebuild with `./build.sh` (needs `uv` and
 - `atre_prep.py` does the same for the hut's hearth (`atre.json`, a loop and a flare,
   and `stage_life/hearth_frames.dart`), and `vapeur_prep.py` for the steam of the kettle
   and of the café (`vapeur.json`, one loop, `drawSteam` in `life_tools.dart`).
+- `deepSpace_ciel_prep.py` computes the spaceship's sky (Milky Way, aurora, meteor, sun,
+  streaks, the shuttle's flame) into `rig/assets/deepSpace-ciel-*.webp` and
+  `deepSpace_ciel.json`. Run it after `deepSpace_prep.py`, which clears that place's files.
 - `refuge_prep.py` cuts the hut: `ref/refuge-braises.webp` (the hearth without its
   fire) and `ref/refuge-bouilloire.webp` give `bg-refuge.webp`, the logs that stand in
   front of the flame and the kettle, and `refuge.json`.

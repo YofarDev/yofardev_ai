@@ -4,7 +4,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 
 ## Contents
 
-[The Ghibli stage](#the-ghibli-stage-contract-v26) ·
+[The Ghibli stage](#the-ghibli-stage-contract-v27) ·
 [Basics](#basics) ·
 [Home stage](#home-stage) ·
 [Scene colours and theme](#scene-colours-and-theme) ·
@@ -24,7 +24,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 [Accessibility](#accessibility) ·
 [UI lab](#ui-lab-debug-builds)
 
-## The Ghibli stage (contract v26)
+## The Ghibli stage (contract v27)
 
 **What Home and the lab show since December 2026.** The rest of this page describes the older vector stage where it talks about `avatar.riv`, `scenes/*.riv`, the wardrobe, the camera's parallax, journeys, thresholds, NPCs, drags and weather: that code is still in the repository, but nothing on Home uses it.
 
@@ -38,10 +38,12 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 - Playback saves only the changes it reaches, in the chat that asked for them. Inline directions override the matching top-level JSON fields, and stored messages omit the tags. A costume named in the text gives its voice to the sentences that follow, before it shows. The default prompts invite improvised tours for “Show me what you can do”.
 - Gestures: `wave` is drawn; `nod`, `headshake`, `think`, `laugh` are head moves. Any other ends at once, and all of them answer `gesture_done`.
 - When nobody speaks to it, the avatar has the campfire's idle life everywhere except in the places listed in `placeLooks` (`stage_life/place_looks.dart`), today the library: few, long looks at the shelves, the clock, the lamp and the user, no yawn, pout or raised brows, a sigh every three to six minutes. There the stage also ignores the idle ladder's glances (`HeadTarget.idle`); tools, typing, speech and touches still lead the head.
+- In the library the avatar reacts to the storm (`stage_life/storm_reaction.dart`). `LibraryLife` announces each flash (`StageLifeEvent.lightning`) with the wait to its thunder (`thunderWait`): the avatar looks up, braces just before the clap, shuts its eyes at it, looks at the user and breathes out. Strikes close together get a glance, then a blink; a clap less than a second after the flash always gets everything. A finger, a touch, speech or a held head comes first, a mood keeps its mouth and brows, and reduced motion has no flash, so no reaction.
 - The idle ladder's tablet (after 2 and 10 minutes of silence) is not drawn: DI passes `idleProps: false` to `PerformanceDirector`, so neither the head nor the camera goes to it and the idle life goes on.
 - Moods: `MoodFace` (`stage_life/mood_life.dart`) is the table, one face per `AvatarMood`: brows and their tilt, eyelids, eyes, head, corners of the mouth, silent mouth. `MoodLife` eases from one to the next. In speech the mouth's shape, the head and the eyes belong to the speech; corners, brows and eyelids stay the mood's. A finger leads the head and the eyes. No yawn, pout or raised brows over a mood. The AU presets below no longer draw anything here: only `FacePerformer.browBeat` is added to the brows.
 - Touches at the campfire: the fire flares, a rub stirs the embers, the owl turns its head and hoots. The avatar reacts to both.
 - In the mountain hut (`HutLife`), the fire flares, the kettle swings and lets out steam, and the window calls a gust: snow outside, a draught on the flame. The LLM can call `flare` and `gust` there. On a phone the place slides to show its hearth: `cadreFor(size, place)`.
+- In the spaceship (`ShipLife`), the sun rises over the planet every 55 to 110 s and lights the avatar; a touch on the horizon calls it, a touch on the sky a meteor. `warp` rushes the stars. With reduced motion only a touch brings the sun, and it holds still.
 - Touches in the living room: the lamp goes on or off (so do the `lightsOn` and `lightsOff` events) and the light on the avatar follows; the cat purrs. The lamp keeps its state when the place changes, not when the app restarts.
 - In the train (`TrainLife`), a touch on either curtain, or anywhere on the drawn curtains, closes or opens them, and the light on the avatar follows. The curtains keep their state when the place changes, not when the app restarts.
 - The train's tunnel comes by itself (50 to 110 s after boarding, then every 150 to 330 s, about ten seconds long), never from a touch or the LLM. `RiveStageView.onTunnel` tells `AmbientBedService.setTunnel` to close the sound in. With reduced motion there is no tunnel and the landscape goes by at 8 % of its speed. Tests and captures start one with `StageLife.startTunnel()`.

@@ -824,4 +824,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stagePropGust => 'Appeler une bourrasque';
+
+  @override
+  String get stagePropSun => 'Faire lever le soleil';
 }

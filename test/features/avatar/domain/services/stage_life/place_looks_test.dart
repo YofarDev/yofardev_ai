@@ -24,6 +24,8 @@ _Seen _watch(StagePlace place, {required int seed, int minutes = 20}) {
   for (int i = 0; i < seen.frames; i++) {
     f.begin(_dt);
     if (place == StagePlace.library) room.advance(f);
+    // The storm has its own tests: here, only what has no cause.
+    f.events.remove(StageLifeEvent.lightning);
     avatar.advance(f);
     final double head = f.numbers['lookX']!;
     final int now = head > .14 ? 1 : (head < -.14 ? -1 : 0);

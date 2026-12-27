@@ -332,17 +332,7 @@ def foret(g, tr, pose, lent):
 
 
 def vaisseau(g, tr, pose):
-    # une aurore au ras de l'horizon, des orages muets dans les nuages, une loupiote sur le boitier
-    rayons = []
-    for i in range(12):
-        x = 196 + i * 37
-        n, y, haut = f'det_vai_aurore{i}', 1950 - math.sqrt(1488 ** 2 - (x - 545) ** 2), 1.5 + .7 * math.sin(i * 2.1)
-        c = ('#5CF0B4', '#58E6C8', '#74D0F4')[i % 3]
-        rayons.append(halo(n, x, round(y + 8, 1), 46, [0, c + 'D8'], [.35, c + '7C'], [.7, c + '24'], [1, c + '00'], scaleX=.62, scaleY=haut, opacity=0))
-        # une vague de lumiere court d'un bout a l'autre du rideau
-        tr[n + '.opacity'] = dict(expr=f'.8*max(0,sin(p*tau*3-{i * .33:.2f}))^1.4*(.7+.3*sin(p*tau*13+{i * 1.7:.1f}))', step='12f')
-        tr[n + '.scaleY'] = dict(expr=f'{haut:.2f}*(1+.22*sin(p*tau*9-{i * .8:.1f}))', step='12f')
-    pose('vaisseau_dehors', rayons, avant='vaisseau_air')
+    # des orages muets dans les nuages, une loupiote sur le boitier
     for k in (0, 1):
         n = g['cherche'](f'vaisseau_nuages_{k}')
         images = [c for c in n['children'] if 'image' in c]

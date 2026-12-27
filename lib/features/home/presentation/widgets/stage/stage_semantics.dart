@@ -70,7 +70,7 @@ class StageSemantics extends StatelessWidget {
     AvatarScene.cafe => const <String>['espresso', 'window'],
     AvatarScene.beach => const <String>['seagull', 'wave'],
     AvatarScene.forestCabin => const <String>['squirrel', 'branch'],
-    AvatarScene.deepSpace => const <String>['lamp', 'planet'],
+    AvatarScene.deepSpace => const <String>['lamp', 'planet', 'sun'],
     AvatarScene.greenhouse => const <String>['lamp', 'plant', 'water'],
     AvatarScene.mountainHut => const <String>['fire', 'kettle', 'gust'],
   };
@@ -139,6 +139,7 @@ String? stagePropAction(AppLocalizations l10n, String propId) =>
       'umbrella' => l10n.stagePropUmbrella,
       'seagull' => l10n.stagePropSeagull,
       'planet' => l10n.stagePropPlanet,
+      'sun' => l10n.stagePropSun,
       'storm' => l10n.stagePropStorm,
       'ufo' => l10n.stagePropUfo,
       'rubberDuck' => l10n.stagePropRubberDuck,

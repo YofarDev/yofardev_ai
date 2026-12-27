@@ -494,5 +494,6 @@
   "stagePropWater": "Touch the water",
   "stagePropStorm": "Call the lightning",
   "stagePropKettle": "Nudge the kettle",
-  "stagePropGust": "Call a gust of snow"
+  "stagePropGust": "Call a gust of snow",
+  "stagePropSun": "Bring up the sun"
 }
