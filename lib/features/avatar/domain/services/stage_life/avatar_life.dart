@@ -90,6 +90,12 @@ class AvatarLife implements StageLifePart {
 
   final math.Random _random;
 
+  /// A mood shows on the face: no yawn, pout or raised brows over it.
+  bool moody = false;
+
+  /// The avatar looks at a finger or at what was just touched.
+  bool get follows => _priority;
+
   // ---- look
   _Spot _spot = _Spot.viewer;
   double _cx = 0, _cy = 0; // where the eyes go
@@ -410,7 +416,7 @@ class AvatarLife implements StageLifePart {
       _nextMimic = _between(_gestureMin, _gestureMax);
       final double draw = _random.nextDouble();
       // The yawn and the exhale wait for the next breath in, which will be big.
-      if (draw < .3 && _sinceYawn > _yawnRest) {
+      if (!moody && draw < .3 && _sinceYawn > _yawnRest) {
         _mimicAtSigh = _Mimic.yawn;
         _sinceYawn = 0;
       } else if (draw < .52) {
@@ -419,7 +425,10 @@ class AvatarLife implements StageLifePart {
         _play(draw < .76 ? _Mimic.brows : _Mimic.pout);
       }
     }
-    if (_priority || _mimicAge >= _mimic.duration) _mimic = _Mimic.none;
+    if (moody) _mimicAtSigh = _Mimic.none;
+    if (_priority || moody || _mimicAge >= _mimic.duration) {
+      _mimic = _Mimic.none;
+    }
 
     int mouth = 0;
     double brows = 0;
@@ -483,7 +492,7 @@ class AvatarLife implements StageLifePart {
     }
     _heavy = glide(
       _heavy,
-      _heavyFor > 0 && !_priority ? _heavyLid : 0,
+      _heavyFor > 0 && !_priority && !moody ? _heavyLid : 0,
       1.2,
       dt,
     );

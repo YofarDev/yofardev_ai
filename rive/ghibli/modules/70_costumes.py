@@ -175,7 +175,7 @@ def applique(g):
     # visage : nebuleuse par-dessus peau, yeux et bouche assombris, puis la bouche redessinee en rose
     ecart = next(n for n in mouth_g['children'] if n['group'] == 'fs_mouth')
     morph = next(n for n in ecart['children'] if n.get('path') == 'mouth')
-    bouche = dict(path='esp_bouche', d=morph['d'], morph=copy.deepcopy(morph['morph']), fill='#FF5AE666', stroke=dict(color='#FFC2F8', width=9, join='round'))
+    bouche = dict(path='esp_bouche', d=morph['d'], morph=copy.deepcopy(morph['morph']), skin=copy.deepcopy(morph['skin']), fill='#FF5AE666', stroke=dict(color='#FFC2F8', width=9, join='round'))
     for k, a in anims.items():
         if k.startswith('v_'):
             a['tracks']['esp_bouche.morph'] = copy.deepcopy(a['tracks']['mouth.morph'])
@@ -190,7 +190,7 @@ def applique(g):
         return grp(f'esp_oeil_{s}', [
             dict(ellipse=f'esp_verre_{s}', size=[45, 45], fill='#2A0610E8'),
             grp(f'esp_iris_{s}_o', [dict(ellipse=f'esp_iris_{s}', size=[46, 40], blend='screen', fill=halo(23, ROUGE, 'FF')), dict(ellipse=f'esp_coeur_{s}', size=[13, 9], fill='#FFB9A6')],
-                bind=dict(x=lin('gazeX', -6, 6), y=lin('gazeY', -4, 4), scaleY=lin('blink', 1, .06), opacity=lin('tenue_voix', .82, 1, 0, 1)))], position=[round(x, 2), round(HY(1072), 2)])
+                bind=dict(x=lin('gazeX', -8.5, 8.5), y=lin('gazeY', -6.5, 6.5), scaleY=lin('blink', 1, .06), opacity=lin('tenue_voix', .82, 1, 0, 1)))], position=[round(x, 2), round(HY(1072), 2)])
     yeux = grp('esp_yeux_t', [oeil('g', HX(800)), oeil('d', HX(2 * g['CX'] - 800))])
 
     # ================= assemblage

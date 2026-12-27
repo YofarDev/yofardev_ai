@@ -155,6 +155,20 @@ double _share(SpeechTimeline t, Set<Viseme> visemes) {
 
 Duration _ms(int ms) => Duration(milliseconds: ms);
 
+/// [text] on [pcm] analyses in under [ms]: the fastest of ten calls, since a
+/// busy machine can pause any one of them (slow code is slow every time).
+void _expectAnalysesWithin(int ms, WavPcm pcm, String text) {
+  int fastest = ms;
+  for (int i = 0; i < 10 && fastest >= ms; i++) {
+    final Stopwatch watch = Stopwatch()..start();
+    final SpeechTimeline t = _analyzer.analyze(pcm, text: text);
+    watch.stop();
+    _expectWellFormed(t);
+    fastest = watch.elapsedMilliseconds;
+  }
+  expect(fastest, lessThan(ms));
+}
+
 void main() {
   group('SpeechAnalyzer.analyze', () {
     test('a 0-sample file gives an empty timeline', () {
@@ -502,14 +516,11 @@ void main() {
       // the algorithm, with the 150 ms ceiling as the generous CI margin
       // (a typical warm run is a few tens of ms).
       _analyzer.analyze(pcm, text: 'warm up');
-      final Stopwatch watch = Stopwatch()..start();
-      final SpeechTimeline t = _analyzer.analyze(
+      _expectAnalysesWithin(
+        150,
         pcm,
-        text: 'Maybe we should probably buy a big blue boat?',
+        'Maybe we should probably buy a big blue boat?',
       );
-      watch.stop();
-      _expectWellFormed(t);
-      expect(watch.elapsedMilliseconds, lessThan(150));
     });
   });
 
@@ -878,11 +889,7 @@ void main() {
       // One warm-up call (the test runner JITs; the app runs AOT code), then
       // the 150 ms budget with a generous CI margin.
       _analyzer.analyze(pcm, text: text);
-      final Stopwatch watch = Stopwatch()..start();
-      final SpeechTimeline t = _analyzer.analyze(pcm, text: text);
-      watch.stop();
-      _expectWellFormed(t);
-      expect(watch.elapsedMilliseconds, lessThan(150));
+      _expectAnalysesWithin(150, pcm, text);
     });
   });
 

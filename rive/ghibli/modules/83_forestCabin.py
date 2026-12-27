@@ -6,13 +6,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from decor import Decor, groupe, halo, pivot, val  # noqa: E402
+from dessins import battements, dessin, suite  # noqa: E402
 
 FEUILLES = 10
 
 
 def applique(g):
     D = Decor('forestCabin', 'bgForet')
-    b = D.B
 
     def touffe(nom, x, y, prop, deg):
         r = deg * 3.14159 / 180
@@ -29,32 +29,28 @@ def applique(g):
         tr[f'foret_grain{i}.y'] = dict(expr=f'{y:.1f}+{rd.uniform(10, 26):.1f}*cos(p*tau*{k}+{ph:.2f})', step='12f')
         tr[f'foret_grain{i}.opacity'] = dict(expr=f'.85*max(0,sin(p*tau*{2 + i % 3}+{ph * 2:.2f}))^2', step='12f')
     # ---- les feuilles qui tombent : chacune a sa place et son angle, ecrits par l'app
-    feuilles = []
-    for i in range(FEUILLES):
-        col = ('#3E7A3A', '#7FA63C', '#A9BE4E', '#2F6B40', '#C7C35A')[i % 5]
-        feuilles.append(groupe(f'foret_feuille{i}', [
-            dict(path=f'foret_feuille{i}_f', d='M0 -13 C8 -7 8 5 0 13 C-8 5 -8 -7 0 -13 Z', fill=col, stroke=dict(color='#1E3D27', width=1.2)),
-            dict(path=f'foret_feuille{i}_n', d='M0 -11 L0 15', stroke=dict(color='#1E3D2788', width=1))],
-            position=[0, -80], scale=rd.uniform(.95, 1.4), bind=dict(x=f'foretFeuille{i}X', y=f'foretFeuille{i}Y', rotation=f'foretFeuille{i}R', scaleX=f'foretFeuille{i}T')))
-    # ---- l'ecureuil : (0,0) est entre ses pattes ; il regarde a droite sur la planche
-    e = .38
-    px = lambda n, ox, oy: [(v - o) * e for v, o in zip(b[n], (ox, oy, ox, oy))]
-    qx, qy = (160 - 225) * e, (296 - 326) * e
+    feuilles = [groupe(f'foret_feuille{i}', [dessin(f'foret_feuille{i}_f', 'forestCabin', f'feuille-{i % 8}')], position=[0, -80], scale=rd.uniform(.8, 1.15),
+                       bind=dict(x=f'foretFeuille{i}X', y=f'foretFeuille{i}Y', rotation=f'foretFeuille{i}R', scaleX=f'foretFeuille{i}T')) for i in range(FEUILLES)]
+    # ---- l'ecureuil : (0,0) est entre ses pattes ; ses dessins regardent a droite. Assis, il grignote de temps en temps
+    qx, qy = -13, -8
     assis = groupe('foret_assis', [
-        groupe('foret_queue', [groupe('foret_queue_o', [D.image('queue', px('queue', 225, 326))], position=[-qx, -qy])], position=[qx, qy], bind=dict(rotation='foretEcureuilQueue')),
-        groupe('foret_corps', [D.image('assis', px('assis', 225, 326))], bind=dict(scaleY=val('foretEcureuilSouffle', 1, 1.035)))])
-    saut = groupe('foret_saut', [D.image('saut', px('saut', 950, 326))])
-    course = groupe('foret_course', [D.image('course', px('course', 190, 726))])
+        groupe('foret_queue', [dessin('foret_queue_i', 'forestCabin', 'ecureuil-queue')], position=[qx, qy], bind=dict(rotation='foretEcureuilQueue')),
+        groupe('foret_corps', [dict(solo='foret_corps_dessins', active='foret_guette', children=[
+            dessin('foret_guette', 'forestCabin', 'ecureuil-assis'), dessin('foret_grignote', 'forestCabin', 'ecureuil-grignote')])],
+            bind=dict(scaleY=val('foretEcureuilSouffle', 1, 1.03)))])
+    tr['foret_corps_dessins.active'] = [[0, 'foret_guette'], ['252f', 'foret_grignote'], ['588f', 'foret_guette']]
+    saut = groupe('foret_saut', [dessin('foret_saut_i', 'forestCabin', 'ecureuil-saute')])
+    course = groupe('foret_course', [dessin('foret_course_i', 'forestCabin', 'ecureuil-ramasse')])
     ecureuil = groupe('foret_ecureuil', [groupe('foret_ecureuil_s', [
         dict(solo='foret_poses', active='foret_assis', children=[assis, saut, course], bind=dict(active='foretEcureuilPose'))],
         bind=dict(scaleX='foretEcureuilSens'))], position=[600, 208],
         bind=dict(x='foretEcureuilX', y='foretEcureuilY', rotation='foretEcureuilR', opacity='foretEcureuil'))
     # ---- les oiseaux
-    oiseaux = []
+    oiseaux, ailes = [], {}
     for i, (x, y, s) in enumerate(((0, 0, 1), (44, 26, .8), (-30, 40, .72))):
-        aile = lambda k: dict(path=f'foret_oiseau{i}_{"g" if k < 0 else "d"}', d=f'M0 0 C{k * 5} -8 {k * 12} -10 {k * 20} -5 C{k * 13} -4 {k * 7} 0 0 4 Z', fill='#1F4034')
-        oiseaux.append(groupe(f'foret_oiseau{i}', [groupe(f'foret_oiseau{i}_a', [aile(-1), aile(1)]), dict(ellipse=f'foret_oiseau{i}_c', position=[0, 2], size=[7, 13], rotation=70, fill='#1F4034')], position=[x, y], scale=s))
-        tr[f'foret_oiseau{i}_a.scaleY'] = dict(expr=f'.2+1.1*sin(p*tau*{40 + 3 * i}+{i * 1.3})', step='3f')
+        n = f'foret_oiseau{i}'
+        oiseaux.append(groupe(n, [suite(n, 'forestCabin', 'oiseau', 6)], position=[x, y], scale=s, rotation=-14))
+        battements(ailes, n, 4, range(6), .07, (2, ((4, .5), (2, .7))), i * .37)
     vol = groupe('foret_oiseaux', oiseaux, bind=dict(x=val('foretOiseaux', 60, 760), y=val('foretOiseaux', 470, 250)))
     D.scene(g, [
         D.image('sol'),
@@ -74,3 +70,4 @@ def applique(g):
         **{f'foretFeuille{i}Y': -80 for i in range(FEUILLES)}, **{f'foretFeuille{i}T': 1 for i in range(FEUILLES)},
         foretEcureuil=1, foretEcureuilX=560, foretEcureuilY=185, foretEcureuilSens=-1, foretRayonA=.6, foretRayonB=.6, foretTaches=.3, foretPoussiere=.8)
     D.boucle(g, 'foret_air', '12s', tr)
+    D.boucle(g, 'foret_ailes', '4s', ailes)
