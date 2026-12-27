@@ -116,7 +116,8 @@ class ReplySession {
   final TtsQueueService? _ttsQueue;
 
   /// Takes the avatar's cues out of the text.
-  final CueSentenceCollector _cues = CueSentenceCollector(CueParser());
+  late final CueParser _cueParser = CueParser(chatId: request.chat.id);
+  late final CueSentenceCollector _cues = CueSentenceCollector(_cueParser);
 
   Avatar get _avatarNow => listener.currentAvatar?.call() ?? request.avatar;
 
@@ -250,6 +251,7 @@ class ReplySession {
     required bool allowToolCalls,
   }) async {
     draft.startRound();
+    _cueParser.reset();
     // Cut on both sides of the sentence processor: cancelling the request
     // closes it instead of waiting for the provider's next chunk.
     final Stream<LlmStreamChunk> chunks = stop
@@ -341,7 +343,8 @@ class ReplySession {
       _ttsQueue?.enqueue(
         text: delivery.text,
         language: request.language,
-        voiceEffect: _avatarNow.costume.voiceEffect,
+        voiceEffect:
+            (_cueParser.scriptedCostume ?? _avatarNow.costume).voiceEffect,
         cues: delivery.cues,
       );
     } else if (delivery.cues.isNotEmpty) {

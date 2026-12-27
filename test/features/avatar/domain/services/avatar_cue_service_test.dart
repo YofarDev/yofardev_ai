@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yofardev_ai/core/models/app_lifecycle_event.dart';
+import 'package:yofardev_ai/core/models/avatar_config.dart';
+import 'package:yofardev_ai/core/services/app_lifecycle_service.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
 import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/core/models/avatar_mood.dart';
@@ -65,6 +68,65 @@ void main() {
   tearDown(() {
     playbackService.dispose();
   });
+
+  test(
+    'playback applies one combined change and ignores a previous chat',
+    () async {
+      final AppLifecycleService lifecycle = AppLifecycleService();
+      addTearDown(lifecycle.dispose);
+      final AvatarCueService service = AvatarCueService(
+        lifecycle: lifecycle,
+        playbackService: playbackService,
+        animationService: animationService,
+        streamingCues: streamingCuesController.stream,
+        director: director,
+      );
+      addTearDown(service.dispose);
+      final List<AvatarChangeRequested> saves = <AvatarChangeRequested>[];
+      addTearDown(
+        lifecycle.avatarChangeRequestedEvents.listen(saves.add).cancel,
+      );
+      lifecycle.emitChatChanged('a');
+      await drain();
+      const List<AvatarCue> cues = <AvatarCue>[
+        AvatarCue.change(
+          AvatarConfig(background: AvatarScene.beach),
+          chatId: 'a',
+        ),
+        AvatarCue.change(
+          AvatarConfig(costume: AvatarCostume.singularity),
+          chatId: 'a',
+        ),
+        AvatarCue.change(AvatarConfig(mood: AvatarMood.happy), chatId: 'a'),
+      ];
+      playbackService.fireCues(cues);
+      await drain();
+      expect(forwarded, const <AvatarAnimation>[
+        AvatarAnimation.mood(AvatarMood.happy),
+        AvatarAnimation.updateConfig(
+          'a',
+          AvatarConfig(
+            background: AvatarScene.beach,
+            costume: AvatarCostume.singularity,
+            specials: AvatarSpecials.leaveAndComeBack,
+          ),
+        ),
+      ]);
+      expect(
+        saves.single.newConfig,
+        const AvatarConfig(
+          background: AvatarScene.beach,
+          costume: AvatarCostume.singularity,
+        ),
+      );
+      lifecycle.emitChatChanged('b');
+      await drain();
+      streamingCuesController.add(cues);
+      await drain();
+      expect(saves, hasLength(1));
+      expect(forwarded, hasLength(2));
+    },
+  );
 
   group('AvatarCueService TTS playback path', () {
     test('forwards a gesture cue when the audio starts', () async {

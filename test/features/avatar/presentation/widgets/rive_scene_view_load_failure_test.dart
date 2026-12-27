@@ -14,25 +14,13 @@ import 'package:yofardev_ai/core/l10n/app_localization_delegates.dart';
 /// uncaught async error behind.
 void main() {
   /// Serves the fake Rive bytes, except that [missing] is not bundled.
-  void serveWithout(AvatarScene missing) {
-    serveFakeRiveAssets();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', (ByteData? message) async {
-          final String key = const StringCodec().decodeMessage(message)!;
-          if (key == 'assets/rive/scenes/${missing.name}.riv') {
-            return null;
-          }
-          if (key.startsWith('assets/rive/') && key.endsWith('.riv')) {
-            return ByteData(4);
-          }
-          return null;
-        });
-  }
+  void serveWithout(AvatarScene missing) => serveFakeRiveAssets(
+    missing: <String>{'assets/rive/scenes/${missing.name}.riv'},
+  );
 
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', null);
-  });
+  // Not a null handler: that removes the test binding's own asset handler for
+  // every file sharing this isolate, whose first load then hangs and is cached.
+  tearDown(serveFakeRiveAssets);
 
   test('a missing asset really throws an Error, not an Exception', () async {
     serveWithout(AvatarScene.cafe);

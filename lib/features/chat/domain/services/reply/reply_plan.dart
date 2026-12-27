@@ -80,7 +80,7 @@ class ReplyPlanner {
     final String context = <String>[
       ?memory,
       'Date : ${DateTime.now().toLongLocalDateString(language: language)}',
-      'Avatar Config :\n{\n"background": "${avatar.background.onStage.name}"\n}',
+      'Avatar Config :\n{\n"background": "${avatar.background.onStage.name}",\n"costume": "${avatar.costume.onStage.name}"\n}',
     ].join('\n');
     final LlmMessage question = history[current];
     return <LlmMessage>[

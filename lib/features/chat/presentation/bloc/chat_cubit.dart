@@ -110,6 +110,12 @@ class ChatCubit extends Cubit<ChatState> {
       tag: 'ChatCubit',
     );
     final String chatId = state.currentChat.id;
+    if (request.playedForChat != null) {
+      if (request.playedForChat == chatId) {
+        await _changeAvatar(chatId, request.newConfig);
+      }
+      return;
+    }
     final bool saved = await _changeAvatar(
       chatId,
       request.backgroundOnly

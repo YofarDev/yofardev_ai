@@ -56,10 +56,11 @@ extension AvatarCuePatterns on AvatarCue {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AvatarCueGesture value)?  gesture,TResult Function( AvatarCueSceneEvent value)?  sceneEvent,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AvatarCueChange value)?  change,TResult Function( AvatarCueGesture value)?  gesture,TResult Function( AvatarCueSceneEvent value)?  sceneEvent,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case AvatarCueGesture() when gesture != null:
+case AvatarCueChange() when change != null:
+return change(_that);case AvatarCueGesture() when gesture != null:
 return gesture(_that);case AvatarCueSceneEvent() when sceneEvent != null:
 return sceneEvent(_that);case _:
   return orElse();
@@ -79,10 +80,11 @@ return sceneEvent(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AvatarCueGesture value)  gesture,required TResult Function( AvatarCueSceneEvent value)  sceneEvent,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AvatarCueChange value)  change,required TResult Function( AvatarCueGesture value)  gesture,required TResult Function( AvatarCueSceneEvent value)  sceneEvent,}){
 final _that = this;
 switch (_that) {
-case AvatarCueGesture():
+case AvatarCueChange():
+return change(_that);case AvatarCueGesture():
 return gesture(_that);case AvatarCueSceneEvent():
 return sceneEvent(_that);}
 }
@@ -98,10 +100,11 @@ return sceneEvent(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AvatarCueGesture value)?  gesture,TResult? Function( AvatarCueSceneEvent value)?  sceneEvent,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AvatarCueChange value)?  change,TResult? Function( AvatarCueGesture value)?  gesture,TResult? Function( AvatarCueSceneEvent value)?  sceneEvent,}){
 final _that = this;
 switch (_that) {
-case AvatarCueGesture() when gesture != null:
+case AvatarCueChange() when change != null:
+return change(_that);case AvatarCueGesture() when gesture != null:
 return gesture(_that);case AvatarCueSceneEvent() when sceneEvent != null:
 return sceneEvent(_that);case _:
   return null;
@@ -120,9 +123,10 @@ return sceneEvent(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( AvatarGesture gesture)?  gesture,TResult Function( SceneEvent sceneEvent)?  sceneEvent,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( AvatarConfig config,  String? chatId)?  change,TResult Function( AvatarGesture gesture)?  gesture,TResult Function( SceneEvent sceneEvent)?  sceneEvent,required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case AvatarCueGesture() when gesture != null:
+case AvatarCueChange() when change != null:
+return change(_that.config,_that.chatId);case AvatarCueGesture() when gesture != null:
 return gesture(_that.gesture);case AvatarCueSceneEvent() when sceneEvent != null:
 return sceneEvent(_that.sceneEvent);case _:
   return orElse();
@@ -142,9 +146,10 @@ return sceneEvent(_that.sceneEvent);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( AvatarGesture gesture)  gesture,required TResult Function( SceneEvent sceneEvent)  sceneEvent,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( AvatarConfig config,  String? chatId)  change,required TResult Function( AvatarGesture gesture)  gesture,required TResult Function( SceneEvent sceneEvent)  sceneEvent,}) {final _that = this;
 switch (_that) {
-case AvatarCueGesture():
+case AvatarCueChange():
+return change(_that.config,_that.chatId);case AvatarCueGesture():
 return gesture(_that.gesture);case AvatarCueSceneEvent():
 return sceneEvent(_that.sceneEvent);}
 }
@@ -160,9 +165,10 @@ return sceneEvent(_that.sceneEvent);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( AvatarGesture gesture)?  gesture,TResult? Function( SceneEvent sceneEvent)?  sceneEvent,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( AvatarConfig config,  String? chatId)?  change,TResult? Function( AvatarGesture gesture)?  gesture,TResult? Function( SceneEvent sceneEvent)?  sceneEvent,}) {final _that = this;
 switch (_that) {
-case AvatarCueGesture() when gesture != null:
+case AvatarCueChange() when change != null:
+return change(_that.config,_that.chatId);case AvatarCueGesture() when gesture != null:
 return gesture(_that.gesture);case AvatarCueSceneEvent() when sceneEvent != null:
 return sceneEvent(_that.sceneEvent);case _:
   return null;
@@ -170,6 +176,85 @@ return sceneEvent(_that.sceneEvent);case _:
 }
 }
 
+}
+
+/// @nodoc
+
+
+class AvatarCueChange implements AvatarCue {
+  const AvatarCueChange(this.config, {this.chatId});
+  
+
+ final  AvatarConfig config;
+ final  String? chatId;
+
+/// Create a copy of AvatarCue
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AvatarCueChangeCopyWith<AvatarCueChange> get copyWith => _$AvatarCueChangeCopyWithImpl<AvatarCueChange>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is AvatarCueChange&&(identical(other.config, config) || other.config == config)&&(identical(other.chatId, chatId) || other.chatId == chatId));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,config,chatId);
+}
+
+@override
+String toString() {
+    return 'AvatarCue.change(config: $config, chatId: $chatId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AvatarCueChangeCopyWith<$Res> implements $AvatarCueCopyWith<$Res> {
+  factory $AvatarCueChangeCopyWith(AvatarCueChange value, $Res Function(AvatarCueChange) _then) = _$AvatarCueChangeCopyWithImpl;
+@useResult
+$Res call({
+ AvatarConfig config, String? chatId
+});
+
+
+$AvatarConfigCopyWith<$Res> get config;
+
+}
+/// @nodoc
+class _$AvatarCueChangeCopyWithImpl<$Res>
+    implements $AvatarCueChangeCopyWith<$Res> {
+  _$AvatarCueChangeCopyWithImpl(this._self, this._then);
+
+  final AvatarCueChange _self;
+  final $Res Function(AvatarCueChange) _then;
+
+/// Create a copy of AvatarCue
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? config = null,Object? chatId = freezed,}) {
+  return _then(AvatarCueChange(
+null == config ? _self.config : config // ignore: cast_nullable_to_non_nullable
+as AvatarConfig,chatId: freezed == chatId ? _self.chatId : chatId // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+/// Create a copy of AvatarCue
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AvatarConfigCopyWith<$Res> get config {
+  
+  return $AvatarConfigCopyWith<$Res>(_self.config, (value) {
+    return _then(_self.copyWith(config: value));
+  });
+}
 }
 
 /// @nodoc

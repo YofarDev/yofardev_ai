@@ -219,7 +219,11 @@ void main() {
     test('gesture cue carries its gesture', () {
       const AvatarCue cue = AvatarCue.gesture(AvatarGesture.wave);
       expect(
-        cue.when(gesture: (AvatarGesture g) => g.name, sceneEvent: (_) => ''),
+        cue.when(
+          change: (_, _) => '',
+          gesture: (AvatarGesture g) => g.name,
+          sceneEvent: (_) => '',
+        ),
         'wave',
       );
     });
@@ -227,7 +231,11 @@ void main() {
     test('scene event cue carries its event', () {
       const AvatarCue cue = AvatarCue.sceneEvent(SceneEvent.tvOn);
       expect(
-        cue.when(gesture: (_) => '', sceneEvent: (SceneEvent e) => e.name),
+        cue.when(
+          change: (_, _) => '',
+          gesture: (_) => '',
+          sceneEvent: (SceneEvent e) => e.name,
+        ),
         'tvOn',
       );
     });
