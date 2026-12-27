@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/avatar_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/face_pose.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/library_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/storm_reaction.dart';
@@ -7,13 +8,13 @@ import 'package:yofardev_ai/features/avatar/domain/services/stage_life/storm_rea
 const double _dt = 1 / 30;
 
 /// Strikes, then lets [seconds] pass; the poses seen on the way.
-List<StormPose?> _strike(
+List<FacePose?> _strike(
   StormReaction storm, {
   required double wait,
   double seconds = 5,
 }) {
   storm.strike(wait);
-  return <StormPose?>[
+  return <FacePose?>[
     for (int i = 0; i < seconds / _dt; i++) (storm..step(_dt)).pose,
   ];
 }
@@ -72,8 +73,8 @@ void main() {
   });
 
   test('it looks up, braces before the clap, starts at it, then rests', () {
-    final List<StormPose?> poses = _strike(StormReaction(), wait: 1.5);
-    StormPose? at(double seconds) => poses[(seconds / _dt).round()];
+    final List<FacePose?> poses = _strike(StormReaction(), wait: 1.5);
+    FacePose? at(double seconds) => poses[(seconds / _dt).round()];
     expect(at(.05), isNull);
     expect(at(.8)!.headY, lessThan(0));
     expect(at(1.35)!.headY, greaterThan(0));

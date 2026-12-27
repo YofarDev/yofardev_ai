@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'cat_greeting.dart';
+import 'face_pose.dart';
 import 'place_looks.dart';
 import 'stage_life_frame.dart';
 import 'storm_reaction.dart';
@@ -33,6 +35,11 @@ const double _titleStep = .45, _titleDrop = .15, _bookGap = .12;
 const double _titleRestMin = .9, _titleRestMax = 1.8;
 // How far the eyes go with the pendulum, for a full swing.
 const double _pendulumEyes = .21;
+// The first slow blink at the cat, the others, and how often it answers.
+const double _greetFirstMin = 45, _greetFirstMax = 90;
+const double _greetMin = 130, _greetMax = 230, _catAnswerChance = .75;
+// How far the eyes jump after the moth, and how long they rest.
+const double _mothX = .14, _mothY = .2, _mothMin = .45, _mothMax = 1.3;
 // How fast the eyes shut at a clap of thunder.
 const double _startleSpeed = 26;
 // Wind: nothing moves below the threshold.
@@ -118,9 +125,15 @@ class AvatarLife implements StageLifePart {
   List<PlaceLook>? _looks;
   PlaceLook? _now;
   final List<PlaceLook> _bag = <PlaceLook>[];
+  double _mothIn = 0, _mothAtX = 0, _mothAtY = 0;
   double _titleAge = 0, _titleRest = 0, _titleShift = 0;
 
   final StormReaction _storm = StormReaction();
+  final CatGreeting _greeting = CatGreeting();
+  double _nextGreeting = 0;
+
+  /// What holds the face for a moment, or null.
+  FacePose? get _held => _storm.pose ?? _greeting.pose;
 
   // ---- eyelids
   double _nextBlink = 2, _blink = 9, _sinceBlink = 9, _second = -1;
@@ -198,6 +211,8 @@ class AvatarLife implements StageLifePart {
     _looks = placeLooks[place];
     _bag.clear();
     _storm.stop();
+    _greeting.stop();
+    _nextGreeting = _between(_greetFirstMin, _greetFirstMax);
     final bool calm = _looks != null;
     if (calm == wasCalm) return;
     if (calm) {
@@ -265,6 +280,14 @@ class AvatarLife implements StageLifePart {
         }
         final int step = math.min(_titleSteps - 1, _titleAge ~/ _titleStep);
         return (look!.eyesX + _titleShift, look.eyesY + _titleDrop * step);
+      case LookEyes.moth:
+        _mothIn -= dt;
+        if (_mothIn <= 0) {
+          _mothIn = _between(_mothMin, _mothMax);
+          _mothAtX = _between(-_mothX, _mothX);
+          _mothAtY = _between(-_mothY, _mothY);
+        }
+        return (x + _mothAtX, y + _mothAtY);
       case LookEyes.pendulum:
         final double swing = frame.numbers['biblioBalancier'] ?? 0;
         return (look!.eyesX + _pendulumEyes * swing, look.eyesY);
@@ -294,7 +317,7 @@ class AvatarLife implements StageLifePart {
   void _reactToStorm(StageLifeFrame frame, double dt) {
     if (_priority || busy) _storm.stop();
     if (frame.events.contains(StageLifeEvent.lightning) &&
-        _looks != null &&
+        _here == StagePlace.library &&
         !_priority &&
         !busy) {
       _storm.strike(frame.thunderWait);
@@ -309,8 +332,24 @@ class AvatarLife implements StageLifePart {
     }
   }
 
+  void _greetTheCat(StageLifeFrame frame, double dt) {
+    if (_priority || busy || moody) _greeting.stop();
+    if (_here == StagePlace.livingRoom) {
+      _nextGreeting -= dt;
+      // Between two looks, so that it interrupts none.
+      if (_nextGreeting <= 0 && _hold <= dt && !_priority && !busy && !moody) {
+        _nextGreeting = _between(_greetMin, _greetMax);
+        _aim(_Spot.viewer, _between(2, 4));
+        _greeting.start(answered: _random.nextDouble() < _catAnswerChance);
+      }
+    }
+    if (_greeting.step(dt)) frame.catAnswers = true;
+    frame.catWatched = _greeting.watched;
+  }
+
   void _reactions(StageLifeFrame frame, double dt) {
     _reactToStorm(frame, dt);
+    _greetTheCat(frame, dt);
     _sinceCrack += dt;
     if (frame.events.contains(StageLifeEvent.owlHoot)) {
       _owlWait = _between(.3, .6);
@@ -356,16 +395,16 @@ class AvatarLife implements StageLifePart {
     final bool priority =
         frame.fingerX.abs() + frame.fingerY.abs() > .001 || _touch > 0;
 
-    final StormPose? storm = priority ? null : _storm.pose;
+    final FacePose? held = priority ? null : _held;
     final double tx, ty, roll, gx, gy, stiffness;
-    if (storm != null) {
+    if (held != null) {
       // The look it interrupts waits, and goes on afterwards.
-      tx = storm.headX;
-      ty = storm.headY;
-      roll = storm.headX * _turnLean;
-      stiffness = storm.stiffness;
-      gx = storm.eyesX;
-      gy = storm.eyesY;
+      tx = held.headX;
+      ty = held.headY;
+      roll = held.headX * _turnLean + held.lean;
+      stiffness = held.stiffness;
+      gx = held.eyesX;
+      gy = held.eyesY;
     } else if (priority) {
       final double x = _touch > 0 ? _touchX : frame.fingerX;
       final double y = _touch > 0 ? _touchY : frame.fingerY;
@@ -492,9 +531,9 @@ class AvatarLife implements StageLifePart {
             : 0; // oo, oh, oo
         brows = a < 2.1 ? .6 : 0;
     }
-    if (_storm.pose case final StormPose storm when !moody) {
-      mouth = storm.mouth;
-      brows = storm.brow;
+    if (_held case final FacePose held when !moody) {
+      mouth = held.mouth;
+      brows = held.brow;
     }
     _brows = glide(_brows, brows, 10, dt);
     frame.numbers['viseme'] = mouth.toDouble();
@@ -523,7 +562,8 @@ class AvatarLife implements StageLifePart {
       _second -= dt;
       if (_second < 0) _blink = 0;
     }
-    if (_nextBlink <= 0) _startBlink();
+    // A slow blink is not cut by a quick one.
+    if (_nextBlink <= 0 && !_greeting.going) _startBlink();
 
     if (_looks == null) _nextHeaviness -= dt;
     _heavyFor -= dt;
@@ -546,11 +586,14 @@ class AvatarLife implements StageLifePart {
     );
     final bool yawning =
         _mimic == _Mimic.yawn && _mimicAge > .25 && _mimicAge < 2.05;
-    final double startled = _storm.pose?.lid ?? 0;
+    final double held = math.max(
+      _held?.lid ?? 0,
+      _priority || busy ? 0 : _now?.lid ?? 0,
+    );
     _closed = glide(
       _closed,
-      yawning ? .95 : math.max(startled, math.max(_heavy, _squinting)),
-      startled > .5 ? _startleSpeed : 11,
+      yawning ? .95 : math.max(held, math.max(_heavy, _squinting)),
+      held > .5 ? _startleSpeed : 11,
       dt,
     );
 
