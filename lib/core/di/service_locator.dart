@@ -412,6 +412,8 @@ Future<void> setupServiceLocator({
     () => PerformanceDirector(
       now: DateTime.now,
       tabletWeather: getIt<TabletWeatherSource>().readings,
+      // the drawn stage has no props
+      idleProps: false,
     ),
   );
   getIt.registerLazySingleton<ComposerActivityService>(

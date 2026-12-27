@@ -634,6 +634,27 @@ void main() {
         });
       });
 
+      test('without idle props, only a lookup takes the tablet out', () {
+        fakeAsync((FakeAsync async) {
+          final PerformanceDirector director = PerformanceDirector(
+            now: () => currentTime,
+            idleProps: false,
+          );
+          final List<AvatarProp> props = <AvatarProp>[];
+          director.intents.listen((PerformanceIntent i) => props.add(i.prop));
+          director.setIdleStage(2);
+          advance(async, 120000);
+          director.setIdleStage(3);
+          advance(async, 120000);
+          expect(props.toSet(), <AvatarProp>{AvatarProp.none});
+          expect(director.current.gaze, const GazeTarget.user());
+
+          director.setActiveTool('getCurrentWeather');
+          expect(director.current.prop, AvatarProp.tablet);
+          director.dispose();
+        });
+      });
+
       test('back to stage 0 puts the tablet away and stops the glances', () {
         fakeAsync((FakeAsync async) {
           final PerformanceDirector director = build();

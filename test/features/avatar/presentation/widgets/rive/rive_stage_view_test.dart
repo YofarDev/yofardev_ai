@@ -62,21 +62,21 @@ void main() {
     expect(stage.heard.props, isEmpty);
   });
 
-  for (final (AvatarScene scene, bool idle, bool turns)
-      in <(AvatarScene, bool, bool)>[
-        (AvatarScene.library, true, false),
-        (AvatarScene.library, false, true),
-        (AvatarScene.campfire, true, true),
+  const HeadTarget glance = HeadTarget(.6, .2, idle: true);
+  const HeadTarget lookup = HeadTarget(.6, -.5, reading: true);
+  for (final (AvatarScene scene, String what, HeadTarget target, bool turns)
+      in <(AvatarScene, String, HeadTarget, bool)>[
+        (AvatarScene.library, 'an idle glance', glance, false),
+        (AvatarScene.library, 'a lookup', lookup, true),
+        (AvatarScene.campfire, 'an idle glance', glance, true),
       ]) {
-    testWidgets('${scene.name}: ${idle ? 'an idle glance' : 'a tool'} '
+    testWidgets('${scene.name}: $what '
         '${turns ? 'turns' : 'does not turn'} the head', (
       WidgetTester tester,
     ) async {
       final AvatarState rest = stageState(scene: scene);
       await stage.mount(tester, state: rest);
-      await tester.pumpWidget(
-        stage.app(rest.copyWith(headTarget: HeadTarget(.6, -.5, idle: idle))),
-      );
+      await tester.pumpWidget(stage.app(rest.copyWith(headTarget: target)));
       await stage.frames(tester, 36);
       expect(
         stage.key.currentState!.numberValue('lookX'),

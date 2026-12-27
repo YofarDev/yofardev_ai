@@ -71,6 +71,7 @@ class PerformanceDirector {
     required DateTime Function() now,
     this.gestureCooldown = const Duration(milliseconds: 1500),
     int seed = 11,
+    this.idleProps = true,
     Stream<TabletWeatherReading>? tabletWeather,
   }) : _now = now,
        _rng = math.Random(seed) {
@@ -79,6 +80,10 @@ class PerformanceDirector {
 
   final DateTime Function() _now;
   final Duration gestureCooldown;
+
+  /// Whether the idle ladder takes a prop out (stages 2 and 3). Off for a
+  /// stage that draws none: the head and the camera would go to nothing.
+  final bool idleProps;
   final math.Random _rng;
 
   /// The tools that look something up: the avatar pulls out the tablet.
@@ -557,7 +562,7 @@ class PerformanceDirector {
     if (_heldOver != AvatarProp.none) {
       return _heldOver;
     }
-    return _idleTablet ? _profile.idle.prop : AvatarProp.none;
+    return idleProps && _idleTablet ? _profile.idle.prop : AvatarProp.none;
   }
 
   /// A weather lookup's answer: shown while that lookup's tablet is out.
