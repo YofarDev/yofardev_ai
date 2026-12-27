@@ -41,7 +41,7 @@ enum StageTouch {
 }
 
 /// What a life did in this frame, for the other lives to react to.
-enum StageLifeEvent { fireCrack, owlHoot, owlTurn }
+enum StageLifeEvent { fireCrack, owlHoot, owlTurn, lightning }
 
 /// A sound to play now.
 enum StageSound {
@@ -105,6 +105,9 @@ class StageLifeFrame {
 
   /// The brightness of the fire, around 1 (0.7: a dip, 1.5: a flare).
   double glow = 1;
+
+  /// Seconds from the last flash of lightning to its thunder.
+  double thunderWait = 0;
 
   /// This frame only.
   final Set<StageLifeEvent> events = <StageLifeEvent>{};

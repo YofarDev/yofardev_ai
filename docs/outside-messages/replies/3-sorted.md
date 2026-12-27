@@ -18,7 +18,7 @@ A good reply with a strong engine and uneven sheets. Its best find is that the c
 | 2 | **Remove the gestures without a cause** | They read as comments about you | Same runs: a pout and a raised brow every 2 min 20 each, a yawn every 3 min, a sigh every 37 s, heavy lids 10 % of the time |
 | 3 | **One list of looks per place**, dealt like cards | Replaces the campfire everywhere | The shares come out within 2 points of what it promises |
 | 4 | **The reaction engine**: chance, rest, calm after each, never a queue | Small exact rules | Rewritten from its text and simulated: its budget is right within 3 %, 8 % at worst (café) |
-| 5 | **Brace between lightning and thunder** | The app knows the delay at the flash | Confirmed in the code. No new drawing |
+| 5 | **Brace between lightning and thunder** | The app knows the delay at the flash | Confirmed in the code. No new drawing. **In the app since 2026-12-27**, seen by the owner on film with sound; pressed lips, a stronger frown and a deeper dip were added, because he smiled through the clap |
 | 6 | **Big wave, tunnel, passer-by, squirrel, radio, meteor, butterfly** | Things you also see | The app already drives all of them; they only have to be passed on to him |
 | 7 | **Silent mouths held still** | A moving mouth looks like lost sound | Laugh, teeth and hoot read well when drawn |
 
@@ -61,7 +61,7 @@ Right as guessed: gull, greenhouse moth, fireflies, library clock.
 ## If it is yes
 
 1. ~~Two films of one place, the library: today, and items 1 and 2 alone.~~ Done: calm.
-2. The engine and the library's sheet, with the storm. Code only, without the mouse.
+2. The engine and the library's sheet, with the storm. Code only, without the mouse. Looks and storm done; the hour on the clock, the laugh at a title and the shared engine are not.
 3. The wider gaze, or some head in the small looks, before copying the engine elsewhere.
 4. Living room and beach, then the others, one at a time.
 5. Last, what needs the drawing changed: mouse, chalet window, train birds.

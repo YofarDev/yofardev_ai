@@ -223,6 +223,7 @@ class StageLife {
     _mood.step(step, acting.mood, calm: reduceMotion);
     _avatar
       ..moody = !_mood.isNeutral
+      ..busy = acting.speaking || acting.held
       ..advance(_frame);
     _frame.end();
     _steadyFire(step);
