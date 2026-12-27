@@ -151,7 +151,7 @@ final List<_Case> _places = <_Case>[
       'foretEcureuilPose': (0, 2),
       'foretEcureuilSens': (-1, 1),
       'foretEcureuilQueue': (-.4, .4),
-      for (int i = 0; i < 10; i++) ...<String, (double, double)>{
+      for (int i = 0; i < 11; i++) ...<String, (double, double)>{
         'foretFeuille${i}Y': (-80, 1125),
         'foretFeuille${i}T': (-1, 1),
       },
@@ -506,6 +506,8 @@ void main() {
           frames: 60,
           touch: StageTouch.branch,
         );
+        // The golden leaf is kept for the avatar's game.
+        expect(f.numbers['foretFeuille10Y'], lessThan(0));
         return <int>[
           for (int i = 0; i < 10; i++)
             if (f.numbers['foretFeuille${i}Y']! > 0) i,

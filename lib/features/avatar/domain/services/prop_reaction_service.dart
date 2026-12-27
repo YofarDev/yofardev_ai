@@ -110,8 +110,9 @@ class PropReactionService {
           mood: AvatarMood.happy,
           soundEffect: SoundEffects.whoosh,
         ),
-        // the squirrel's run and the leaves are heard from the stage
-        'forestCabin/squirrel': PropReaction(mood: AvatarMood.happy),
+        // the squirrel's run and the leaves are heard from the stage, where the
+        // avatar looks for it: a mood would cover its face
+        'forestCabin/squirrel': PropReaction(),
         'forestCabin/branch': PropReaction(),
         'forestCabin/woodpile': PropReaction(gesture: AvatarGesture.thumbsUp),
         // trainCompartment

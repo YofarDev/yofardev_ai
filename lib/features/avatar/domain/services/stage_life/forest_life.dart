@@ -5,13 +5,18 @@ import 'life_tools.dart';
 import 'stage_life_frame.dart';
 
 // ---- settings (seconds, unless said otherwise)
-const int _leafCount = 10;
+// The last leaf is the avatar's: golden and larger, so that the game is seen.
+const int _leafCount = 11, _gameLeaf = _leafCount - 1;
 const double _leafMin = 4, _leafMax = 10;
 const int _shaken = 7;
 // Where leaves come off: along the big branch, in place px.
 const double _branchLeft = 235, _branchRight = 560;
 const double _branchTop = 120, _branchBottom = 235;
 const double _ground = 1120, _hidden = -80;
+// The leaf the avatar plays with: from the branch to the side of its face, then
+// how far up it is blown, and how long that takes.
+const Spot _playFrom = (530, 215), _playTo = (543, 727);
+const double _playSway = 34, _puffUp = 160, _puffSide = 46, _puffLength = 1.1;
 const double _birdsMin = 25, _birdsMax = 60, _birdsLength = 15;
 const double _lampLevel = .75, _guttersLength = 1.6;
 const double _raysLevel = .5;
@@ -78,6 +83,11 @@ class ForestLife extends CoveringLife {
     (int _) => _Leaf(),
   );
 
+  /// The leaf the avatar plays with, and since when it was blown up.
+  _Leaf? _played;
+  Spot _blownFrom = _playTo;
+  double _blown = -1;
+
   double _gutters = _guttersLength;
 
   _Squirrel _squirrel = _Squirrel.sits;
@@ -91,9 +101,13 @@ class ForestLife extends CoveringLife {
   void advance(StageLifeFrame frame) {
     _wind(frame);
     _sun(frame);
+    _play(frame);
     _fall(frame);
     _squirrelLife(frame);
-    if (_flock.comes(frame.dt) && !calm) _birds.start();
+    if (_flock.comes(frame.dt) && !calm) {
+      _birds.start();
+      frame.events.add(StageLifeEvent.birds);
+    }
     frame.numbers['foretOiseaux'] = _birds.advance(frame.dt);
   }
 
@@ -136,10 +150,64 @@ class ForestLife extends CoveringLife {
             .toDouble();
   }
 
+  /// The avatar plays with a leaf: it falls past its face, and goes back up when
+  /// it is blown at. Afterwards it falls like the others.
+  void _play(StageLifeFrame frame) {
+    if (frame.leafCue == LeafCue.none || calm) {
+      _played = null;
+      frame.leaf = null;
+      return;
+    }
+    if (_played == null) {
+      final _Leaf leaf = _leaves[_gameLeaf];
+      if (leaf.falls) return;
+      _played = _letGo(leaf);
+      _blown = -1;
+    }
+    final _Leaf leaf = _played!;
+    if (frame.leafCue == LeafCue.puffed && _blown < 0) {
+      _blown = 0;
+      _blownFrom = (leaf.x, leaf.y);
+    }
+    if (_blown >= 0) {
+      _blown += frame.dt;
+      // Fast at first, then it hangs in the air and falls again.
+      final double k = math.sin(
+        math.pi / 2 * math.min(1, _blown / _puffLength),
+      );
+      if (_blown < _puffLength) {
+        leaf
+          ..age += frame.dt * 2
+          ..x = _blownFrom.$1 + _puffSide * k
+          ..y = _blownFrom.$2 - _puffUp * k;
+      }
+    } else if (leaf.age < leafAtFace) {
+      final double k = (leaf.age + frame.dt) / leafAtFace;
+      leaf
+        ..x =
+            _playFrom.$1 +
+            (_playTo.$1 - _playFrom.$1) * k +
+            _playSway * (1 - k) * math.sin(leaf.age * 1.9)
+        ..y = _playFrom.$2 + (_playTo.$2 - _playFrom.$2) * k;
+    }
+    frame.leaf = (leaf.x, leaf.y);
+  }
+
+  /// Whether the avatar's game moves [leaf].
+  bool _isLed(_Leaf leaf) =>
+      leaf == _played &&
+      (_blown >= 0 ? _blown < _puffLength : leaf.age < leafAtFace);
+
   void _drop({double late = 0}) {
-    final _Leaf? leaf = _leaves.where((_Leaf l) => !l.falls).firstOrNull;
-    if (leaf == null) return;
-    leaf
+    final _Leaf? leaf = _leaves
+        .take(_gameLeaf)
+        .where((_Leaf l) => !l.falls)
+        .firstOrNull;
+    if (leaf != null) _letGo(leaf, late: late);
+  }
+
+  _Leaf _letGo(_Leaf leaf, {double late = 0}) {
+    return leaf
       ..falls = true
       ..age = -late
       ..x = _branchLeft + (_branchRight - _branchLeft) * _random.nextDouble()
@@ -157,7 +225,7 @@ class ForestLife extends CoveringLife {
       final _Leaf leaf = _leaves[i];
       if (leaf.falls) {
         leaf.age += frame.dt;
-        if (leaf.age > 0) {
+        if (leaf.age > 0 && !_isLed(leaf)) {
           // It slides from side to side, slower at the end of each slide.
           final double swing = math.sin(leaf.age * 1.9 + leaf.phase);
           leaf
@@ -177,7 +245,9 @@ class ForestLife extends CoveringLife {
           leaf.phase +
           leaf.age * leaf.spin +
           .5 * math.sin(leaf.age * 1.9 + leaf.phase);
-      n['foretFeuille${i}T'] = math.cos(leaf.age * 2.3 + leaf.phase);
+      final double turn = math.cos(leaf.age * 2.3 + leaf.phase);
+      // The avatar's leaf is never seen edge-on: it would vanish.
+      n['foretFeuille${i}T'] = i == _gameLeaf ? .75 + .25 * turn : turn;
     }
   }
 
@@ -192,6 +262,7 @@ class ForestLife extends CoveringLife {
           } else {
             frame.sounds.add(StageSound.scurry);
             _side = -1;
+            frame.events.add(StageLifeEvent.squirrelFlees);
             _turnTo(_Squirrel.flees);
           }
         }
@@ -203,6 +274,7 @@ class ForestLife extends CoveringLife {
       case _Squirrel.away:
         if (_age >= _awayFor) {
           _side = 1;
+          frame.events.add(StageLifeEvent.squirrelReturns);
           _turnTo(_Squirrel.returns);
         }
       case _Squirrel.returns:
@@ -243,7 +315,10 @@ class ForestLife extends CoveringLife {
   }
 
   void _sit(StageLifeFrame frame) {
-    if (_turns.comes(frame.dt) && !calm) _side = -_side;
+    if (_turns.comes(frame.dt) && !calm) {
+      _side = -_side;
+      if (_side < 0) frame.events.add(StageLifeEvent.squirrelTurns);
+    }
     if (_flicks.comes(frame.dt)) _flickAge = 0;
     _flickAge = math.min(_flickLength, _flickAge + frame.dt);
     final double flick =

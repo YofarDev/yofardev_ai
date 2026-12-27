@@ -61,6 +61,16 @@ class PlaceLook {
   double get weight => share / ((min + max) / 2);
 }
 
+/// The squirrel on its branch.
+const PlaceLook squirrelLook = PlaceLook(
+  x: .40,
+  y: -.65,
+  head: .40,
+  share: .25,
+  min: 4,
+  max: 8,
+);
+
 /// The places with their own idle life: few, long looks at what is there, no
 /// gesture without a cause and rare sighs. The other places share the
 /// campfire's (`AvatarLife`). Chosen on two unlabelled
@@ -120,6 +130,16 @@ placeLooks = <StagePlace, List<PlaceLook>>{
     PlaceLook(x: .66, y: .2, head: .5, share: .15, min: 3, max: 6),
     // the clouds and the birds far away
     PlaceLook(x: -.5, y: -.5, head: .45, share: .10, min: 3, max: 6),
+    PlaceLook(x: 0, y: 0, share: .20, min: 4, max: 8, eyes: LookEyes.viewer),
+  ],
+  StagePlace.forestCabin: <PlaceLook>[
+    squirrelLook,
+    // the leaves on the left
+    PlaceLook(x: -.30, y: -.65, head: .40, share: .15, min: 3, max: 6),
+    // the grass by the cabin
+    PlaceLook(x: -.55, y: .30, head: .45, share: .15, min: 4, max: 8),
+    // an ear to the forest, eyes shut
+    PlaceLook(x: 0, y: 0, roll: .12, share: .25, min: 6, max: 12, lid: 1),
     PlaceLook(x: 0, y: 0, share: .20, min: 4, max: 8, eyes: LookEyes.viewer),
   ],
   StagePlace.livingRoom: <PlaceLook>[

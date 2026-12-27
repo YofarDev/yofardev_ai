@@ -150,6 +150,8 @@ for j, i in enumerate(feuilles):
     x, y, w, h, _ = st[i]
     m = cv2.dilate((lab == i).astype(np.uint8), np.ones((3, 3), np.uint8)) * np.clip((plein - .35) / .5, 0, 1)
     sauve('forestCabin', f'feuille-{j}', ton(col, (.95, .97, .85), sat=.95), m, (x + w / 2, y + h / 2), .1, r=1)
+    if j == 0:                                                  # celle avec laquelle l'avatar joue : doree, on la suit des yeux
+        sauve('forestCabin', 'feuille-jeu', ton(col, (1.95, 1.3, .7), sat=.7), m, (x + w / 2, y + h / 2), .1, r=1)
 
 # ---- ce qui est peint en clair sur noir : la lumiere devient l'opacite
 def lumineux(col, bas, haut):

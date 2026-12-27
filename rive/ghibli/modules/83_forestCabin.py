@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from decor import Decor, groupe, halo, pivot, val  # noqa: E402
 from dessins import battements, dessin, suite  # noqa: E402
 
-FEUILLES = 10
+FEUILLES = 11      # la derniere, doree et plus grande, est celle du jeu de l'avatar
 
 
 def applique(g):
@@ -29,7 +29,8 @@ def applique(g):
         tr[f'foret_grain{i}.y'] = dict(expr=f'{y:.1f}+{rd.uniform(10, 26):.1f}*cos(p*tau*{k}+{ph:.2f})', step='12f')
         tr[f'foret_grain{i}.opacity'] = dict(expr=f'.85*max(0,sin(p*tau*{2 + i % 3}+{ph * 2:.2f}))^2', step='12f')
     # ---- les feuilles qui tombent : chacune a sa place et son angle, ecrits par l'app
-    feuilles = [groupe(f'foret_feuille{i}', [dessin(f'foret_feuille{i}_f', 'forestCabin', f'feuille-{i % 8}')], position=[0, -80], scale=rd.uniform(.8, 1.15),
+    feuilles = [groupe(f'foret_feuille{i}', [dessin(f'foret_feuille{i}_f', 'forestCabin', 'feuille-jeu' if i == FEUILLES - 1 else f'feuille-{i % 8}')], position=[0, -80],
+                       scale=1.5 if i == FEUILLES - 1 else rd.uniform(.8, 1.15),
                        bind=dict(x=f'foretFeuille{i}X', y=f'foretFeuille{i}Y', rotation=f'foretFeuille{i}R', scaleX=f'foretFeuille{i}T')) for i in range(FEUILLES)]
     # ---- l'ecureuil : (0,0) est entre ses pattes ; ses dessins regardent a droite. Assis, il grignote de temps en temps
     qx, qy = -13, -8

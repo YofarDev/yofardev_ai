@@ -42,7 +42,21 @@ enum StageTouch {
 }
 
 /// What a life did in this frame, for the other lives to react to.
-enum StageLifeEvent { fireCrack, owlHoot, owlTurn, lightning, bigWave }
+enum StageLifeEvent {
+  fireCrack,
+  owlHoot,
+  owlTurn,
+  lightning,
+  bigWave,
+
+  /// The squirrel turns towards the avatar, hides, or comes back.
+  squirrelTurns,
+  squirrelFlees,
+  squirrelReturns,
+
+  /// Birds come across the forest.
+  birds,
+}
 
 /// A sound to play now.
 enum StageSound {
@@ -88,6 +102,20 @@ enum GullCue {
   /// It has won, and says so.
   wins,
 }
+
+/// What the avatar asks of the leaf it plays with.
+enum LeafCue {
+  none,
+
+  /// It falls past the avatar's face.
+  falls,
+
+  /// The avatar blows it back up.
+  puffed,
+}
+
+/// Seconds a leaf it plays with takes to reach the avatar's face.
+const double leafAtFace = 5.2;
 
 /// One frame of the stage: the inputs, the signals the lives share, and the
 /// values to write to the Rive view model. Pure Dart.
@@ -136,6 +164,11 @@ class StageLifeFrame {
 
   /// What the staring contest asks of the gull.
   GullCue gull = GullCue.none;
+
+  /// What the avatar asks of the leaf it plays with, and where that leaf is, in
+  /// place px (null: there is none).
+  LeafCue leafCue = LeafCue.none;
+  (double, double)? leaf;
 
   /// This frame only.
   final Set<StageLifeEvent> events = <StageLifeEvent>{};

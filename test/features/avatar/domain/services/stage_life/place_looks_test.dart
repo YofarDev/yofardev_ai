@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/avatar_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/beach_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/forest_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/library_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/place_looks.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
@@ -19,6 +20,7 @@ _Seen _watch(StagePlace place, {required int seed, int minutes = 20}) {
   final StageLifeFrame f = StageLifeFrame()..place = place;
   final LibraryLife room = LibraryLife(seed);
   final BeachLife beach = BeachLife(seed);
+  final ForestLife forest = ForestLife(seed);
   final AvatarLife avatar = AvatarLife(seed);
   final _Seen seen = _Seen()..frames = minutes * _minute;
   int side = 0;
@@ -27,6 +29,7 @@ _Seen _watch(StagePlace place, {required int seed, int minutes = 20}) {
     f.begin(_dt);
     if (place == StagePlace.library) room.advance(f);
     if (place == StagePlace.beach) beach.advance(f);
+    if (place == StagePlace.forestCabin) forest.advance(f);
     // The storm has its own tests: here, only what has no cause.
     f.events.remove(StageLifeEvent.lightning);
     avatar.advance(f);
@@ -97,6 +100,18 @@ void main() {
     // Only the waves, the gull and the contests move the face.
     expect(seen.brows / seen.frames, lessThan(.20));
     expect(seen.mouths / seen.frames, lessThan(.06));
+    expect(seen.furthest, lessThanOrEqualTo(.9));
+  });
+
+  test('the forest is calm', () {
+    final _Seen seen = _watch(StagePlace.forestCabin, seed: 7);
+    // the squirrel; the grass (the head hardly turns to the leaves)
+    expect(seen.right / seen.frames, closeTo(.25, .10));
+    expect(seen.left / seen.frames, closeTo(.15, .08));
+    expect(seen.sighs, inInclusiveRange(3, 14));
+    // Only the squirrel, the birds and the leaf move the face.
+    expect(seen.brows / seen.frames, lessThan(.12));
+    expect(seen.mouths / seen.frames, lessThan(.04));
     expect(seen.furthest, lessThanOrEqualTo(.9));
   });
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'cat_greeting.dart';
 import 'face_pose.dart';
+import 'forest_reactions.dart';
 import 'place_looks.dart';
 import 'stage_life_frame.dart';
 import 'staring_contest.dart';
@@ -146,10 +147,16 @@ class AvatarLife implements StageLifePart {
 
   /// What holds the face for a moment, or null.
   FacePose? get _held =>
-      _storm.pose ?? _greeting.pose ?? _flight ?? _contest.pose ?? _wave.pose;
+      _storm.pose ??
+      _greeting.pose ??
+      _flight ??
+      _contest.pose ??
+      _wave.pose ??
+      _forest.pose;
 
   final StaringContest _contest = StaringContest();
   final WaveReaction _wave = WaveReaction();
+  late final ForestReactions _forest = ForestReactions(_random);
   double _nextContest = 0, _sinceWave = 0, _flightAge = 0;
   FacePose? _flight;
 
@@ -212,17 +219,19 @@ class AvatarLife implements StageLifePart {
     _blinkOnJump(jump);
   }
 
-  /// A big change of look often comes with a blink, but not during a slow blink or
-  /// a staring contest.
+  /// A big change of look often comes with a blink, but not during a slow blink
+  /// or when it stares.
   void _blinkOnJump(double jump) {
     if (jump > .24 &&
         !_greeting.going &&
-        !_contest.staring &&
+        !_staring &&
         _sinceBlink > _blinkSpacing &&
         _random.nextDouble() < _blinkOnShift) {
       _startBlink();
     }
   }
+
+  bool get _staring => _contest.staring || _forest.staring;
 
   /// Another place, another way to pass the time.
   void _arrive(StagePlace place) {
@@ -240,6 +249,8 @@ class AvatarLife implements StageLifePart {
     if (place == StagePlace.beach) {
       _nextContest = _between(_stareFirstMin, _stareFirstMax);
     }
+    _forest.stop();
+    if (place == StagePlace.forestCabin) _forest.arrive();
     _sinceWave = _waveRest;
     final bool calm = _looks != null;
     if (calm == wasCalm) return;
@@ -411,6 +422,30 @@ class AvatarLife implements StageLifePart {
     _wave.step(dt);
   }
 
+  /// The forest: the squirrel, the birds, the leaf.
+  void _inForest(StageLifeFrame frame, double dt) {
+    if (_here != StagePlace.forestCabin) {
+      frame.leafCue = LeafCue.none;
+      return;
+    }
+    final bool free = !_priority && !busy;
+    // Between two looks, so that it interrupts none.
+    if (_forest.wantsLeaf && _hold <= dt && free && !moody && _held == null) {
+      _aim(_Spot.viewer, _between(2, 4));
+      _forest.playWithLeaf();
+    }
+    final bool blinks = _forest.step(
+      frame,
+      dt,
+      free: free,
+      moody: moody,
+      watching: _now == squirrelLook,
+      shut: _now?.lid == 1,
+      head: (_headX.x, _headY.x, _roll.x - _headX.x * _turnLean),
+    );
+    if (blinks) _startBlink();
+  }
+
   /// The eyes, then the head, go with the gull when it flies.
   void _follow(StageLifeFrame frame, double dt, {required bool free}) {
     _flight = null;
@@ -438,6 +473,7 @@ class AvatarLife implements StageLifePart {
     _reactToStorm(frame, dt);
     _greetTheCat(frame, dt);
     _bySea(frame, dt);
+    _inForest(frame, dt);
     _sinceCrack += dt;
     if (frame.events.contains(StageLifeEvent.owlHoot)) {
       _owlWait = _between(.3, .6);
@@ -651,7 +687,7 @@ class AvatarLife implements StageLifePart {
       if (_second < 0) _blink = 0;
     }
     // A slow blink is not cut by a quick one.
-    if (_nextBlink <= 0 && !_greeting.going && !_contest.staring) {
+    if (_nextBlink <= 0 && !_greeting.going && !_staring) {
       _startBlink();
     }
 
@@ -723,7 +759,7 @@ class AvatarLife implements StageLifePart {
 
   void _breathe(StageLifeFrame frame, double dt) {
     _nextSigh -= dt;
-    if (!_storm.holdsBreath) _phase += dt / _cycle;
+    if (!_storm.holdsBreath && !_forest.holdsBreath) _phase += dt / _cycle;
     if (_phase >= 1) _newCycle();
     // In (40 %), out (50 %), a small pause.
     final double p = _phase;
@@ -736,7 +772,7 @@ class AvatarLife implements StageLifePart {
     // By the sea it breathes with the waves.
     final double air = _here == StagePlace.beach
         ? _seaBreath * frame.tide
-        : _depth * shape;
+        : _forest.breath ?? _depth * shape;
     _air = glide(_air, air, 9, dt);
     frame.numbers['avatar_souffle'] = _air;
     frame.numbers['lookY'] = (frame.numbers['lookY']! - .014 * _air)
