@@ -85,10 +85,12 @@ class LlmConfigManager {
         _unreadable = unreadable;
       } catch (e) {
         // Never log the error itself: it quotes the text, API keys included.
+        // Leave _loaded false so later writes cannot erase a damaged document.
         AppLogger.error(
           'Error loading LLM configs (${e.runtimeType})',
           tag: 'LlmConfigManager',
         );
+        return;
       }
     }
 
@@ -155,6 +157,26 @@ class LlmConfigManager {
         await prefs.remove(_currentConfigIdKey);
       }
     }
+    await _clearTaskMappingsFor(id);
+  }
+
+  Future<void> _clearTaskMappingsFor(String deletedId) async {
+    final TaskLlmConfig taskConfig = await _getTaskConfigFromSettings();
+    final bool clearAssistant = taskConfig.assistantLlmId == deletedId;
+    final bool clearTitle = taskConfig.titleGenerationLlmId == deletedId;
+    final bool clearTools = taskConfig.functionCallingLlmId == deletedId;
+    final bool clearMemory = taskConfig.memoryExtractionLlmId == deletedId;
+    if (!clearAssistant && !clearTitle && !clearTools && !clearMemory) return;
+
+    final TaskLlmConfig updated = TaskLlmConfig(
+      assistantLlmId: clearAssistant ? null : taskConfig.assistantLlmId,
+      titleGenerationLlmId: clearTitle ? null : taskConfig.titleGenerationLlmId,
+      functionCallingLlmId: clearTools ? null : taskConfig.functionCallingLlmId,
+      memoryExtractionLlmId: clearMemory
+          ? null
+          : taskConfig.memoryExtractionLlmId,
+    );
+    await _settingsDatasource.setTaskLlmConfig(updated);
   }
 
   Future<void> setCurrentConfig(String id) async {

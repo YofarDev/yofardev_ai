@@ -695,7 +695,7 @@ class _StageCaptionBubbleState extends State<StageCaptionBubble>
                     stage: _stage,
                   );
                   final String? text =
-                      caption.enabled &&
+                      (caption.enabled || caption.fallback) &&
                           !StageCaption.hiddenDuring(
                             mode,
                             generating: generating,

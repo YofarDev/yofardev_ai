@@ -1,4 +1,6 @@
+import 'package:alarm/alarm.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yofardev_ai/core/services/agent/alarm_service.dart';
 import 'package:yofardev_ai/core/services/agent/alarm_tool.dart';
 
 void main() {
@@ -66,5 +68,13 @@ void main() {
       tool.parameters.map((dynamic p) => (p as dynamic).name as String),
       containsAll(<String>['minutesFromNow', 'message']),
     );
+  });
+
+  test('AlarmService builds settings with volume in 0.0..1.0 range', () {
+    final AlarmSettings settings = AlarmService.buildAlarmSettings(
+      dateTime: DateTime(2026, 12, 27, 13, 0),
+      message: 'tea time',
+    );
+    expect(settings.volumeSettings.volume, inInclusiveRange(0.0, 1.0));
   });
 }

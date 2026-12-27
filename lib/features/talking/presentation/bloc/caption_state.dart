@@ -15,5 +15,6 @@ sealed class CaptionState with _$CaptionState {
     String? text,
     @Default(0) int seq,
     @Default(true) bool enabled,
+    @Default(false) bool fallback,
   }) = _CaptionState;
 }

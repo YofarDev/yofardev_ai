@@ -123,6 +123,7 @@ class SettingsCubit extends Cubit<SettingsState> {
       failure = mapExceptionToFailure(e, stackTrace: st, tag: 'SettingsCubit');
     }
     await refreshLlmConfigs();
+    await loadTaskLlmConfig();
     return failure;
   }
 

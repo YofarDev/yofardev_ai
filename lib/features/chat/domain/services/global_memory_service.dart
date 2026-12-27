@@ -146,8 +146,10 @@ class GlobalMemoryService {
     }
   }
 
-  /// Extracts the last user prompt and assistant answer of the chat as a
-  /// bounded plain-text excerpt. Returns empty string when no exchange exists.
+  /// Extracts the last user prompt and any assistant answer that followed it
+  /// as a bounded plain-text excerpt. Never pairs a newer unanswered question
+  /// with an earlier turn's answer. Returns empty string when no user prompt
+  /// exists.
   String _buildConversationExcerpt(Chat chat) {
     final List<ChatEntry> entries = chat.entries
         .where(
@@ -157,27 +159,30 @@ class GlobalMemoryService {
         )
         .toList();
 
+    int lastUserIndex = -1;
     String? userText;
-    String? assistantText;
-    for (
-      int i = entries.length - 1;
-      i >= 0 && (userText == null || assistantText == null);
-      i--
-    ) {
+    for (int i = entries.length - 1; i >= 0; i--) {
       final ChatEntry entry = entries[i];
-      final String visible = entry
-          .getMessage(isFromUser: entry.entryType == EntryType.user)
-          .trim();
+      if (entry.entryType != EntryType.user) continue;
+      final String visible = entry.getMessage(isFromUser: true).trim();
       if (visible.isEmpty) continue;
-      if (entry.entryType == EntryType.user && userText == null) {
-        userText = visible;
-      } else if (entry.entryType == EntryType.yofardev &&
-          assistantText == null) {
-        assistantText = visible;
-      }
+      lastUserIndex = i;
+      userText = visible;
+      break;
     }
 
     if (userText == null) return '';
+
+    String? assistantText;
+    for (int i = entries.length - 1; i > lastUserIndex; i--) {
+      final ChatEntry entry = entries[i];
+      if (entry.entryType != EntryType.yofardev) continue;
+      final String visible = entry.getMessage(isFromUser: false).trim();
+      if (visible.isEmpty) continue;
+      assistantText = visible;
+      break;
+    }
+
     final StringBuffer excerpt = StringBuffer('User: $userText');
     if (assistantText != null) {
       excerpt.write('\nAssistant: $assistantText');

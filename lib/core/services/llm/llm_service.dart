@@ -129,7 +129,10 @@ class LlmService implements LlmServiceInterface {
         AppLogger.info('LLM response received: status=200', tag: 'LlmService');
         return message['content'] as String?;
       } else {
-        AppLogger.error('LLM API Error: ${response.body}', tag: 'LlmService');
+        AppLogger.error(
+          'LLM API Error: HTTP ${response.statusCode} (bodyLength=${response.body.length})',
+          tag: 'LlmService',
+        );
         return null;
       }
     } catch (e) {

@@ -41,6 +41,7 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
        super(ChatTtsState.initial()) {
     _subscribeToTtsStream();
     _subscribeToCueOnlyItems();
+    _subscribeToFailedText();
     _subscribeToInterruptions();
   }
 
@@ -51,6 +52,7 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
   final TtsPlaybackService _ttsPlaybackService;
   StreamSubscription<String>? _ttsAudioSubscription;
   StreamSubscription<List<AvatarCue>>? _cueOnlySubscription;
+  StreamSubscription<String>? _failedTextSubscription;
   StreamSubscription<void>? _interruptionSubscription;
   final List<String> _pendingPlaybackQueue = <String>[];
   bool _isPlayingFromQueue = false;
@@ -60,6 +62,9 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
 
   /// Cues without audio, by the sentence they follow.
   final Map<String, List<AvatarCue>> _cuesAfter = <String, List<AvatarCue>>{};
+
+  /// Caption text whose synthesis failed, by the sentence it follows.
+  final Map<String, List<String>> _textAfter = <String, List<String>>{};
   Completer<void>? _currentPlaybackStopSignal;
 
   /// Amplitude extraction started as soon as a TTS file arrives, so the
@@ -149,6 +154,24 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
     });
   }
 
+  /// Text whose synthesis failed is shown as a caption after the last
+  /// preceding sentence finishes, or immediately when nothing is playing.
+  void _subscribeToFailedText() {
+    _failedTextSubscription?.cancel();
+    _failedTextSubscription = _ttsQueueManager.failedTextStream.listen((
+      String text,
+    ) {
+      if (isClosed || text.trim().isEmpty) return;
+      final String? before =
+          _pendingPlaybackQueue.lastOrNull ?? _playingFromQueue;
+      if (before == null) {
+        _ttsPlaybackService.showCaption(text);
+      } else {
+        _textAfter.putIfAbsent(before, () => <String>[]).add(text);
+      }
+    });
+  }
+
   void _subscribeToInterruptions() {
     _interruptionSubscription?.cancel();
     _interruptionSubscription = _interruptionService.interruptionStream.listen((
@@ -163,6 +186,7 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
         )
         ..clear();
       _cuesAfter.clear();
+      _textAfter.clear();
       _playingFromQueue = null;
       _amplitudeFutures.clear();
       _timelineFutures.clear();
@@ -251,6 +275,12 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
         final List<AvatarCue>? cues = _cuesAfter.remove(nextAudioPath);
         if (cues != null && !isClosed) {
           _ttsPlaybackService.fireCues(cues);
+        }
+        final List<String>? failedTexts = _textAfter.remove(nextAudioPath);
+        if (failedTexts != null && !isClosed) {
+          for (final String text in failedTexts) {
+            _ttsPlaybackService.showCaption(text);
+          }
         }
       }
     } finally {
@@ -462,12 +492,15 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
       // The sentence is not heard, but its gestures and scene events stay.
       // Its parked caption text goes (no-op if it was already consumed).
       final List<AvatarCue> cues = _ttsQueueManager.consumeCues(audioPath);
-      _ttsQueueManager.consumeText(audioPath);
+      final String? caption = _ttsQueueManager.consumeText(audioPath);
       removeWaitingSentence(audioPath);
       unawaited(_ttsQueueManager.deleteAudio(audioPath));
       await _ttsPlaybackService.stop();
       if (interrupted()) return;
       _ttsPlaybackService.fireCues(cues);
+      if (caption != null) {
+        _ttsPlaybackService.showCaption(caption);
+      }
       emit(
         state.copyWith(
           hasError: true,
@@ -561,6 +594,7 @@ class ChatTtsCubit extends Cubit<ChatTtsState> {
     }
     await _ttsAudioSubscription?.cancel();
     await _cueOnlySubscription?.cancel();
+    await _failedTextSubscription?.cancel();
     await _interruptionSubscription?.cancel();
     await super.close();
   }

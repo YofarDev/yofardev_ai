@@ -16,6 +16,10 @@ import 'caption_state.dart';
 /// pair, so a stop does not clear the caption at once: it starts a
 /// [lingerDuration] timer that the next [CaptionEvent] cancels. An
 /// interruption clears the caption immediately.
+///
+/// Sentences without sound ([CaptionEvent.fallback]) can arrive all at once,
+/// and no stop follows them: each stays for [readingTime], then the next one
+/// takes its place. A spoken sentence takes over at once.
 class CaptionCubit extends Cubit<CaptionState> {
   CaptionCubit({
     required TtsPlaybackService playbackService,
@@ -32,10 +36,19 @@ class CaptionCubit extends Cubit<CaptionState> {
   /// How long the last caption stays after speech stops.
   static const Duration lingerDuration = Duration(milliseconds: 1200);
 
+  /// How long a sentence without sound stays: 1.5 s, plus 1 s for every 15
+  /// characters.
+  static Duration readingTime(String text) =>
+      Duration(milliseconds: 1500 + text.length * 1000 ~/ 15);
+
   final SettingsRepository _settingsRepository;
   late final StreamSubscription<PlaybackEvent> _eventSubscription;
   late final StreamSubscription<void> _interruptionSubscription;
   Timer? _lingerTimer;
+
+  /// Ends the sentence without sound on screen; null when there is none.
+  Timer? _readingTimer;
+  final List<String> _unheard = <String>[];
 
   /// Loads the persisted captions preference (stays on when unreadable).
   Future<void> init() async {
@@ -75,11 +88,18 @@ class CaptionCubit extends Cubit<CaptionState> {
   void _onPlaybackEvent(PlaybackEvent event) {
     if (isClosed) return;
     switch (event) {
-      case CaptionEvent(:final String text):
-        _cancelLinger();
-        emit(state.copyWith(text: text, seq: state.seq + 1));
+      case CaptionEvent(:final String text, :final bool fallback):
+        if (fallback) {
+          _unheard.add(text);
+          if (_readingTimer == null) _showNextUnheard();
+          return;
+        }
+        _cancelTimers();
+        emit(state.copyWith(text: text, seq: state.seq + 1, fallback: false));
       case SpeakingStoppedEvent():
-        _cancelLinger();
+        // A sentence without sound leaves on its own timer.
+        if (_readingTimer != null) return;
+        _lingerTimer?.cancel();
         _lingerTimer = Timer(lingerDuration, _clear);
       case SpeakingStartedEvent():
       case MouthStateUpdatedEvent():
@@ -90,20 +110,34 @@ class CaptionCubit extends Cubit<CaptionState> {
     }
   }
 
-  void _clear() {
-    _cancelLinger();
-    if (isClosed || state.text == null) return;
-    emit(state.copyWith(text: null));
+  void _showNextUnheard() {
+    if (isClosed || _unheard.isEmpty) {
+      _clear();
+      return;
+    }
+    _lingerTimer?.cancel();
+    final String text = _unheard.removeAt(0);
+    _readingTimer = Timer(readingTime(text), _showNextUnheard);
+    emit(state.copyWith(text: text, seq: state.seq + 1, fallback: true));
   }
 
-  void _cancelLinger() {
+  void _clear() {
+    _cancelTimers();
+    if (isClosed || (state.text == null && !state.fallback)) return;
+    emit(state.copyWith(text: null, fallback: false));
+  }
+
+  void _cancelTimers() {
     _lingerTimer?.cancel();
     _lingerTimer = null;
+    _readingTimer?.cancel();
+    _readingTimer = null;
+    _unheard.clear();
   }
 
   @override
   Future<void> close() async {
-    _cancelLinger();
+    _cancelTimers();
     // Both cancels start now (no event slips in while the first resolves).
     await Future.wait(<Future<void>>[
       _eventSubscription.cancel(),

@@ -42,10 +42,23 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
     if (_requestedChat || widget.chatId == null) {
       return;
     }
+    _requestChat(widget.chatId!);
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatDetailsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.chatId != widget.chatId && widget.chatId != null) {
+      _requestedChat = false;
+      _requestChat(widget.chatId!);
+    }
+  }
+
+  void _requestChat(String chatId) {
     final ChatCubit cubit = context.read<ChatCubit>();
-    if (cubit.state.currentChat.id != widget.chatId) {
+    if (cubit.state.currentChat.id != chatId) {
       _requestedChat = true;
-      unawaited(cubit.openChatById(widget.chatId!));
+      unawaited(cubit.openChatById(chatId));
     }
   }
 
@@ -68,8 +81,34 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
         body: BlocBuilder<ChatCubit, ChatState>(
           buildWhen: (ChatState previous, ChatState current) =>
               previous.status != current.status ||
-              previous.currentChat != current.currentChat,
+              previous.currentChat != current.currentChat ||
+              previous.error != current.error,
           builder: (BuildContext context, ChatState state) {
+            final bool matchesRoute =
+                widget.chatId == null || state.currentChat.id == widget.chatId;
+            if (!matchesRoute) {
+              return Stack(
+                children: <Widget>[
+                  const ChatDetailsBackground(),
+                  Center(
+                    child:
+                        state.status == ChatStatus.error && state.error != null
+                        ? Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              localizeFailure(
+                                AppLocalizations.of(context),
+                                state.error!,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          )
+                        : const CircularProgressIndicator(),
+                  ),
+                  const _TopLeftBackButton(),
+                ],
+              );
+            }
             final Chat chat = state.currentChat;
             return Stack(
               children: <Widget>[

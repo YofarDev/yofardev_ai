@@ -148,6 +148,32 @@ void main() {
 
       expect(fake.peekNextResponse(), toolRound);
     });
+
+    test(
+      'exhausted script deactivates demo and never calls the delegate',
+      () async {
+        fake.activate(<FakeLlmResponse>[answer]);
+        await prompt();
+        expect(fake.isActive, isTrue);
+        expect(fake.hasMore, isFalse);
+
+        final List<LlmStreamChunk> chunks = await prompt();
+
+        expect(fake.isActive, isFalse);
+        expect(chunks.single, isA<LlmStreamChunk>());
+        verifyNever(
+          () => delegate.promptModelStream(
+            messages: any(named: 'messages'),
+            systemPrompt: any(named: 'systemPrompt'),
+            config: any(named: 'config'),
+            returnJson: any(named: 'returnJson'),
+            debugLogs: any(named: 'debugLogs'),
+            tools: any(named: 'tools'),
+            allowToolCalls: any(named: 'allowToolCalls'),
+          ),
+        );
+      },
+    );
   });
 
   group('generateTitle', () {

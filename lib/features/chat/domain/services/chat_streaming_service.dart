@@ -79,6 +79,11 @@ class ChatStreamingService {
   final StreamController<String> _userMessagesController =
       StreamController<String>.broadcast();
 
+  /// Per-chat revision bumped whenever a new reply starts on that chat.
+  /// An earlier reply paused during setup or stopped mid-stream checks this
+  /// before replacing stored entries so it cannot overwrite newer messages.
+  final Map<String, int> _chatRevisions = <String, int>{};
+
   /// Every prompt the user sends, as a reply to it starts: the scenes'
   /// animals hear their names in it. Stays on the device.
   Stream<String> get userMessages => _userMessagesController.stream;
@@ -125,6 +130,11 @@ class ChatStreamingService {
       _toolActivityController.add(name);
     }
 
+    final String chatId = currentChat.id;
+    final int revision = (_chatRevisions[chatId] ?? 0) + 1;
+    _chatRevisions[chatId] = revision;
+    bool isCurrentRevision() => _chatRevisions[chatId] == revision;
+
     // A running tool cannot be cancelled: a stop clears it from the screen.
     final ReplyStopSignal stop = ReplyStopSignal(
       _interruptionService,
@@ -157,6 +167,7 @@ class ChatStreamingService {
         planner: _planner,
         toolRunner: _toolRunner,
         ttsQueue: _ttsQueueManager,
+        canSave: isCurrentRevision,
       ).run();
     } finally {
       stop.dispose();

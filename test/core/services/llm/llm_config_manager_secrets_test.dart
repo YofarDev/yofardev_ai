@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yofardev_ai/core/errors/secret_storage_exception.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
+import 'package:yofardev_ai/core/models/task_llm_config.dart';
 import 'package:yofardev_ai/core/services/llm/llm_config_manager.dart';
 import 'package:yofardev_ai/core/services/secrets/secret_store.dart';
 import 'package:yofardev_ai/core/services/settings_local_datasource.dart';
@@ -97,5 +98,48 @@ void main() {
     expect(configs.getAllConfigs(), <LlmConfig>[stored]);
     expect(configs.getCurrentConfig(), stored);
     expect(configs.configured.value, isTrue);
+  });
+
+  test('damaged outer JSON blocks writes and preserves raw bytes', () async {
+    const String damaged = '{not-valid-json-with-secret-key';
+    vault.values['llm_configs'] = damaged;
+    final LlmConfigManager configs = manager();
+    await configs.init();
+
+    await expectLater(
+      configs.saveConfig(added),
+      throwsA(isA<SecretStorageException>()),
+    );
+    expect(vault.values['llm_configs'], damaged);
+  });
+
+  test('deleting a config clears task mappings referencing it', () async {
+    final SecretStore secrets = SecretStore(vault: vault);
+    final SettingsLocalDatasource settings = SettingsLocalDatasource(
+      secrets: secrets,
+    );
+    vault.values['llm_configs'] = storedJson;
+    await settings.setTaskLlmConfig(
+      TaskLlmConfig(
+        assistantLlmId: stored.id,
+        titleGenerationLlmId: stored.id,
+        functionCallingLlmId: stored.id,
+        memoryExtractionLlmId: 'other',
+      ),
+    );
+    final LlmConfigManager configs = LlmConfigManager(
+      settingsDatasource: settings,
+      secrets: secrets,
+    );
+    await configs.init();
+
+    await configs.deleteConfig(stored.id);
+
+    final TaskLlmConfig updated =
+        (await settings.getTaskLlmConfig()).getOrNull ?? const TaskLlmConfig();
+    expect(updated.assistantLlmId, isNull);
+    expect(updated.titleGenerationLlmId, isNull);
+    expect(updated.functionCallingLlmId, isNull);
+    expect(updated.memoryExtractionLlmId, 'other');
   });
 }

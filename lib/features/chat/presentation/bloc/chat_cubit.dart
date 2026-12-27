@@ -83,12 +83,16 @@ class ChatCubit extends Cubit<ChatState> {
   final Map<String, bool> _pendingDeletedChatIds = <String, bool>{};
   int _inFlightFetches = 0;
 
-  /// How many replies were started, and the chat of the last one.
+  /// How many replies were started, and the revision per chat.
   int _replies = 0;
+  final Map<String, int> _chatReplyRevisions = <String, int>{};
+
+  /// Incremented on every explicit chat selection (createNewChat, openChat)
+  /// so a late startup read never overwrites what the user opened.
+  int _selectionRevision = 0;
 
   /// Calls to [streamResponse] that have not returned yet.
   int _runningReplies = 0;
-  String? _replyChatId;
 
   void _drainPendingDeletedIds() {
     if (_inFlightFetches == 0) {
@@ -177,6 +181,7 @@ class ChatCubit extends Cubit<ChatState> {
 
   /// Get the current active chat
   Future<void> getCurrentChat() async {
+    final int selectionAtStart = _selectionRevision;
     emit(state.copyWith(status: ChatStatus.loading));
     final Result<Chat> currentChatResult = await _chatRepository
         .getCurrentChat();
@@ -187,10 +192,9 @@ class ChatCubit extends Cubit<ChatState> {
         emit(state.copyWith(status: ChatStatus.error, error: failure));
       },
       ok: (Chat currentChat) {
-        // Only update if user hasn't created a chat during initialization
-        // This prevents race condition where getCurrentChat overwrites user's new chat
-        if (state.userCreatedChatDuringInit) {
-          // User already created a chat, keep their chat and just update status
+        // Only update if user hasn't created or opened a chat while reading.
+        if (state.userCreatedChatDuringInit ||
+            selectionAtStart != _selectionRevision) {
           emit(state.copyWith(status: ChatStatus.success));
         } else {
           // Normal initialization, set the current chat from storage
@@ -252,6 +256,7 @@ class ChatCubit extends Cubit<ChatState> {
         // If creating chat during initialization, set the flag
         // This prevents getCurrentChat from overwriting this new chat
         final bool wasInitializing = state.initializing;
+        _selectionRevision++;
 
         _chatStreamingService.stopReply();
         emit(
@@ -341,6 +346,7 @@ class ChatCubit extends Cubit<ChatState> {
   /// stops.
   void openChat(Chat chat) {
     if (state.currentChat.id == chat.id) return;
+    _selectionRevision++;
     _chatStreamingService.stopReply();
     emit(state.copyWith(currentChat: chat));
     unawaited(_chatRepository.setCurrentChatId(chat.id));
@@ -357,8 +363,9 @@ class ChatCubit extends Cubit<ChatState> {
       openChat(cached);
       return;
     }
+    final int requestRevision = ++_selectionRevision;
     final Result<Chat?> result = await _chatRepository.getChat(chatId);
-    if (isClosed) return;
+    if (isClosed || requestRevision != _selectionRevision) return;
     result.when(
       err: (Failure failure) => _failReply(failure),
       ok: (Chat? chat) {
@@ -584,12 +591,16 @@ class ChatCubit extends Cubit<ChatState> {
     required bool functionCallingEnabled,
   }) async {
     final int reply = ++_replies;
-    _replyChatId = currentChat.id;
+    final int chatRevision = (_chatReplyRevisions[currentChat.id] ?? 0) + 1;
+    _chatReplyRevisions[currentChat.id] = chatRevision;
     // A stopped reply may still end after the next one started. It then says
     // nothing about the chat's status any more, nor about the messages of a
     // chat the newer reply writes to.
     bool isLatest() => reply == _replies;
-    bool superseded(Chat chat) => !isLatest() && _replyChatId == chat.id;
+    bool superseded(Chat chat) =>
+        _chatReplyRevisions[chat.id] != null &&
+        chat.id == currentChat.id &&
+        _chatReplyRevisions[chat.id] != chatRevision;
 
     await _chatStreamingService.streamResponse(
       prompt: prompt,

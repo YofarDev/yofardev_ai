@@ -65,10 +65,12 @@ class ToolRegistry {
     SettingsRepository settingsRepository,
   ) async => <FunctionInfo>[
     for (final AgentTool tool in _tools)
-      if (await _isAvailable(tool, settingsRepository)) tool.toFunctionInfo(),
+      if (await isAvailable(tool, settingsRepository)) tool.toFunctionInfo(),
   ];
 
-  Future<bool> _isAvailable(AgentTool tool, SettingsRepository settings) async {
+  /// Whether [tool] has all required settings filled in and is not switched
+  /// off in [settings].
+  Future<bool> isAvailable(AgentTool tool, SettingsRepository settings) async {
     for (final String settingKey in tool.requiredConfigKeys.keys) {
       final Object? value = await _getSettingValue(settings, settingKey);
       if (value is! String || value.isEmpty) return false;

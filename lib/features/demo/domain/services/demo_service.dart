@@ -23,7 +23,9 @@ class DemoService {
     required FakeLlmService fakeLlmService,
   }) : _repository = repository,
        _demoController = demoController,
-       _fakeLlmService = fakeLlmService;
+       _fakeLlmService = fakeLlmService {
+    _fakeLlmService.onExhausted = _demoController.reset;
+  }
 
   DemoController get controller => _demoController;
 

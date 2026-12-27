@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:uuid/uuid.dart';
 
 import '../../../../../core/models/avatar_config.dart';
@@ -59,11 +61,14 @@ class ReplyDraft {
   }
 
   /// Settles the stored text: the full JSON, or the sentences received when
-  /// the provider sent none. Returns false when the model said nothing in
-  /// this round; what it said before a tool, if anything, stays.
+  /// the provider sent none, or one that is cut or wordless. Returns false when
+  /// the model said nothing in this round; what it said before a tool, if
+  /// anything, stays.
   bool complete() {
-    final String body = fullJson ?? text;
-    // JSON without a word (`{"text":""}`) must not erase the earlier text.
+    // JSON without a word (`{"message":""}`) must not be recorded as a reply
+    // or erase earlier text.
+    final String? json = fullJson;
+    final String body = json != null && _hasWords(json) ? json : text;
     final bool silent = text.trim().isEmpty && _hasText;
     if (silent || body.trim().isEmpty) {
       dropIfEmpty();
@@ -71,6 +76,23 @@ class ReplyDraft {
     }
     _write(body);
     return true;
+  }
+
+  /// Whether [raw] is a complete JSON object with a text to show, under the
+  /// names a chat entry reads.
+  static bool _hasWords(String raw) {
+    try {
+      final Object? decoded = jsonDecode(raw.trim());
+      if (decoded is! Map<String, dynamic>) return false;
+      final Object? value =
+          decoded['text'] ??
+          decoded['content'] ??
+          decoded['message'] ??
+          decoded['response'];
+      return value is String && value.trim().isNotEmpty;
+    } on FormatException {
+      return false;
+    }
   }
 
   /// Removes the reply when it holds no text. The history is replayed on every

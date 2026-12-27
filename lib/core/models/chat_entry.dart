@@ -101,8 +101,9 @@ extension ChatEntryExtension on ChatEntry {
             map['message'] as String? ??
             map['response'] as String?;
 
-        // If we found a message field in JSON, return it
-        if (message != null && message.isNotEmpty) {
+        // If we found a message field in JSON, return it (even when empty, so
+        // empty JSON payloads never leak raw JSON into visible history).
+        if (message != null) {
           return message;
         }
       }

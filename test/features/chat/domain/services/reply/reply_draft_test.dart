@@ -79,4 +79,29 @@ void main() {
     expect(draft.complete(), isFalse);
     expect(draft.chat.entries.single.id, 'prompt');
   });
+
+  test('rejects an empty message JSON payload on the first round', () {
+    draft.fullJson = '{"message":""}';
+
+    expect(draft.complete(), isFalse);
+    expect(draft.chat.entries.single.id, 'prompt');
+  });
+
+  test('keeps the text already shown when the JSON has no word', () {
+    draft
+      ..addSentence('Hello.')
+      ..fullJson = '{"message":""}';
+
+    expect(draft.complete(), isTrue);
+    expect(draft.chat.entries.last.body, 'Hello.');
+  });
+
+  test('falls back to cleaned streamed text when JSON is truncated', () {
+    draft
+      ..addSentence('Hello.')
+      ..fullJson = '{"text":"[scene:library] Hello.';
+
+    expect(draft.complete(), isTrue);
+    expect(draft.chat.entries.last.body, 'Hello.');
+  });
 }

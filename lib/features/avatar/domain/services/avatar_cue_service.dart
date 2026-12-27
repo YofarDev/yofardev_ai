@@ -113,9 +113,14 @@ class AvatarCueService {
   /// Longest a scene event waits for the place it is meant for.
   static const Duration arrivalWait = Duration(seconds: 10);
 
-  /// Scene events the place does not have, with the time they were due.
-  final List<({SceneEvent event, DateTime due})> _waitingEvents =
-      <({SceneEvent event, DateTime due})>[];
+  /// Scene events the place does not have, with the time they were due and
+  /// the destination scene they were queued for (null when untargeted).
+  final List<({SceneEvent event, DateTime due, AvatarScene? target})>
+  _waitingEvents = <({SceneEvent event, DateTime due, AvatarScene? target})>[];
+
+  /// Most recent scene requested by a cue, used to tag events in the same
+  /// sentence batch or before that scene finishes arriving.
+  AvatarScene? _pendingTargetScene;
 
   /// The ladder's pace follows the profile the director has applied, so a
   /// persona that changes mid-sentence changes both at the sentence's end.
@@ -177,6 +182,9 @@ class AvatarCueService {
       _animationService.trigger(AvatarAnimation.mood(mood));
     }
     if (chatId != null && (scene != null || costume != null)) {
+      if (scene != null) {
+        _pendingTargetScene = scene.onStage;
+      }
       final AvatarConfig config = AvatarConfig(
         background: scene,
         costume: costume,
@@ -200,17 +208,22 @@ class AvatarCueService {
         gesture: (AvatarGesture gesture) {
           _director.requestGesture(gesture, source: GestureSource.llm);
         },
-        sceneEvent: _onSceneEvent,
+        sceneEvent: (SceneEvent event) => _onSceneEvent(event, target: scene),
       );
     }
   }
 
-  void _onSceneEvent(SceneEvent event) {
+  void _onSceneEvent(SceneEvent event, {AvatarScene? target}) {
     final StagePlace? place = _place;
     if (place == null || _plays(place.current, event)) {
       _animationService.trigger(AvatarAnimation.sceneEvent(event));
     } else {
-      _waitingEvents.add((event: event, due: _now()));
+      final AvatarScene? destination =
+          target?.onStage ??
+          (_pendingTargetScene != null && _plays(_pendingTargetScene, event)
+              ? _pendingTargetScene
+              : null);
+      _waitingEvents.add((event: event, due: _now(), target: destination));
     }
   }
 
@@ -219,12 +232,31 @@ class AvatarCueService {
 
   void _onArrival(AvatarScene scene) {
     final DateTime now = _now();
-    for (final (:SceneEvent event, :DateTime due) in _waitingEvents) {
-      if (_plays(scene, event) && now.difference(due) <= arrivalWait) {
+    final AvatarScene arrived = scene.onStage;
+    if (_pendingTargetScene == arrived) {
+      _pendingTargetScene = null;
+    }
+    final List<({SceneEvent event, DateTime due, AvatarScene? target})> keep =
+        <({SceneEvent event, DateTime due, AvatarScene? target})>[];
+    for (final (:SceneEvent event, :DateTime due, :AvatarScene? target)
+        in _waitingEvents) {
+      if (now.difference(due) > arrivalWait) {
+        continue;
+      }
+      if (target != null && target != arrived) {
+        keep.add((event: event, due: due, target: target));
+        continue;
+      }
+      if (_plays(arrived, event)) {
         _animationService.trigger(AvatarAnimation.sceneEvent(event));
+      } else if (target == null) {
+        // Untargeted events still get dropped if this arrival cannot play them.
+        continue;
       }
     }
-    _waitingEvents.clear();
+    _waitingEvents
+      ..clear()
+      ..addAll(keep);
   }
 
   /// Triggers the animation whenever the director starts a new gesture

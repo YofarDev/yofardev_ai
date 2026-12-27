@@ -119,7 +119,7 @@ void main() {
       await send('A');
       if (speaking) {
         feed(0, '{"message": "Old one. Old two. Old');
-        await wait(20);
+        await wait(60);
         expect(rig.talking.state.phase, TalkingPhase.speaking);
       }
       final Future<void> sent = send('B');

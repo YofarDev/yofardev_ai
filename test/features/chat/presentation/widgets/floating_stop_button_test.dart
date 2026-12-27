@@ -318,6 +318,9 @@ class MockTtsPlaybackService implements TtsPlaybackService {
   void fireCues(List<AvatarCue> cues) {}
 
   @override
+  void showCaption(String text) {}
+
+  @override
   Future<void> stop() async {}
 
   @override
@@ -339,6 +342,9 @@ class MockTtsQueueService implements TtsQueueService {
 
   @override
   Stream<void> get drained => const Stream<void>.empty();
+
+  @override
+  Stream<String> get failedTextStream => const Stream<String>.empty();
 
   @override
   List<TtsQueueItem> get queue => <TtsQueueItem>[];

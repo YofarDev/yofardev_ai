@@ -20,6 +20,8 @@ class TtsQueueService {
       StreamController<String>.broadcast();
   final StreamController<List<AvatarCue>> _cueOnlyController =
       StreamController<List<AvatarCue>>.broadcast();
+  final StreamController<String> _failedTextController =
+      StreamController<String>.broadcast();
   final StreamController<void> _drainedController =
       StreamController<void>.broadcast();
 
@@ -70,6 +72,10 @@ class TtsQueueService {
   /// synthesis), emitted when the item is reached in the synthesis queue:
   /// the sentences before it may still be waiting to be played.
   Stream<List<AvatarCue>> get cueOnlyStream => _cueOnlyController.stream;
+
+  /// Text of items whose synthesis failed, so Home can still display the
+  /// answer as a caption instead of leaving the reply silent and invisible.
+  Stream<String> get failedTextStream => _failedTextController.stream;
 
   /// Fires each time the queue runs out of speech: the last item failed to
   /// synthesize or carried only cues, or the playback side took the last
@@ -158,7 +164,7 @@ class TtsQueueService {
     _insertInPriorityOrder(item);
 
     AppLogger.debug(
-      'Enqueued TTS item: ${text.substring(0, text.length > 30 ? 30 : text.length)}... (queue size: ${_queue.length})',
+      'Enqueued TTS item (length=${item.text.length}, queue size: ${_queue.length})',
       tag: 'TtsQueueService',
     );
 
@@ -239,7 +245,7 @@ class TtsQueueService {
 
     try {
       AppLogger.debug(
-        'Generating TTS for: ${item.text.substring(0, item.text.length > 30 ? 30 : item.text.length)}...',
+        'Generating TTS (length=${item.text.length})',
         tag: 'TtsQueueService',
       );
 
@@ -284,19 +290,24 @@ class TtsQueueService {
     } catch (e) {
       if (cleared()) {
         AppLogger.debug(
-          'Synthesis of a cleared sentence failed: $e',
+          'Synthesis of a cleared sentence failed (${e.runtimeType})',
           tag: 'TtsQueueService',
+          error: e,
         );
         return;
       }
       AppLogger.error(
-        'Failed to generate TTS for: ${item.text}',
+        'Failed to generate TTS (length=${item.text.length})',
         tag: 'TtsQueueService',
         error: e,
       );
-      // The sentence is not heard, but its gestures and scene events stay.
+      // The sentence is not heard, but its gestures and scene events stay,
+      // and its text goes out so Home can show it as a caption.
       if (item.cues.isNotEmpty) {
         _cueOnlyController.add(item.cues);
+      }
+      if (item.text.isNotEmpty) {
+        _failedTextController.add(item.text);
       }
     }
     await _finishItem(item);
@@ -322,8 +333,9 @@ class TtsQueueService {
     unawaited(
       _ttsSynthesizer.delete(path).catchError((Object e) {
         AppLogger.debug(
-          'Could not delete the audio of a cleared sentence: $e',
+          'Could not delete the audio of a cleared sentence (${e.runtimeType})',
           tag: 'TtsQueueService',
+          error: e,
         );
       }),
     );
@@ -335,6 +347,7 @@ class TtsQueueService {
     _epoch++;
     _audioController.close();
     _cueOnlyController.close();
+    _failedTextController.close();
     _drainedController.close();
   }
 }

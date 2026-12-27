@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CaptionState {
 
- String? get text; int get seq; bool get enabled;
+ String? get text; int get seq; bool get enabled; bool get fallback;
 /// Create a copy of CaptionState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $CaptionStateCopyWith<CaptionState> get copyWith => _$CaptionStateCopyWithImpl<C
 @override
 bool operator ==(Object other) {
   final _this = this as CaptionState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CaptionState&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CaptionState&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.fallback, _this.fallback) || other.fallback == _this.fallback));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CaptionState;
-  return Object.hash(runtimeType,_this.text,_this.seq,_this.enabled);
+  return Object.hash(runtimeType,_this.text,_this.seq,_this.enabled,_this.fallback);
 }
 
 @override
 String toString() {
   final _this = this as CaptionState;
-  return 'CaptionState(text: ${_this.text}, seq: ${_this.seq}, enabled: ${_this.enabled})';
+  return 'CaptionState(text: ${_this.text}, seq: ${_this.seq}, enabled: ${_this.enabled}, fallback: ${_this.fallback})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CaptionStateCopyWith<$Res>  {
   factory $CaptionStateCopyWith(CaptionState value, $Res Function(CaptionState) _then) = _$CaptionStateCopyWithImpl;
 @useResult
 $Res call({
- String? text, int seq, bool enabled
+ String? text, int seq, bool enabled, bool fallback
 });
 
 
@@ -68,11 +68,12 @@ class _$CaptionStateCopyWithImpl<$Res>
 
 /// Create a copy of CaptionState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? text = freezed,Object? seq = null,Object? enabled = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? text = freezed,Object? seq = null,Object? enabled = null,Object? fallback = null,}) {
   return _then(CaptionState(
 text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String?,seq: null == seq ? _self.seq : seq // ignore: cast_nullable_to_non_nullable
 as int,enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
+as bool,fallback: null == fallback ? _self.fallback : fallback // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -155,10 +156,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? text,  int seq,  bool enabled)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? text,  int seq,  bool enabled,  bool fallback)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CaptionState() when $default != null:
-return $default(_that.text,_that.seq,_that.enabled);case _:
+return $default(_that.text,_that.seq,_that.enabled,_that.fallback);case _:
   return orElse();
 
 }
@@ -176,10 +177,10 @@ return $default(_that.text,_that.seq,_that.enabled);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? text,  int seq,  bool enabled)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? text,  int seq,  bool enabled,  bool fallback)  $default,) {final _that = this;
 switch (_that) {
 case _CaptionState():
-return $default(_that.text,_that.seq,_that.enabled);}
+return $default(_that.text,_that.seq,_that.enabled,_that.fallback);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -193,10 +194,10 @@ return $default(_that.text,_that.seq,_that.enabled);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? text,  int seq,  bool enabled)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? text,  int seq,  bool enabled,  bool fallback)?  $default,) {final _that = this;
 switch (_that) {
 case _CaptionState() when $default != null:
-return $default(_that.text,_that.seq,_that.enabled);case _:
+return $default(_that.text,_that.seq,_that.enabled,_that.fallback);case _:
   return null;
 
 }
@@ -208,12 +209,13 @@ return $default(_that.text,_that.seq,_that.enabled);case _:
 
 
 class _CaptionState implements CaptionState {
-  const _CaptionState({this.text, this.seq = 0, this.enabled = true});
+  const _CaptionState({this.text, this.seq = 0, this.enabled = true, this.fallback = false});
   
 
 @override final  String? text;
 @override@JsonKey() final  int seq;
 @override@JsonKey() final  bool enabled;
+@override@JsonKey() final  bool fallback;
 
 /// Create a copy of CaptionState
 /// with the given fields replaced by the non-null parameter values.
@@ -225,18 +227,18 @@ _$CaptionStateCopyWith<_CaptionState> get copyWith => __$CaptionStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CaptionState&&(identical(other.text, text) || other.text == text)&&(identical(other.seq, seq) || other.seq == seq)&&(identical(other.enabled, enabled) || other.enabled == enabled));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CaptionState&&(identical(other.text, text) || other.text == text)&&(identical(other.seq, seq) || other.seq == seq)&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.fallback, fallback) || other.fallback == fallback));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,text,seq,enabled);
+    return Object.hash(runtimeType,text,seq,enabled,fallback);
 }
 
 @override
 String toString() {
-    return 'CaptionState(text: $text, seq: $seq, enabled: $enabled)';
+    return 'CaptionState(text: $text, seq: $seq, enabled: $enabled, fallback: $fallback)';
 }
 
 
@@ -247,7 +249,7 @@ abstract mixin class _$CaptionStateCopyWith<$Res> implements $CaptionStateCopyWi
   factory _$CaptionStateCopyWith(_CaptionState value, $Res Function(_CaptionState) _then) = __$CaptionStateCopyWithImpl;
 @override @useResult
 $Res call({
- String? text, int seq, bool enabled
+ String? text, int seq, bool enabled, bool fallback
 });
 
 
@@ -264,11 +266,12 @@ class __$CaptionStateCopyWithImpl<$Res>
 
 /// Create a copy of CaptionState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? text = freezed,Object? seq = null,Object? enabled = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? text = freezed,Object? seq = null,Object? enabled = null,Object? fallback = null,}) {
   return _then(_CaptionState(
 text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String?,seq: null == seq ? _self.seq : seq // ignore: cast_nullable_to_non_nullable
 as int,enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
+as bool,fallback: null == fallback ? _self.fallback : fallback // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

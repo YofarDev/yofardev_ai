@@ -58,7 +58,7 @@ class StageCaption extends StatelessWidget {
                 BlocBuilder<CaptionCubit, CaptionState>(
                   builder: (BuildContext context, CaptionState state) {
                     final String? text =
-                        state.enabled &&
+                        (state.enabled || state.fallback) &&
                             !bubble &&
                             !hiddenDuring(mode, generating: generating)
                         ? state.text

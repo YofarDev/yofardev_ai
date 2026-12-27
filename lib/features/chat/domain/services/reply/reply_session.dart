@@ -90,13 +90,15 @@ class ReplySession {
     required ReplyPlanner planner,
     required ReplyToolRunner toolRunner,
     TtsQueueService? ttsQueue,
+    bool Function()? canSave,
   }) : _chatRepository = chatRepository,
        _chatEntryService = chatEntryService,
        _llmService = llmService,
        _streamProcessor = streamProcessor,
        _planner = planner,
        _toolRunner = toolRunner,
-       _ttsQueue = ttsQueue;
+       _ttsQueue = ttsQueue,
+       _canSave = canSave;
 
   static const String _tag = 'ReplySession';
 
@@ -114,6 +116,7 @@ class ReplySession {
   final ReplyPlanner _planner;
   final ReplyToolRunner _toolRunner;
   final TtsQueueService? _ttsQueue;
+  final bool Function()? _canSave;
 
   /// Takes the avatar's cues out of the text.
   late final CueParser _cueParser = CueParser(chatId: request.chat.id);
@@ -121,8 +124,11 @@ class ReplySession {
 
   Avatar get _avatarNow => listener.currentAvatar?.call() ?? request.avatar;
 
+  bool get _isCurrent => _canSave?.call() ?? true;
+
   Future<void> run() async {
-    final Chat chat = await _addPrompt();
+    final Chat? chat = await _addPrompt();
+    if (chat == null || !_isCurrent) return;
     // Taken before the draft joins the chat: thinking-mode backends (DeepSeek)
     // reject a trailing assistant message with no content.
     final List<LlmMessage> history = chat.llmMessages;
@@ -134,6 +140,7 @@ class ReplySession {
         language: request.language,
         withTools: request.functionCallingEnabled,
       );
+      if (!_isCurrent) return;
       if (plan == null) {
         listener.onError(const ConfigFailure('No LLM configuration selected'));
         return;
@@ -147,6 +154,7 @@ class ReplySession {
         _endAnswered(draft);
       }
     } catch (e, st) {
+      if (!_isCurrent) return;
       listener.onToolActivity(null);
       draft.dropIfEmpty();
       if (!stop.isStopped) listener.onChatUpdated(draft.chat);
@@ -160,7 +168,8 @@ class ReplySession {
   /// The chat with the user's message, shown at once and replaced when its
   /// final entry is ready. Saved before the request: the prompt survives a
   /// failed reply, or the app being closed while the answer streams.
-  Future<Chat> _addPrompt() async {
+  /// Returns null if a newer reply replaced this one during setup.
+  Future<Chat?> _addPrompt() async {
     final List<ChatEntry> before = request.chat.entries;
     final ChatEntry temporary = ChatEntry(
       id: const Uuid().v4(),
@@ -169,6 +178,7 @@ class ReplySession {
       timestamp: DateTime.now(),
       attachedImage: request.attachedImage,
     );
+    if (!_isCurrent) return null;
     listener.onChatUpdated(
       request.chat.copyWith(entries: <ChatEntry>[...before, temporary]),
     );
@@ -177,6 +187,7 @@ class ReplySession {
       avatar: request.avatar,
       attachedImage: request.attachedImage,
     );
+    if (!_isCurrent) return null;
     final Chat chat = request.chat.copyWith(
       entries: <ChatEntry>[...before, entry],
     );
@@ -216,6 +227,7 @@ class ReplySession {
         calls,
         stop: stop,
         onToolStart: listener.onToolActivity,
+        allowedTools: plan.allowedToolNames,
       );
       listener.onToolActivity(null);
       if (results == null || stop.isStopped) return null;
@@ -290,7 +302,10 @@ class ReplySession {
         },
         complete: () => AppLogger.debug('Stream complete', tag: _tag),
         error: (String message, LlmErrorKind kind) {
-          AppLogger.error('Stream error: $message', tag: _tag);
+          AppLogger.error(
+            'Stream error (kind=${kind.name}, messageLength=${message.length})',
+            tag: _tag,
+          );
           failure = switch (kind) {
             LlmErrorKind.config => ConfigFailure(message),
             LlmErrorKind.network => NetworkFailure(message),
@@ -386,7 +401,9 @@ class ReplySession {
   }
 
   /// A failure is only logged: the conversation goes on in memory.
+  /// Superseded replies never write over a newer reply's entries.
   Future<void> _save(Chat chat) async {
+    if (!_isCurrent) return;
     final Result<void> saved = await _chatRepository.saveEntries(
       chat.id,
       chat.entries,

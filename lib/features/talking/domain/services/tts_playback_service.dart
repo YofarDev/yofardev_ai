@@ -71,8 +71,12 @@ class CuesReachedEvent extends PlaybackEvent {
 /// [CuesReachedEvent], if any) with the text of the sentence that just
 /// started playing (live captions).
 class CaptionEvent extends PlaybackEvent {
-  const CaptionEvent(this.text);
+  const CaptionEvent(this.text, {this.fallback = false});
   final String text;
+
+  /// True when speech synthesis or playback failed so Home still shows the
+  /// answer even when captions are turned off.
+  final bool fallback;
 }
 
 /// Drives the avatar mouth animation from a playback clock instead of an
@@ -161,6 +165,15 @@ class TtsPlaybackService {
       return;
     }
     _controller.add(CuesReachedEvent(cues));
+  }
+
+  /// Displays [text] as a caption when speech synthesis or playback failed,
+  /// so a valid answer is never left silent and invisible on Home.
+  void showCaption(String text) {
+    if (text.trim().isEmpty) {
+      return;
+    }
+    _controller.add(CaptionEvent(text, fallback: true));
   }
 
   /// Announces that a sentence starts playing in [lead]; [onset] is its

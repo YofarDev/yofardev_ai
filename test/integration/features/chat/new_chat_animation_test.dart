@@ -136,6 +136,9 @@ class MockTtsQueueService implements TtsQueueService {
   Stream<void> get drained => const Stream<void>.empty();
 
   @override
+  Stream<String> get failedTextStream => const Stream<String>.empty();
+
+  @override
   List<TtsQueueItem> get queue => <TtsQueueItem>[];
 
   bool get hasItems => false;

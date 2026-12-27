@@ -11,6 +11,7 @@ import 'package:yofardev_ai/core/models/chat_entry.dart';
 import 'package:yofardev_ai/core/models/function_info.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
 import 'package:yofardev_ai/core/models/llm_message.dart';
+import 'package:yofardev_ai/core/models/llm_task_type.dart';
 import 'package:yofardev_ai/core/models/result.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
 import 'package:yofardev_ai/core/services/agent/tool_registry.dart';
@@ -174,6 +175,9 @@ void main() {
         model: 'test-model',
       ),
     );
+    when(
+      () => llmService.getConfigForTask(LlmTaskType.assistant),
+    ).thenAnswer((_) async => llmService.getCurrentConfig());
     int round = 0;
     when(
       () => llmService.promptModelStream(

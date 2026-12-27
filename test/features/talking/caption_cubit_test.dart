@@ -119,6 +119,51 @@ void main() {
     });
   });
 
+  test('sentences without sound each stay long enough to be read', () {
+    fakeAsync((FakeAsync async) {
+      final CaptionCubit cubit = build();
+
+      playback.add(const CaptionEvent('One.', fallback: true));
+      playback.add(const CaptionEvent('Two.', fallback: true));
+      playback.add(const SpeakingStoppedEvent());
+      final Duration reading = CaptionCubit.readingTime('One.');
+      async.elapse(reading - const Duration(milliseconds: 1));
+      expect(cubit.state.text, 'One.');
+      expect(cubit.state.fallback, isTrue);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(cubit.state.text, 'Two.');
+      async.elapse(reading);
+      expect(cubit.state.text, isNull);
+      expect(cubit.state.fallback, isFalse);
+
+      cubit.close();
+      async.flushMicrotasks();
+    });
+  });
+
+  test('a spoken sentence or an interruption drops the unheard ones', () {
+    fakeAsync((FakeAsync async) {
+      final CaptionCubit cubit = build();
+
+      playback.add(const CaptionEvent('One.', fallback: true));
+      playback.add(const CaptionEvent('Two.', fallback: true));
+      playback.add(const CaptionEvent('Spoken.'));
+      async.elapse(const Duration(seconds: 10));
+      expect(cubit.state.text, 'Spoken.');
+      expect(cubit.state.fallback, isFalse);
+
+      playback.add(const CaptionEvent('Three.', fallback: true));
+      playback.add(const CaptionEvent('Four.', fallback: true));
+      interruption.interrupt();
+      async.flushMicrotasks();
+      async.elapse(const Duration(seconds: 10));
+      expect(cubit.state.text, isNull);
+
+      cubit.close();
+      async.flushMicrotasks();
+    });
+  });
+
   test('an interruption clears the caption at once', () {
     fakeAsync((FakeAsync async) {
       final CaptionCubit cubit = build();

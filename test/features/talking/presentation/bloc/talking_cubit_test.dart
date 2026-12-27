@@ -57,6 +57,9 @@ class MockTtsPlaybackService implements TtsPlaybackService {
   void fireCues(List<AvatarCue> cues) {}
 
   @override
+  void showCaption(String text) {}
+
+  @override
   void cancelAnimation() {}
 
   @override

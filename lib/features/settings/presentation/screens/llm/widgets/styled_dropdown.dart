@@ -19,6 +19,11 @@ class StyledDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final String? safeValue =
+        currentValue != null &&
+            availableConfigs.any((LlmConfig c) => c.id == currentValue)
+        ? currentValue
+        : null;
     return Container(
       decoration: BoxDecoration(
         color: context.tokens.glassSurface.withValues(alpha: 0.5),
@@ -30,7 +35,7 @@ class StyledDropdown extends StatelessWidget {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String?>(
-          value: currentValue,
+          value: safeValue,
           isExpanded: true,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           dropdownColor: context.colors.surface,

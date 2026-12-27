@@ -211,6 +211,9 @@ void main() {
         () => mockTtsManager.cueOnlyStream,
       ).thenAnswer((_) => const Stream<List<AvatarCue>>.empty());
       when(
+        () => mockTtsManager.failedTextStream,
+      ).thenAnswer((_) => const Stream<String>.empty());
+      when(
         () => mockTtsManager.consumeCues(any()),
       ).thenReturn(const <AvatarCue>[]);
 
@@ -437,6 +440,9 @@ void main() {
         when(
           () => queue.cueOnlyStream,
         ).thenAnswer((_) => const Stream<List<AvatarCue>>.empty());
+        when(
+          () => queue.failedTextStream,
+        ).thenAnswer((_) => const Stream<String>.empty());
 
         final ChatTtsCubit cubit = ChatTtsCubit(
           ttsQueueManager: queue,
@@ -482,6 +488,9 @@ void main() {
       when(
         () => queue.cueOnlyStream,
       ).thenAnswer((_) => const Stream<List<AvatarCue>>.empty());
+      when(
+        () => queue.failedTextStream,
+      ).thenAnswer((_) => const Stream<String>.empty());
 
       when(
         () => amplitudeService.extractAmplitudes(any()),
@@ -536,6 +545,9 @@ void main() {
           () => interruption.interruptionStream,
         ).thenAnswer((_) => interruptions.stream);
         when(() => queue.cueOnlyStream).thenAnswer((_) => cueOnly.stream);
+        when(
+          () => queue.failedTextStream,
+        ).thenAnswer((_) => const Stream<String>.empty());
         when(
           () => amplitudeService.extractAmplitudes(any()),
         ).thenAnswer((Invocation _) async => <int>[10]);
@@ -607,6 +619,9 @@ void main() {
       when(
         () => queue.cueOnlyStream,
       ).thenAnswer((_) => const Stream<List<AvatarCue>>.empty());
+      when(
+        () => queue.failedTextStream,
+      ).thenAnswer((_) => const Stream<String>.empty());
       when(
         () => amplitudeService.extractAmplitudes(any()),
       ).thenAnswer((Invocation _) async => <int>[10]);
@@ -1006,6 +1021,9 @@ void main() {
         when(
           () => queue.cueOnlyStream,
         ).thenAnswer((_) => const Stream<List<AvatarCue>>.empty());
+        when(
+          () => queue.failedTextStream,
+        ).thenAnswer((_) => const Stream<String>.empty());
         when(() => queue.consumeCues(any())).thenReturn(const <AvatarCue>[]);
         when(() => queue.deleteAudio(any())).thenAnswer((_) async {});
         when(
@@ -1068,6 +1086,9 @@ void main() {
       when(
         () => queue.cueOnlyStream,
       ).thenAnswer((_) => const Stream<List<AvatarCue>>.empty());
+      when(
+        () => queue.failedTextStream,
+      ).thenAnswer((_) => const Stream<String>.empty());
 
       final ChatTtsCubit cubit = ChatTtsCubit(
         ttsQueueManager: queue,
@@ -1130,6 +1151,9 @@ void main() {
         when(
           () => queue.cueOnlyStream,
         ).thenAnswer((_) => const Stream<List<AvatarCue>>.empty());
+        when(
+          () => queue.failedTextStream,
+        ).thenAnswer((_) => const Stream<String>.empty());
         when(
           () => amplitudeService.extractAmplitudes(any()),
         ).thenAnswer((Invocation _) async => <int>[5]);
@@ -1316,6 +1340,9 @@ void main() {
       when(
         () => queue.cueOnlyStream,
       ).thenAnswer((_) => const Stream<List<AvatarCue>>.empty());
+      when(
+        () => queue.failedTextStream,
+      ).thenAnswer((_) => const Stream<String>.empty());
       when(() => queue.consumeCues(any())).thenReturn(const <AvatarCue>[]);
       when(() => player.play(any())).thenAnswer((Invocation invocation) async {
         played.add(invocation.positionalArguments.first as String);

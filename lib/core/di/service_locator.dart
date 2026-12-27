@@ -174,21 +174,15 @@ Future<void> setupServiceLocator({
     () => FakeLlmService(realService: getIt<LlmService>()),
   );
 
-  if (kDebugMode) {
-    getIt.registerLazySingleton<LlmServiceInterface>(
-      () => getIt<FakeLlmService>(),
-    );
-    AppLogger.info(
-      'Registered FakeLlmService (debug mode)',
-      tag: 'ServiceLocator',
-    );
-  } else {
-    getIt.registerLazySingleton<LlmServiceInterface>(() => getIt<LlmService>());
-    AppLogger.info(
-      'Registered LlmService (release mode)',
-      tag: 'ServiceLocator',
-    );
-  }
+  // Register FakeLlmService in every build so the demo menu always routes
+  // through the scripted wrapper; when inactive it delegates to LlmService.
+  getIt.registerLazySingleton<LlmServiceInterface>(
+    () => getIt<FakeLlmService>(),
+  );
+  AppLogger.info(
+    'Registered FakeLlmService (delegates to LlmService when inactive)',
+    tag: 'ServiceLocator',
+  );
 
   // Agent & tool registry
   getIt.registerLazySingleton<ToolRegistry>(

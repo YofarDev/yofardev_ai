@@ -12,6 +12,7 @@ import 'package:yofardev_ai/core/models/chat_entry.dart';
 import 'package:yofardev_ai/core/models/demo_script.dart';
 import 'package:yofardev_ai/core/models/function_info.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
+import 'package:yofardev_ai/core/models/llm_task_type.dart';
 import 'package:yofardev_ai/core/models/failure.dart';
 import 'package:yofardev_ai/core/models/result.dart';
 import 'package:yofardev_ai/core/repositories/chat_repository.dart';
@@ -164,6 +165,9 @@ void main() {
         model: 'test-model',
       ),
     );
+    when(
+      () => delegate.getConfigForTask(LlmTaskType.assistant),
+    ).thenAnswer((_) async => delegate.getCurrentConfig());
     llm = FakeLlmService(realService: delegate);
 
     titles = _MockChatTitleService();

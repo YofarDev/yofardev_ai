@@ -98,7 +98,7 @@ class LlmStreamingService {
       if (response.statusCode != 200) {
         final String errorBody = await utf8.decodeStream(bytes);
         AppLogger.error(
-          'Stream API Error: ${response.statusCode} - $errorBody',
+          'Stream API Error: HTTP ${response.statusCode} (bodyLength=${errorBody.length})',
           tag: 'LlmStreamingService',
         );
         yield LlmStreamChunk.error(
@@ -132,7 +132,7 @@ class LlmStreamingService {
           final Object? error = jsonData['error'];
           if (error != null) {
             AppLogger.error(
-              'Error inside the stream: $error',
+              'Error inside the stream (${error.runtimeType})',
               tag: 'LlmStreamingService',
             );
             yield LlmStreamChunk.error('Provider error: $error');
@@ -184,7 +184,7 @@ class LlmStreamingService {
           }
         } catch (e) {
           AppLogger.warning(
-            'Failed to parse stream chunk: $line',
+            'Failed to parse stream chunk (${e.runtimeType}, length=${line.length})',
             tag: 'LlmStreamingService',
           );
         }

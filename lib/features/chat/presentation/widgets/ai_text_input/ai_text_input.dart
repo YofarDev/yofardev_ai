@@ -41,57 +41,64 @@ class _AiTextInputState extends State<AiTextInput> {
   File? _pickedImage;
   SpeechToText? _speechToText;
   bool _speechEnabled = false;
+  bool _speechInitializing = false;
+  int _speechSessionId = 0;
+  String? _speechChatId;
   bool _isSubmitting = false;
 
   bool get _isSpeechListening => _speechToText?.isListening ?? false;
+
+  bool get _speechSupported {
+    final String platform = PlatformUtils.checkPlatform();
+    // speech_to_text currently crashes on startup on macOS in this app setup.
+    return platform != 'Web' && platform != 'Linux' && platform != 'MacOS';
+  }
 
   @override
   void initState() {
     super.initState();
     _isSubmitting = false;
-    _initSpeechToText();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!widget.onlyText) {
+      if (mounted && !widget.onlyText) {
         FocusScope.of(context).requestFocus(_inputFocus);
       }
     });
   }
 
-  void _initSpeechToText() async {
-    if (PlatformUtils.checkPlatform() == 'Web') return;
-    final String platform = PlatformUtils.checkPlatform();
-
-    // speech_to_text currently crashes on startup on macOS in this app setup.
-    // Disable STT on desktop platforms that are not stable yet.
-    if (platform == 'Linux' || platform == 'MacOS') {
-      AppLogger.info('Speech-to-text is disabled on $platform');
-      return;
-    }
-
-    bool enable = false;
-    if (PlatformUtils.isMobile()) {
-      final PermissionStatus status = await Permission.microphone.request();
-      enable = status.isGranted;
-    } else {
-      // Desktop platforms (Windows, macOS) don't need permission checks
-      enable = true;
-    }
-    if (enable) {
-      try {
-        _speechToText = SpeechToText();
-        _speechEnabled = await _speechToText!.initialize();
-      } catch (e) {
-        // Handle initialization errors gracefully
-        AppLogger.error('Failed to initialize speech-to-text', error: e);
-        _speechEnabled = false;
+  Future<bool> _ensureSpeechInitialized() async {
+    if (_speechEnabled) return true;
+    if (!_speechSupported || _speechInitializing) return false;
+    _speechInitializing = true;
+    try {
+      bool enable = false;
+      if (PlatformUtils.isMobile()) {
+        final PermissionStatus status = await Permission.microphone.request();
+        enable = status.isGranted;
+      } else {
+        // Desktop platforms (Windows) don't need permission checks.
+        enable = true;
       }
-      if (!mounted) return;
-      setState(() {});
+      if (!enable || !mounted) return false;
+
+      _speechToText ??= SpeechToText();
+      _speechEnabled = await _speechToText!.initialize();
+      if (mounted) {
+        setState(() {});
+      }
+      return _speechEnabled;
+    } catch (e) {
+      AppLogger.error('Failed to initialize speech-to-text', error: e);
+      _speechEnabled = false;
+      return false;
+    } finally {
+      _speechInitializing = false;
     }
   }
 
   @override
   void dispose() {
+    _speechSessionId++;
+    _speechToText?.cancel();
     _inputFocus.dispose();
     _controller.dispose();
     super.dispose();
@@ -250,15 +257,27 @@ class _AiTextInputState extends State<AiTextInput> {
           textCapitalization: TextCapitalization.sentences,
           maxLines: 3,
           minLines: 1,
-          enableSpeechToText: _speechEnabled,
+          enableSpeechToText: _speechSupported,
           isSpeechListening: _isSpeechListening,
           onSpeechPressed: () async {
             if (_isSpeechListening) {
+              // Keep the session id active so stop()'s final result arrives.
               await _speechToText?.stop();
             } else {
+              final bool ready = await _ensureSpeechInitialized();
+              if (!ready || !mounted) return;
+              final int sessionId = ++_speechSessionId;
+              final String chatId = currentChat.id;
+              _speechChatId = chatId;
+              final String localeId =
+                  context.read<SettingsCubit>().state.currentLanguage == 'fr'
+                  ? 'fr_FR'
+                  : 'en_US';
               await _speechToText?.listen(
                 onResult: (SpeechRecognitionResult result) => _onSpeechResult(
                   result,
+                  sessionId: sessionId,
+                  chatId: chatId,
                   currentAvatar: currentAvatar,
                   currentLanguage: currentLanguage,
                   currentChat: currentChat,
@@ -266,11 +285,7 @@ class _AiTextInputState extends State<AiTextInput> {
                 ),
                 listenOptions: SpeechListenOptions(
                   partialResults: false,
-                  localeId:
-                      context.read<SettingsCubit>().state.currentLanguage ==
-                          'fr'
-                      ? 'fr_FR'
-                      : 'en_US',
+                  localeId: localeId,
                 ),
               );
             }
@@ -298,11 +313,19 @@ class _AiTextInputState extends State<AiTextInput> {
 
   void _onSpeechResult(
     SpeechRecognitionResult result, {
+    required int sessionId,
+    required String chatId,
     required Avatar currentAvatar,
     required String currentLanguage,
     required Chat currentChat,
     required bool functionCallingEnabled,
   }) {
+    if (!mounted ||
+        sessionId != _speechSessionId ||
+        _speechChatId != chatId ||
+        context.read<ChatCubit>().state.currentChat.id != chatId) {
+      return;
+    }
     setState(() {
       _controller.text = result.recognizedWords;
     });

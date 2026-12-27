@@ -41,6 +41,9 @@ class FakeLlmService implements LlmServiceInterface {
   int _currentIndex = 0;
   String? _title;
 
+  /// Called when an active script runs out of responses and deactivates.
+  VoidCallback? onExhausted;
+
   @override
   bool get isActive => _isActive;
 
@@ -185,7 +188,7 @@ class FakeLlmService implements LlmServiceInterface {
     bool returnJson = false,
     bool debugLogs = false,
   }) async {
-    if (!_isActive || !hasMore) {
+    if (!_isActive) {
       AppLogger.debug(
         'FakeLlmService: not active, delegating to real LLM service',
         tag: 'FakeLlmService',
@@ -198,6 +201,15 @@ class FakeLlmService implements LlmServiceInterface {
         returnJson: returnJson,
         debugLogs: debugLogs,
       );
+    }
+    if (!hasMore) {
+      AppLogger.info(
+        'FakeLlmService: script exhausted, deactivating demo mode',
+        tag: 'FakeLlmService',
+      );
+      deactivate();
+      onExhausted?.call();
+      return null;
     }
 
     final FakeLlmResponse response = getNextResponse()!;
@@ -221,7 +233,7 @@ class FakeLlmService implements LlmServiceInterface {
     List<Map<String, dynamic>>? tools,
     bool allowToolCalls = true,
   }) async* {
-    if (!_isActive || !hasMore) {
+    if (!_isActive) {
       AppLogger.debug(
         'FakeLlmService: not active, delegating to real LLM service',
         tag: 'FakeLlmService',
@@ -235,6 +247,19 @@ class FakeLlmService implements LlmServiceInterface {
         debugLogs: debugLogs,
         tools: tools,
         allowToolCalls: allowToolCalls,
+      );
+      return;
+    }
+    if (!hasMore) {
+      AppLogger.info(
+        'FakeLlmService: script exhausted, deactivating demo mode',
+        tag: 'FakeLlmService',
+      );
+      deactivate();
+      onExhausted?.call();
+      yield const LlmStreamChunk.error(
+        'Demo script has ended.',
+        kind: LlmErrorKind.config,
       );
       return;
     }

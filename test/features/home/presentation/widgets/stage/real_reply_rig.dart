@@ -6,6 +6,7 @@ import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/models/chat_entry.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
 import 'package:yofardev_ai/core/models/llm_message.dart';
+import 'package:yofardev_ai/core/models/llm_task_type.dart';
 import 'package:yofardev_ai/core/models/result.dart';
 import 'package:yofardev_ai/core/models/voice_effect.dart';
 import 'package:yofardev_ai/core/repositories/settings_repository.dart';
@@ -97,6 +98,9 @@ class RealReplyRig {
         model: 'test-model',
       ),
     );
+    when(
+      () => llm.getConfigForTask(LlmTaskType.assistant),
+    ).thenAnswer((_) async => llm.getCurrentConfig());
     when(
       () => llm.promptModelStream(
         messages: any(named: 'messages'),

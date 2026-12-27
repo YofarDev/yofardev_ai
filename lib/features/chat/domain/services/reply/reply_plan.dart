@@ -2,6 +2,7 @@ import '../../../../../core/models/avatar_config.dart';
 import '../../../../../core/models/function_info.dart';
 import '../../../../../core/models/llm_config.dart';
 import '../../../../../core/models/llm_message.dart';
+import '../../../../../core/models/llm_task_type.dart';
 import '../../../../../core/repositories/settings_repository.dart';
 import '../../../../../core/services/agent/tool_registry.dart';
 import '../../../../../core/services/llm/llm_service_interface.dart';
@@ -24,6 +25,23 @@ class ReplyPlan {
 
   /// In OpenAI format, null when the reply may not call any.
   final List<Map<String, dynamic>>? tools;
+
+  /// Names of the tools offered in [tools], or null when no tools are allowed.
+  Set<String>? get allowedToolNames {
+    final List<Map<String, dynamic>>? offered = tools;
+    if (offered == null) return null;
+    final Set<String> names = <String>{};
+    for (final Map<String, dynamic> tool in offered) {
+      final Object? fn = tool['function'];
+      if (fn is Map<String, dynamic>) {
+        final Object? name = fn['name'];
+        if (name is String && name.isNotEmpty) {
+          names.add(name);
+        }
+      }
+    }
+    return names;
+  }
 }
 
 /// Prepares the [ReplyPlan] of a reply.
@@ -51,8 +69,13 @@ class ReplyPlanner {
     required bool withTools,
   }) async {
     await llmService.init();
-    final LlmConfig? config = llmService.getCurrentConfig();
+    // The assistant model owns the conversation reply and inline tool rounds
+    // so enabling tools never routes ordinary chats to a different model.
+    final LlmConfig? config =
+        await llmService.getConfigForTask(LlmTaskType.assistant) ??
+        llmService.getCurrentConfig();
     if (config == null) return null;
+
     return ReplyPlan(
       config: config,
       messages: await _withContext(history, avatar, language),

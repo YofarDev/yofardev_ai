@@ -9,6 +9,7 @@ import 'package:yofardev_ai/core/models/chat.dart';
 import 'package:yofardev_ai/core/models/chat_entry.dart';
 import 'package:yofardev_ai/core/models/llm_config.dart';
 import 'package:yofardev_ai/core/models/llm_message.dart';
+import 'package:yofardev_ai/core/models/llm_task_type.dart';
 import 'package:yofardev_ai/core/models/result.dart';
 import 'package:yofardev_ai/core/services/audio/interruption_service.dart';
 import 'package:yofardev_ai/core/services/llm/llm_service_interface.dart';
@@ -140,6 +141,9 @@ void main() {
         model: 'test-model',
       ),
     );
+    when(
+      () => llmService.getConfigForTask(LlmTaskType.assistant),
+    ).thenAnswer((_) async => llmService.getCurrentConfig());
     when(
       () => llmService.promptModelStream(
         messages: any(named: 'messages'),
