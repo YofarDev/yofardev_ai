@@ -7,7 +7,7 @@
 ## Project Overview
 
 - **What**: animated AI avatar app. Chat with an LLM (OpenAI-format or Gemini) that answers with TTS, lip-synced animation and function calling (web search, weather, news…)
-- **Version**: 3.0.0+6. Dart SDK `^3.11.0`, Flutter `>=3.41.0` in `pubspec.yaml` (README and CI use 3.50)
+- **Version**: 3.0.0+6. Flutter `>=3.50.0` (Dart 3.14), as in the README and CI
 - **Architecture**: Clean Architecture, `lib/features/<name>/{data,domain,presentation}` + shared `lib/core/`
 - **App shell**: `lib/app.dart`; `lib/main.dart` is bootstrap only
 - **Platforms**: all Flutter targets present; Android is primary (iOS untested, web demo has reduced features)

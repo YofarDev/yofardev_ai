@@ -13,6 +13,13 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
     thermal = ThermalStreamHandler.register(with: flutterViewController.engine.binaryMessenger)
 
+    // Film capture (integration_test/film_capture_test.dart): macOS stops
+    // rendering a covered window, so keep it above the others, on every Space.
+    if ProcessInfo.processInfo.environment["YOFARDEV_FILM_CAPTURE"] == "1" {
+      level = .floating
+      collectionBehavior.insert(.canJoinAllSpaces)
+    }
+
     super.awakeFromNib()
   }
 }

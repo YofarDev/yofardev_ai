@@ -1,4 +1,4 @@
-# Yofardev AI: showcase film, drawn stage (GATE 1: the owner approves this before any capture)
+# Yofardev AI: showcase film, drawn stage (approved by the owner on 2026-12-27)
 
 16:9, 1920×1080, 60 fps, 48 bars at 96 BPM = 120 s. In English. Every frame of the
 app is the real app (macOS window) recorded live; the voice is its own on-device
