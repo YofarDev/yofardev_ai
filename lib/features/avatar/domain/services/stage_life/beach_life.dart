@@ -97,18 +97,27 @@ class BeachLife extends CoveringLife {
       _waveReach = _bigNext && !calm
           ? _bigReach
           : _reach * (.8 + .3 * _random.nextDouble());
+      if (_waveReach == _bigReach) frame.events.add(StageLifeEvent.bigWave);
       _bigNext = false;
     }
     _otherPhase = (_otherPhase + dt / _otherLength) % 1;
     final double small = calm ? .5 : 1;
     final double up = _swash(_wavePhase);
     final double wave = up * _waveReach * small;
+    frame.tide = up * _waveReach;
     // The sand keeps the wave's shine while it dries.
     _wet = math.max(_wet - dt / _dries, math.min(1, up * _waveReach));
     final Map<String, double> n = frame.numbers;
     n['plageVague'] = wave;
     n['plageVagueB'] = _swash(_otherPhase) * small;
     n['plageMouille'] = soften(_wet);
+  }
+
+  /// The end of a staring contest, once.
+  GullCue _verdict(StageLifeFrame frame) {
+    final GullCue cue = frame.gull;
+    if (cue == GullCue.yields || cue == GullCue.wins) frame.gull = GullCue.none;
+    return cue;
   }
 
   void _gullLife(StageLifeFrame frame) {
@@ -123,6 +132,17 @@ class BeachLife extends CoveringLife {
             frame.sounds.add(StageSound.flap);
             _turnTo(_Gull.leaves);
           }
+          return _show(frame);
+        }
+        switch (_verdict(frame)) {
+          case GullCue.yields when !calm:
+            frame.sounds.add(StageSound.flap);
+            _turnTo(_Gull.leaves);
+          case GullCue.wins:
+            frame.sounds.add(StageSound.gull);
+            _lookAge = _fidgetAge = 0;
+          case GullCue.yields || GullCue.held || GullCue.none:
+            break;
         }
       case _Gull.leaves:
         if (_gullAge >= _offLength) {
@@ -137,6 +157,10 @@ class BeachLife extends CoveringLife {
           _turnTo(_Gull.sits);
         }
     }
+    _show(frame);
+  }
+
+  void _show(StageLifeFrame frame) {
     _sit(frame);
     _fly(frame);
   }
@@ -147,7 +171,7 @@ class BeachLife extends CoveringLife {
   }
 
   void _sit(StageLifeFrame frame) {
-    if (_looks.comes(frame.dt)) {
+    if (_looks.comes(frame.dt) && frame.gull != GullCue.held) {
       _lookAge = 0;
       if (_random.nextDouble() < .3) _fidgetAge = 0;
     }

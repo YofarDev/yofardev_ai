@@ -42,7 +42,7 @@ enum StageTouch {
 }
 
 /// What a life did in this frame, for the other lives to react to.
-enum StageLifeEvent { fireCrack, owlHoot, owlTurn, lightning }
+enum StageLifeEvent { fireCrack, owlHoot, owlTurn, lightning, bigWave }
 
 /// A sound to play now.
 enum StageSound {
@@ -73,6 +73,20 @@ enum StageSound {
     click => 'switch',
     _ => name,
   };
+}
+
+/// What a staring contest asks of the beach's gull.
+enum GullCue {
+  none,
+
+  /// It stares back, still.
+  held,
+
+  /// It gives up, and flies off.
+  yields,
+
+  /// It has won, and says so.
+  wins,
 }
 
 /// One frame of the stage: the inputs, the signals the lives share, and the
@@ -115,6 +129,13 @@ class StageLifeFrame {
 
   /// The cat answers the greeting (until it has).
   bool catAnswers = false;
+
+  /// The sea's breath: how far up the sand its wave is, around 0..1 (a big one
+  /// goes further).
+  double tide = 0;
+
+  /// What the staring contest asks of the gull.
+  GullCue gull = GullCue.none;
 
   /// This frame only.
   final Set<StageLifeEvent> events = <StageLifeEvent>{};

@@ -4,7 +4,9 @@ import 'cat_greeting.dart';
 import 'face_pose.dart';
 import 'place_looks.dart';
 import 'stage_life_frame.dart';
+import 'staring_contest.dart';
 import 'storm_reaction.dart';
+import 'wave_reaction.dart';
 
 // ---- settings
 // Breathing: duration and depth of a cycle, then the sigh.
@@ -38,6 +40,16 @@ const double _pendulumEyes = .21;
 // The first slow blink at the cat, the others, and how often it answers.
 const double _greetFirstMin = 45, _greetFirstMax = 90;
 const double _greetMin = 130, _greetMax = 230, _catAnswerChance = .75;
+// The first staring contest with the gull, the others, and how often it wins.
+const double _stareFirstMin = 45, _stareFirstMax = 90;
+const double _stareMin = 140, _stareMax = 240, _stareWins = .67;
+// A big wave: how often it turns its head, and the rest after.
+const double _waveChance = .7, _waveRest = 40;
+// Following the gull's flight: where its px are, how soon, how far.
+const double _flightX = 416, _flightWide = 370, _flightY = 660;
+const double _flightHigh = 560, _flightWait = .2, _flightEnd = -1;
+// How fast the eyes shut in the sun, and the breath a wave is worth.
+const double _drowsySpeed = 5, _seaBreath = 1.2;
 // How far the eyes jump after the moth, and how long they rest.
 const double _mothX = .14, _mothY = .2, _mothMin = .45, _mothMax = 1.3;
 // How fast the eyes shut at a clap of thunder.
@@ -133,7 +145,13 @@ class AvatarLife implements StageLifePart {
   double _nextGreeting = 0;
 
   /// What holds the face for a moment, or null.
-  FacePose? get _held => _storm.pose ?? _greeting.pose;
+  FacePose? get _held =>
+      _storm.pose ?? _greeting.pose ?? _flight ?? _contest.pose ?? _wave.pose;
+
+  final StaringContest _contest = StaringContest();
+  final WaveReaction _wave = WaveReaction();
+  double _nextContest = 0, _sinceWave = 0, _flightAge = 0;
+  FacePose? _flight;
 
   // ---- eyelids
   double _nextBlink = 2, _blink = 9, _sinceBlink = 9, _second = -1;
@@ -194,9 +212,12 @@ class AvatarLife implements StageLifePart {
     _blinkOnJump(jump);
   }
 
-  /// A big change of look often comes with a blink.
+  /// A big change of look often comes with a blink, but not during a slow blink or
+  /// a staring contest.
   void _blinkOnJump(double jump) {
     if (jump > .24 &&
+        !_greeting.going &&
+        !_contest.staring &&
         _sinceBlink > _blinkSpacing &&
         _random.nextDouble() < _blinkOnShift) {
       _startBlink();
@@ -213,6 +234,13 @@ class AvatarLife implements StageLifePart {
     _storm.stop();
     _greeting.stop();
     _nextGreeting = _between(_greetFirstMin, _greetFirstMax);
+    _contest.stop();
+    _wave.stop();
+    _flight = null;
+    if (place == StagePlace.beach) {
+      _nextContest = _between(_stareFirstMin, _stareFirstMax);
+    }
+    _sinceWave = _waveRest;
     final bool calm = _looks != null;
     if (calm == wasCalm) return;
     if (calm) {
@@ -347,9 +375,69 @@ class AvatarLife implements StageLifePart {
     frame.catWatched = _greeting.watched;
   }
 
+  /// The beach: the gull's flight, the staring contest, the big waves.
+  void _bySea(StageLifeFrame frame, double dt) {
+    if (_here != StagePlace.beach) {
+      frame.gull = GullCue.none;
+      return;
+    }
+    final bool free = !_priority && !busy;
+    _follow(frame, dt, free: free);
+    final bool sits = frame.numbers['plageMouette'] == 1;
+    if (!free || moody || (_contest.staring && !sits)) _contest.stop();
+    _nextContest -= dt;
+    if (_nextContest <= 0 &&
+        _hold <= dt &&
+        free &&
+        !moody &&
+        sits &&
+        _held == null) {
+      _nextContest = _between(_stareMin, _stareMax);
+      _aim(_Spot.viewer, _between(2, 4));
+      _contest.start(wins: _random.nextDouble() < _stareWins);
+    }
+    frame.gull = _contest.step(dt);
+
+    _sinceWave += dt;
+    if (!free) _wave.stop();
+    if (frame.events.contains(StageLifeEvent.bigWave) &&
+        free &&
+        _held == null &&
+        _sinceWave > _waveRest &&
+        _random.nextDouble() < _waveChance) {
+      _sinceWave = 0;
+      _wave.start();
+    }
+    _wave.step(dt);
+  }
+
+  /// The eyes, then the head, go with the gull when it flies.
+  void _follow(StageLifeFrame frame, double dt, {required bool free}) {
+    _flight = null;
+    if (frame.numbers['plageVol'] != 1) {
+      _flightAge = 0;
+      return;
+    }
+    _flightAge += dt;
+    final double x =
+        ((frame.numbers['plageVolX'] ?? 0) - _flightX) / _flightWide;
+    final double y =
+        ((frame.numbers['plageVolY'] ?? 0) - _flightY) / _flightHigh;
+    if (!free || _flightAge < _flightWait || x < _flightEnd) return;
+    _flight = FacePose(
+      headX: x.clamp(-1, 1) * .5,
+      headY: (y * .6).clamp(-.3, .3),
+      eyesX: x.clamp(-.85, .85),
+      eyesY: y.clamp(-.7, .7),
+      brow: .6,
+      stiffness: 6,
+    );
+  }
+
   void _reactions(StageLifeFrame frame, double dt) {
     _reactToStorm(frame, dt);
     _greetTheCat(frame, dt);
+    _bySea(frame, dt);
     _sinceCrack += dt;
     if (frame.events.contains(StageLifeEvent.owlHoot)) {
       _owlWait = _between(.3, .6);
@@ -563,7 +651,9 @@ class AvatarLife implements StageLifePart {
       if (_second < 0) _blink = 0;
     }
     // A slow blink is not cut by a quick one.
-    if (_nextBlink <= 0 && !_greeting.going) _startBlink();
+    if (_nextBlink <= 0 && !_greeting.going && !_contest.staring) {
+      _startBlink();
+    }
 
     if (_looks == null) _nextHeaviness -= dt;
     _heavyFor -= dt;
@@ -593,7 +683,11 @@ class AvatarLife implements StageLifePart {
     _closed = glide(
       _closed,
       yawning ? .95 : math.max(held, math.max(_heavy, _squinting)),
-      held > .5 ? _startleSpeed : 11,
+      (_storm.going || _greeting.going) && held > .5
+          ? _startleSpeed
+          : _now?.lid == 1 && _held == null
+          ? _drowsySpeed
+          : 11,
       dt,
     );
 
@@ -639,7 +733,11 @@ class AvatarLife implements StageLifePart {
         ? .5 + .5 * math.cos(math.pi * (p - .4) / .5)
         : 0;
     // Softens a cycle cut by a sigh.
-    _air = glide(_air, _depth * shape, 9, dt);
+    // By the sea it breathes with the waves.
+    final double air = _here == StagePlace.beach
+        ? _seaBreath * frame.tide
+        : _depth * shape;
+    _air = glide(_air, air, 9, dt);
     frame.numbers['avatar_souffle'] = _air;
     frame.numbers['lookY'] = (frame.numbers['lookY']! - .014 * _air)
         .clamp(-1, 1)

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/avatar_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/beach_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/library_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/place_looks.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
@@ -17,6 +18,7 @@ class _Seen {
 _Seen _watch(StagePlace place, {required int seed, int minutes = 20}) {
   final StageLifeFrame f = StageLifeFrame()..place = place;
   final LibraryLife room = LibraryLife(seed);
+  final BeachLife beach = BeachLife(seed);
   final AvatarLife avatar = AvatarLife(seed);
   final _Seen seen = _Seen()..frames = minutes * _minute;
   int side = 0;
@@ -24,6 +26,7 @@ _Seen _watch(StagePlace place, {required int seed, int minutes = 20}) {
   for (int i = 0; i < seen.frames; i++) {
     f.begin(_dt);
     if (place == StagePlace.library) room.advance(f);
+    if (place == StagePlace.beach) beach.advance(f);
     // The storm has its own tests: here, only what has no cause.
     f.events.remove(StageLifeEvent.lightning);
     avatar.advance(f);
@@ -84,6 +87,17 @@ void main() {
     expect(seen.sighs, inInclusiveRange(3, 7));
     // Only the greeting to the cat moves the brows: six seconds, now and then.
     expect(seen.brows / seen.frames, lessThan(.06));
+  });
+
+  test('the beach is calm', () {
+    final _Seen seen = _watch(StagePlace.beach, seed: 7);
+    // the horizon and the gull; the horizon and the clouds
+    expect(seen.right / seen.frames, closeTo(.33, .12));
+    expect(seen.left / seen.frames, closeTo(.27, .12));
+    // Only the waves, the gull and the contests move the face.
+    expect(seen.brows / seen.frames, lessThan(.20));
+    expect(seen.mouths / seen.frames, lessThan(.06));
+    expect(seen.furthest, lessThanOrEqualTo(.9));
   });
 
   test('the campfire keeps its small gestures and its sighs', () {

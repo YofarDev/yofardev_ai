@@ -110,6 +110,18 @@ placeLooks = <StagePlace, List<PlaceLook>>{
     PlaceLook(x: .73, y: 0, head: .45, share: .10, min: 3, max: 5),
     PlaceLook(x: 0, y: 0, share: .20, min: 4, max: 8, eyes: LookEyes.viewer),
   ],
+  StagePlace.beach: <PlaceLook>[
+    // the horizon, on either side
+    PlaceLook(x: .55, y: -.08, head: .5, share: .175, min: 6, max: 11),
+    PlaceLook(x: -.55, y: -.08, head: .5, share: .175, min: 6, max: 11),
+    // the sun on its face, eyes shut
+    PlaceLook(x: 0, y: -.35, head: .75, share: .20, min: 6, max: 9, lid: 1),
+    // the gull on its post
+    PlaceLook(x: .66, y: .2, head: .5, share: .15, min: 3, max: 6),
+    // the clouds and the birds far away
+    PlaceLook(x: -.5, y: -.5, head: .45, share: .10, min: 3, max: 6),
+    PlaceLook(x: 0, y: 0, share: .20, min: 4, max: 8, eyes: LookEyes.viewer),
+  ],
   StagePlace.livingRoom: <PlaceLook>[
     // the cat
     PlaceLook(x: .66, y: .12, head: .55, share: .30, min: 4, max: 9),
