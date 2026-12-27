@@ -1751,6 +1751,7 @@ void main() {
     late MockAvatarRepository repository;
     late AvatarCubit cubit;
     late StagePlace place;
+    late AvatarAnimationService animations;
 
     setUp(() {
       repository = MockAvatarRepository();
@@ -1763,9 +1764,11 @@ void main() {
         ),
       );
       place = StagePlace();
+      animations = AvatarAnimationService();
+      addTearDown(animations.dispose);
       cubit = AvatarCubit(
         repository,
-        MockAvatarAnimationService(),
+        animations,
         MockAudioPlayerService(),
         MockAppLifecycleService(),
         PropReactionService(),
@@ -1775,6 +1778,27 @@ void main() {
     });
 
     tearDown(() => cubit.close());
+
+    test('a scripted event waits until its new place is visible', () async {
+      final int before = cubit.state.sceneEvent.seq;
+      animations.emitUpdateConfig(
+        'chat1',
+        const AvatarConfig(
+          background: AvatarScene.library,
+          specials: AvatarSpecials.leaveAndComeBack,
+        ),
+      );
+      animations.trigger(
+        const AvatarAnimation.sceneEvent(SceneEvent.lightning),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.scene, AvatarScene.library);
+      expect(cubit.state.sceneEvent.seq, before);
+      cubit.onSceneShown(AvatarScene.library);
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.sceneEvent.seq, before + 1);
+      expect(cubit.state.sceneEvent.sceneEvent, SceneEvent.lightning);
+    });
 
     test('the stored place is the one shown', () async {
       cubit.loadAvatar('chat1');

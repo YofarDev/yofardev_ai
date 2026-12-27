@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../../../../core/models/app_lifecycle_event.dart';
+import '../../../../core/models/avatar_config.dart';
+import '../../../../core/services/app_lifecycle_service.dart';
 import '../../../../core/models/avatar_cue.dart';
 import '../../../../core/models/avatar_gesture.dart';
 import '../../../../core/models/avatar_mood.dart';
@@ -60,11 +63,18 @@ class AvatarCueService {
     StagePlace? place,
     Stream<void> interruptions = const Stream<void>.empty(),
     DateTime Function() now = DateTime.now,
-  }) : _animationService = animationService,
+    AppLifecycleService? lifecycle,
+  }) : _lifecycle = lifecycle,
+       _animationService = animationService,
        _director = director,
        _idleLadder = idleLadder,
        _place = place,
        _now = now {
+    if (lifecycle != null) {
+      _subscriptions.add(
+        lifecycle.chatChangedEvents.listen((String id) => _chatId = id),
+      );
+    }
     _subscriptions.add(playbackService.events.listen(_onPlaybackEvent));
     _subscriptions.add(streamingCues.listen(_onCues));
     _subscriptions.add(director.intents.listen(_onIntent));
@@ -90,6 +100,8 @@ class AvatarCueService {
     }
   }
 
+  String? _chatId;
+  final AppLifecycleService? _lifecycle;
   final AvatarAnimationService _animationService;
   final PerformanceDirector _director;
   final IdleLadder? _idleLadder;
@@ -147,8 +159,44 @@ class AvatarCueService {
   }
 
   void _onCues(List<AvatarCue> cues) {
+    // A sentence has one start. Land its place and clothes together, before
+    // any event, and save only what actually played (speech can be stopped).
+    AvatarScene? scene;
+    AvatarCostume? costume;
+    AvatarMood? mood;
+    String? chatId;
+    for (final AvatarCueChange change in cues.whereType<AvatarCueChange>()) {
+      chatId = change.chatId;
+      if (_chatId != null && chatId != _chatId) return;
+      scene = change.config.background ?? scene;
+      costume = change.config.costume ?? costume;
+      mood = change.config.mood ?? mood;
+    }
+    if (mood != null) {
+      _director.setMood(mood);
+      _animationService.trigger(AvatarAnimation.mood(mood));
+    }
+    if (chatId != null && (scene != null || costume != null)) {
+      final AvatarConfig config = AvatarConfig(
+        background: scene,
+        costume: costume,
+      );
+      final AvatarConfig animated = scene == null
+          ? config
+          : config.copyWith(specials: AvatarSpecials.leaveAndComeBack);
+      _animationService.emitUpdateConfig(chatId, animated);
+      _lifecycle?.emitAvatarChangeRequested(
+        AvatarChangeRequested(
+          newConfig: config,
+          configWithAnimation: animated,
+          backgroundOnly: costume == null,
+          playedForChat: chatId,
+        ),
+      );
+    }
     for (final AvatarCue cue in cues) {
       cue.when(
+        change: (_, _) {},
         gesture: (AvatarGesture gesture) {
           _director.requestGesture(gesture, source: GestureSource.llm);
         },

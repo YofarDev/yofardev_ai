@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yofardev_ai/core/models/avatar_config.dart';
+import 'package:yofardev_ai/core/models/avatar_mood.dart';
 import 'package:yofardev_ai/core/models/avatar_cue.dart';
 import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
@@ -8,6 +10,47 @@ import 'package:yofardev_ai/features/chat/domain/services/cue_parser.dart';
 
 void main() {
   group('CueParser', () {
+    test(
+      'long cues survive every chunk boundary and reject undrawn options',
+      () {
+        const String input =
+            '[scene:trainCompartment][costume:singularity][mood:happy]'
+            '[scene:unknown][costume:soubrette][mood:flying]Hi';
+        for (int i = 0; i <= input.length; i++) {
+          final CueParser parser = CueParser();
+          final ParsedChunk first = parser.parse(input.substring(0, i));
+          final ParsedChunk last = parser.parse(input.substring(i));
+          expect(
+            first.text + last.text + parser.flush(),
+            'Hi',
+            reason: 'cut $i',
+          );
+          expect(
+            <AvatarCue>[...first.cues, ...last.cues],
+            const <AvatarCue>[
+              AvatarCue.change(
+                AvatarConfig(background: AvatarScene.trainCompartment),
+              ),
+              AvatarCue.change(
+                AvatarConfig(costume: AvatarCostume.singularity),
+              ),
+              AvatarCue.change(AvatarConfig(mood: AvatarMood.happy)),
+            ],
+          );
+        }
+      },
+    );
+
+    test('only conflicting end-of-stream fields are suppressed', () {
+      final String? stored = CueParser.stripCuesFromReplyJson(
+        '{"message":"[scene:beach][mood:happy]Hi","background":"library","mood":"sad","costume":"none"}',
+      );
+      expect(jsonDecode(stored!), <String, String>{
+        'message': 'Hi',
+        'costume': 'none',
+      });
+    });
+
     test('plain text passes through untouched', () {
       final CueParser parser = CueParser();
       final ParsedChunk result = parser.parse('Hello world.');

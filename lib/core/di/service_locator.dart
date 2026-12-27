@@ -502,6 +502,7 @@ Future<void> setupServiceLocator({
   );
   getIt.registerLazySingleton<AvatarCueService>(
     () => AvatarCueService(
+      lifecycle: getIt<AppLifecycleService>(),
       playbackService: getIt<TtsPlaybackService>(),
       animationService: getIt<AvatarAnimationService>(),
       streamingCues: getIt<ChatStreamingService>().streamingCues,

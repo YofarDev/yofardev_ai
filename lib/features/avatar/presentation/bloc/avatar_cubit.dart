@@ -218,11 +218,24 @@ class AvatarCubit extends Cubit<AvatarState>
         );
       },
       sceneEvent: (SceneEvent sceneEvent) {
-        _emitIfOpen(
-          state.copyWith(
-            sceneEvent: (sceneEvent: sceneEvent, seq: state.sceneEvent.seq + 1),
-          ),
-        );
+        void fire() {
+          _emitIfOpen(
+            state.copyWith(
+              sceneEvent: (
+                sceneEvent: sceneEvent,
+                seq: state.sceneEvent.seq + 1,
+              ),
+            ),
+          );
+        }
+
+        // A scene and its first event may share a sentence. Let the new
+        // drawing finish loading and fading in before it receives the event.
+        if (!thresholdJourneys && _pendingTransitions > 0) {
+          _enqueueTransition((_) async => fire());
+        } else {
+          fire();
+        }
       },
       mood: (AvatarMood mood) {
         _emitIfOpen(state.copyWith(mood: mood));

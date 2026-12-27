@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../../../../core/models/avatar_config.dart';
+import '../../../../core/models/avatar_mood.dart';
 import '../../../../core/models/avatar_cue.dart';
 import '../../../../core/models/avatar_gesture.dart';
 import '../../../../core/models/avatar_scene.dart';
@@ -17,8 +19,7 @@ class ParsedChunk {
   final List<AvatarCue> cues;
 }
 
-/// Incremental parser for inline avatar cues (`[g:<gesture>]`,
-/// `[s:<sceneEvent>]`) in the LLM stream.
+/// Incremental parser for gestures, events and changes of place, costume or mood.
 ///
 /// The parser is stateful across chunks: a cue split across two chunks
 /// (`[g:la` + `ugh]`) is still parsed, while text that merely looks like a
@@ -29,13 +30,28 @@ class ParsedChunk {
 /// scene event is checked when it fires (`AvatarCueService`): the reply that
 /// holds it may also move the avatar.
 class CueParser {
+  CueParser({this.chatId});
+
+  /// The chat the changes of place, clothes and mood are saved in.
+  final String? chatId;
+
+  /// The clothes the reply has asked for so far. Generation runs ahead of
+  /// playback: the next sentence's voice follows these, not the screen's.
+  AvatarCostume? scriptedCostume;
+
   /// Tail of the input that may still grow into a cue.
   String _pending = '';
 
-  /// `shootingStar` — the longest cue name in the contract.
-  static const int _maxCueNameLength = 12;
-
-  static final RegExp _cuePrefix = RegExp(r'^\[([gs]):([a-zA-Z]*)');
+  static const List<String> _prefixes = <String>[
+    '[g:',
+    '[s:',
+    '[scene:',
+    '[costume:',
+    '[mood:',
+  ];
+  static final RegExp _cuePrefix = RegExp(
+    r'^\[(g|s|scene|costume|mood):([a-zA-Z0-9_-]*)',
+  );
 
   /// Parses one chunk, returning clean text plus the cues it completed.
   ParsedChunk parse(String input) {
@@ -54,7 +70,7 @@ class CueParser {
       out.write(buffer.substring(i, start));
 
       final String rest = buffer.substring(start);
-      if (rest == '[' || rest == '[g' || rest == '[s') {
+      if (_prefixes.any((String prefix) => prefix.startsWith(rest))) {
         // The buffer ends on the opening of a possible cue: hold it.
         _pending = rest;
         break;
@@ -72,7 +88,9 @@ class CueParser {
       final bool closed =
           !atBufferEnd && buffer.codeUnitAt(nameEnd) == 0x5D; // ']'
       if (!closed) {
-        if (atBufferEnd && match.group(2)!.length <= _maxCueNameLength) {
+        if (atBufferEnd &&
+            match.group(2)!.length <=
+                AvatarScene.trainCompartment.name.length) {
           // The buffer ends inside a possible cue: hold until more input
           // arrives.
           _pending = buffer.substring(start);
@@ -105,10 +123,27 @@ class CueParser {
 
   /// Drops any held partial text, e.g. when a new stream starts.
   void reset() {
+    scriptedCostume = null;
     _pending = '';
   }
 
   AvatarCue? _resolveCue(String kind, String name) {
+    if (kind == 'scene') {
+      final AvatarScene? place = AvatarScene.drawn.asNameMap()[name];
+      if (place == null) return null;
+      return AvatarCue.change(AvatarConfig(background: place), chatId: chatId);
+    }
+    if (kind == 'costume') {
+      final AvatarCostume? costume = AvatarCostume.drawn.asNameMap()[name];
+      if (costume == null) return null;
+      scriptedCostume = costume;
+      return AvatarCue.change(AvatarConfig(costume: costume), chatId: chatId);
+    }
+    if (kind == 'mood') {
+      final AvatarMood? mood = AvatarMood.values.asNameMap()[name];
+      if (mood == null) return null;
+      return AvatarCue.change(AvatarConfig(mood: mood), chatId: chatId);
+    }
     if (kind == 'g') {
       final AvatarGesture? gesture = AvatarGesture.llmCues.firstWhereOrNull(
         (AvatarGesture g) => g.name == name,
@@ -172,7 +207,17 @@ class CueParser {
       for (final String key in _replyTextKeys) {
         final Object? value = decoded[key];
         if (value is String) {
-          decoded[key] = stripCues(value);
+          final CueParser parser = CueParser();
+          final ParsedChunk parsed = parser.parse(value);
+          decoded[key] = '${parsed.text}${parser.flush()}';
+          // Legacy fields fire at stream completion, often before playback.
+          // Do not let them pre-empt or undo an inline direction.
+          for (final AvatarCueChange cue
+              in parsed.cues.whereType<AvatarCueChange>()) {
+            if (cue.config.background != null) decoded.remove('background');
+            if (cue.config.costume != null) decoded.remove('costume');
+            if (cue.config.mood != null) decoded.remove('mood');
+          }
           changed = true;
         }
       }

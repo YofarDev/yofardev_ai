@@ -159,11 +159,12 @@ void main() {
   Future<void> reply({
     required Avatar avatar,
     Avatar Function()? currentAvatar,
+    StreamProcessorService? processor,
   }) =>
       ChatStreamingService(
         chatRepository: chatRepository,
         llmService: llmService,
-        streamProcessor: _SentencePerChunkProcessor(),
+        streamProcessor: processor ?? _SentencePerChunkProcessor(),
         promptDatasource: _FakePromptDatasource(),
         interruptionService: interruption,
         chatEntryService: _FakeChatEntryService(),
@@ -200,6 +201,48 @@ void main() {
     request.add(const LlmStreamChunk.complete());
     unawaited(request.close());
   }
+
+  test(
+    'a streamed tour schedules each sentence before playback catches up',
+    () async {
+      final Future<void> done = reply(
+        avatar: const Avatar(),
+        processor: StreamProcessorService(),
+      );
+      final StreamController<LlmStreamChunk> request = await providerRequest();
+      say(request, '{"message":"[scene:library] Come in. [s:light');
+      say(request, 'ning][costume:singularity] Hear me! Still here. ');
+      say(request, '[scene:campfire][costume:none] Back home."}');
+      end(request);
+      await done;
+      expect(errors, isEmpty);
+      expect(queue.enqueued, <(String, VoiceEffect)>[
+        ('Come in.', VoiceEffect.none),
+        ('Hear me!', VoiceEffect.singularity),
+        ('Still here.', VoiceEffect.singularity),
+        ('Back home.', VoiceEffect.none),
+      ]);
+      expect(queue.cues, const <AvatarCue>[
+        AvatarCue.change(
+          AvatarConfig(background: AvatarScene.library),
+          chatId: 'chat-1',
+        ),
+        AvatarCue.sceneEvent(SceneEvent.lightning),
+        AvatarCue.change(
+          AvatarConfig(costume: AvatarCostume.singularity),
+          chatId: 'chat-1',
+        ),
+        AvatarCue.change(
+          AvatarConfig(background: AvatarScene.campfire),
+          chatId: 'chat-1',
+        ),
+        AvatarCue.change(
+          AvatarConfig(costume: AvatarCostume.none),
+          chatId: 'chat-1',
+        ),
+      ]);
+    },
+  );
 
   test('a reply whose currentAvatar() wears robocop enqueues '
       'VoiceEffect.robocop', () async {
