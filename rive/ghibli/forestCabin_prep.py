@@ -2,7 +2,7 @@
 # dependencies=["pillow","numpy","opencv-python-headless"]
 # ///
 """Foret : le decor sans ses touffes de feuilles, trois touffes et une fougere qui bougent au vent, les rayons, les
-taches de soleil au sol, l'ecureuil (assis, sa queue, deux foulees). Ecrit rig/assets/forestCabin-*.webp."""
+taches de soleil au sol. L'ecureuil, les feuilles et les oiseaux viennent de details_prep.py. Ecrit rig/assets/forestCabin-*.webp."""
 from prep_outils import *
 
 base = lis('forestCabin')
@@ -64,27 +64,4 @@ t = lisse(flou(lum, 1.2), 158, 205) * lisse(yy, 905, 960) * (1 - poly(F, (0, 124
 t *= 1 - poly(F, (590, 940), (832, 900), (832, 1248), (600, 1248))
 c.sauve('taches', np.ones(F, np.float32) * np.array([255, 246, 190]), t * .8, scale=.4, aq=85)
 
-# ---- l'ecureuil, retourne vers la gauche ; les planches sont a grande taille
-s = lis('forestCabin-ecureuil')
-bleu = np.median(s[:30].reshape(-1, 3), 0)
-_, lab, st, _ = cv2.connectedComponentsWithStats((np.abs(s - bleu).max(2) < 34).astype(np.uint8))
-ae = lisse(flou(1 - ((lab > 0) & (st[lab, 4] > 25)).astype(np.float32), .8), .3, .8)
-G = s.shape
-# le roux de la planche est plus orange que celui du tableau
-roux = np.clip(s * np.array([.98, .80, .78]) + np.array([4, 0, 0]), 0, 255)
-s = np.where((s[..., 0] > s[..., 2] + 60)[..., None], roux, s)
-corps = poly(G, (153, 262), (160, 248), (175, 232), (205, 214), (218, 200), (212, 110), (310, 110), (310, 332), (160, 332), (146, 300), (147, 280))
-queue = poly(G, (40, 80), (190, 80), (190, 226), (176, 238), (168, 262), (168, 320), (40, 320))
-quoi = {'assis': (s, ae * corps, .38), 'queue': (s, ae * queue * (1 - corps * 0) * (1 - poly(G, (190, 225), (205, 214), (240, 190), (240, 332), (175, 332), (175, 240))), .38),
-        'saut': (s, ae * poly(G, (770, 100), (1120, 100), (1120, 360), (770, 360)), .38), 'course': (s, ae * poly(G, (50, 480), (310, 480), (310, 745), (50, 745)), .38)}
-for n, (col, a, e) in quoi.items():
-    c.sauve(n, propre(col, a, 3), a, scale=e, q=88)
 c.fini()
-import sys
-if len(sys.argv) > 1:
-    mg = np.array([255, 0, 255], np.float32)
-    g = lambda col, al: col * al[..., None] + mg * (1 - al[..., None])
-    im = np.hstack([sol[:620], g(base, ouvre)[:620]])
-    e = np.hstack([g(s, quoi['assis'][1])[80:340, 40:320], g(s, quoi['queue'][1])[80:340, 40:320], g(s, quoi['saut'][1])[80:340, 760:1120], g(s, quoi['course'][1])[480:740, 40:320]])
-    o = np.zeros((880, 1664, 3), np.float32); o[:620] = im; o[620:, :e.shape[1]] = e
-    Image.fromarray(np.clip(o, 0, 255).astype(np.uint8)).save(sys.argv[1])

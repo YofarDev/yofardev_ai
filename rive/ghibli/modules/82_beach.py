@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from decor import Decor, degrade, groupe, halo, pivot, val  # noqa: E402
+from dessins import battements, suite  # noqa: E402
 
 CENTRE = 70   # le poteau et sa mouette, ramenes vers le milieu (beach_prep.py : D)
 
@@ -510,29 +511,13 @@ def applique(g):
         bind=dict(x='plageVolX', y='plageVolY', opacity='plageVol'),
     )
 
-    # ---- vol de mouettes gracieuses au loin (silhouettes effilees creme/ardoise, vol plane organique)
-    loin = []
+    # ---- vol de mouettes au loin : elles vont vers la gauche, battent par series et planent entre deux
+    loin, ailes = [], {}
     for i, (x, y, e) in enumerate(((520, 242, 1.0), (576, 266, .82), (552, 298, .66), (626, 250, .58), (484, 276, .52))):
-        def aile_l(s, idx=i):
-            return dict(
-                path=f'plage_oiseau{idx}_{"g" if s < 0 else "d"}',
-                d=f'M0 0 C{s * 8} -10 {s * 18} -9 {s * 28} -2 C{s * 19} -5 {s * 9} -4 0 2 Z',
-                fill='#5D6D7B',
-            )
-        def aile_hi(s, idx=i):
-            return dict(
-                path=f'plage_oiseau{idx}_{"g" if s < 0 else "d"}_h',
-                d=f'M0 -1 C{s * 8} -10.5 {s * 17} -9.5 {s * 25} -3',
-                stroke=dict(color='#EEF4F7C0', width=1.4, cap='round'),
-            )
-        loin.append(groupe(
-            f'plage_oiseau{i}',
-            [groupe(f'plage_oiseau{i}_a', [aile_l(-1), aile_l(1), aile_hi(-1), aile_hi(1)])],
-            position=[x, y],
-            scale=e,
-        ))
-        tr[f'plage_oiseau{i}_a.scaleY'] = dict(expr=f'.5+.72*sin(p*tau*{8 + i}+{i * 1.3})*max(0,sin(p*tau*2+{i * .5}))^.55', step='3f')
-        tr[f'plage_oiseau{i}.y'] = dict(expr=f'{y}+{8 + 3 * (i % 2)}*sin(p*tau*2+{i * 1.1:.2f})', step='6f')
+        n = f'plage_oiseau{i}'
+        loin.append(groupe(n, [suite(n, 'beach', 'mouette', 6)], position=[x, y], scale=e))
+        battements(ailes, n, 7, range(6), .095, (2, ((3, 1.1), (2, 1.6))), i * .23)
+        tr[f'{n}.y'] = dict(expr=f'{y}+{8 + 3 * (i % 2)}*sin(p*tau*2+{i * 1.1:.2f})', step='6f')
     oiseaux = groupe('plage_oiseaux', loin, position=[0, 0], bind=dict(x=val('plageOiseaux', 380, -760), y=val('plageOiseaux', 60, -70)))
 
     D.scene(
@@ -558,3 +543,4 @@ def applique(g):
         'plageOiseaux', plageNuagesA=.62, plageNuagesC=.2, plageMouette=1, plageVolX=600, plageVolY=400, plageVolTaille=1, plageVolSens=1,
     )
     D.boucle(g, 'plage_mer', '14s', tr)
+    D.boucle(g, 'plage_ailes', '7s', ailes)

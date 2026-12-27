@@ -1,0 +1,530 @@
+{
+"forestCabin-det-papillon-0": [
+-19.89,
+-17.25,
+16.37,
+14.08
+],
+"forestCabin-det-papillon-1": [
+-16.9,
+-19.18,
+17.07,
+12.32
+],
+"forestCabin-det-papillon-2": [
+-10.3,
+-22.7,
+18.22,
+8.27
+],
+"forestCabin-det-papillon-3": [
+-10.3,
+-24.38,
+15.4,
+7.66
+],
+"forestCabin-det-papillon-4": [
+-11.26,
+-21.56,
+17.78,
+7.3
+],
+"forestCabin-det-papillon-5": [
+-18.04,
+-8.01,
+14.34,
+17.16
+],
+"forestCabin-det-azure-0": [
+-14.26,
+-12.34,
+12.14,
+9.97
+],
+"forestCabin-det-azure-1": [
+-12.14,
+-13.4,
+12.01,
+8.78
+],
+"forestCabin-det-azure-2": [
+-7.79,
+-15.77,
+12.8,
+6.01
+],
+"forestCabin-det-azure-3": [
+-7.66,
+-17.09,
+10.82,
+5.48
+],
+"forestCabin-det-azure-4": [
+-8.32,
+-14.98,
+12.94,
+5.08
+],
+"forestCabin-det-azure-5": [
+-12.94,
+-5.61,
+10.3,
+12.47
+],
+"salon-det-phalene-0": [
+-13.86,
+-8.58,
+12.28,
+9.5
+],
+"salon-det-phalene-1": [
+-12.8,
+-8.58,
+13.2,
+8.58
+],
+"salon-det-phalene-2": [
+-7.79,
+-13.33,
+10.69,
+8.58
+],
+"salon-det-phalene-3": [
+-7.79,
+-8.58,
+9.24,
+11.09
+],
+"salon-det-phalene-4": [
+-12.67,
+-10.3,
+12.14,
+8.58
+],
+"salon-det-phalene-5": [
+-8.32,
+-8.58,
+11.22,
+12.54
+],
+"greenhouse-det-phalene-0": [
+-13.02,
+-8.06,
+11.53,
+8.93
+],
+"greenhouse-det-phalene-1": [
+-12.03,
+-8.06,
+12.4,
+8.06
+],
+"greenhouse-det-phalene-2": [
+-7.32,
+-12.52,
+10.04,
+8.06
+],
+"greenhouse-det-phalene-3": [
+-7.32,
+-8.06,
+8.68,
+10.42
+],
+"greenhouse-det-phalene-4": [
+-11.9,
+-9.67,
+11.41,
+8.06
+],
+"greenhouse-det-phalene-5": [
+-7.81,
+-8.06,
+10.54,
+11.78
+],
+"train-det-mouette-0": [
+-15.82,
+-31.46,
+17.48,
+3.31
+],
+"train-det-mouette-1": [
+-15.92,
+-23.92,
+19.78,
+3.31
+],
+"train-det-mouette-2": [
+-22.08,
+-9.2,
+22.45,
+3.31
+],
+"train-det-mouette-3": [
+-15.92,
+-4.97,
+16.1,
+23.37
+],
+"train-det-mouette-4": [
+-16.01,
+-11.78,
+18.4,
+3.31
+],
+"train-det-mouette-5": [
+-16.01,
+-26.13,
+16.93,
+3.31
+],
+"beach-det-mouette-0": [
+-21.5,
+-42.75,
+23.75,
+4.5
+],
+"beach-det-mouette-1": [
+-21.62,
+-32.5,
+26.88,
+4.5
+],
+"beach-det-mouette-2": [
+-30.0,
+-12.5,
+30.5,
+4.5
+],
+"beach-det-mouette-3": [
+-21.62,
+-6.75,
+21.88,
+31.75
+],
+"beach-det-mouette-4": [
+-21.75,
+-16.0,
+25.0,
+4.5
+],
+"beach-det-mouette-5": [
+-21.75,
+-35.5,
+23.0,
+4.5
+],
+"forestCabin-det-oiseau-0": [
+-13.3,
+-23.94,
+12.04,
+2.52
+],
+"forestCabin-det-oiseau-1": [
+-15.05,
+-18.2,
+12.11,
+2.52
+],
+"forestCabin-det-oiseau-2": [
+-17.08,
+-7.0,
+16.8,
+2.52
+],
+"forestCabin-det-oiseau-3": [
+-12.25,
+-3.78,
+12.11,
+17.78
+],
+"forestCabin-det-oiseau-4": [
+-14.0,
+-8.96,
+12.18,
+2.52
+],
+"forestCabin-det-oiseau-5": [
+-12.88,
+-19.88,
+12.18,
+2.52
+],
+"library-det-souris-0": [
+-9.42,
+-20.43,
+9.42,
+1.33
+],
+"library-det-souris-1": [
+-10.32,
+-20.37,
+10.7,
+1.52
+],
+"library-det-souris-2": [
+-9.14,
+-20.37,
+10.76,
+1.27
+],
+"library-det-souris-3": [
+-9.24,
+-19.84,
+9.24,
+1.36
+],
+"library-det-souris-4": [
+-10.14,
+-20.71,
+9.89,
+1.3
+],
+"library-det-souris-5": [
+-9.7,
+-12.71,
+9.83,
+0.99
+],
+"forestCabin-det-ecureuil-assis": [
+-23.27,
+-78.78,
+34.19,
+5.72
+],
+"forestCabin-det-ecureuil-grignote": [
+-24.31,
+-76.83,
+36.53,
+5.59
+],
+"forestCabin-det-ecureuil-ramasse": [
+-68.77,
+-67.34,
+40.69,
+2.08
+],
+"forestCabin-det-ecureuil-saute": [
+-55.64,
+-56.68,
+50.44,
+1.04
+],
+"forestCabin-det-ecureuil-queue": [
+-37.57,
+-77.61,
+11.83,
+2.73
+],
+"refuge-det-chalet": [
+-26.27,
+-18.28,
+29.83,
+13.27
+],
+"salon-det-avion": [
+-27.0,
+-12.45,
+26.4,
+8.1
+],
+"refuge-det-neige-0": [
+-0.75,
+-9.6,
+25.95,
+1.5
+],
+"refuge-det-neige-1": [
+-0.3,
+-12.9,
+42.3,
+1.2
+],
+"refuge-det-neige-2": [
+-0.6,
+-17.4,
+57.3,
+0.9
+],
+"refuge-det-neige-3": [
+-0.6,
+-21.0,
+59.7,
+0.3
+],
+"refuge-det-neige-4": [
+-4.2,
+-23.1,
+60.3,
+0.9
+],
+"refuge-det-neige-5": [
+-4.2,
+-24.9,
+56.4,
+0.3
+],
+"cafe-det-rond-0": [
+-5.17,
+-3.67,
+5.17,
+1.72
+],
+"cafe-det-rond-1": [
+-6.45,
+-2.17,
+6.3,
+2.62
+],
+"cafe-det-rond-2": [
+-9.22,
+-3.07,
+9.22,
+3.23
+],
+"cafe-det-rond-3": [
+-11.4,
+-3.52,
+11.25,
+3.67
+],
+"cafe-det-rond-4": [
+-12.75,
+-4.12,
+12.9,
+4.12
+],
+"cafe-det-rond-5": [
+-13.42,
+-4.27,
+13.42,
+4.27
+],
+"cafe-det-passante-0": [
+-11.97,
+-38.14,
+12.35,
+0.26
+],
+"cafe-det-passante-1": [
+-13.76,
+-36.74,
+11.33,
+0.26
+],
+"cafe-det-passante-2": [
+-9.73,
+-39.04,
+12.03,
+0.26
+],
+"cafe-det-passante-3": [
+-13.7,
+-38.91,
+13.57,
+0.26
+],
+"cafe-det-passante-4": [
+-13.76,
+-38.02,
+13.63,
+0.26
+],
+"cafe-det-passante-5": [
+-13.06,
+-36.86,
+10.5,
+0.26
+],
+"forestCabin-det-feuille-0": [
+-8.8,
+-15.8,
+8.8,
+15.8
+],
+"forestCabin-det-feuille-1": [
+-7.7,
+-14.85,
+7.7,
+14.75
+],
+"forestCabin-det-feuille-2": [
+-8.2,
+-14.8,
+8.2,
+14.8
+],
+"forestCabin-det-feuille-3": [
+-5.95,
+-16.55,
+5.95,
+16.45
+],
+"forestCabin-det-feuille-4": [
+-8.95,
+-12.95,
+8.95,
+12.95
+],
+"forestCabin-det-feuille-5": [
+-5.7,
+-16.45,
+5.7,
+16.45
+],
+"forestCabin-det-feuille-6": [
+-7.35,
+-13.75,
+7.35,
+13.65
+],
+"forestCabin-det-feuille-7": [
+-9.65,
+-11.65,
+9.65,
+11.65
+],
+"library-det-goutte-0": [
+-3.9,
+-47.1,
+4.0,
+3.6
+],
+"cafe-det-goutte-0": [
+-3.9,
+-47.1,
+4.0,
+3.6
+],
+"library-det-goutte-1": [
+-3.9,
+-47.0,
+3.9,
+3.7
+],
+"cafe-det-goutte-1": [
+-3.9,
+-47.0,
+3.9,
+3.7
+],
+"library-det-goutte-2": [
+-3.7,
+-46.4,
+3.9,
+3.6
+],
+"cafe-det-goutte-2": [
+-3.7,
+-46.4,
+3.9,
+3.6
+],
+"feu-det-filante": [
+-9.12,
+-13.25,
+121.0,
+18.62
+]
+}

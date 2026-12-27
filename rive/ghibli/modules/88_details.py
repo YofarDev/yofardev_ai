@@ -1,7 +1,9 @@
 """Petits details : ce qui bouge a peine, dans chaque lieu et sur chaque tenue, par-dessus ce que les autres modules posent.
 
 Chaque lieu a sa boucle `details_<lieu>`, qui ne tourne que quand il se voit et que `vivant` vaut 1 (0 : mouvement
-reduit, tout ce qui est ajoute ici disparait). Rien d'autre n'attend l'app : les instants sont ceux de la boucle."""
+reduit, tout ce qui est ajoute ici disparait). Rien d'autre n'attend l'app : les instants sont ceux de la boucle.
+Les betes, le chalet, l'avion, la neige, les gouttes sont des dessins peints (details_prep.py), joues image par image par
+une petite boucle a eux, `dessins_<lieu>`."""
 import math
 import os
 import random
@@ -11,7 +13,8 @@ import sys
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from decor import degrade, groupe, halo, pivot, rect, val  # noqa: E402
+from decor import degrade, groupe, halo, pivot, rect, val, vapeur  # noqa: E402
+from dessins import battements, dessin, joue, suite  # noqa: E402
 
 RIG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rig')
 TOUR = 48                                 # secondes : la boucle des details d'un lieu
@@ -39,9 +42,9 @@ def passages(tr, nom, evts, op=1, fondu=.5, tour=TOUR):
 
 
 def etoile(nom, x, y, e, couleur='#EAF4FF'):
-    k = e * .24
-    return dict(path=nom, position=[x, y], opacity=0, fill=couleur,
-                d=f'M0 {-e} L{k} {-k} L{e} 0 L{k} {k} L0 {e} L{-k} {k} L{-e} 0 L{-k} {-k} Z')
+    """Un point doux, comme les etoiles peintes."""
+    return dict(ellipse=nom, position=[x, y], size=[2 * e, 2 * e], opacity=0, fill=dict(gradient=dict(
+        type='radial', center=[0, 0], radius=e, stops=[[0, '#FFFFFF'], [.28, couleur], [.42, couleur + '58'], [1, couleur + '00']])))
 
 
 def moitie(piste):
@@ -54,17 +57,14 @@ def scintille(tr, nom, i, tours, haut=1, bas=.1):
     tr[f'{nom}.scale'] = dict(expr=f'.7+.4*max(0,sin(p*tau*{tours}+{i * 2.3:.1f}))^3', step='8f')
 
 
-def gouttes(tr, pre, places, seed):
+def gouttes(tr, lieu, pre, places, seed):
     """Des gouttes qui descendent une vitre par a-coups, avec leur trainee. `places` = (x, haut, bas)."""
     rd = random.Random(seed)
     kids = []
     for i, (x, y0, y1) in enumerate(places):
         n = f'{pre}{i}'
         e = rd.uniform(.8, 1.2)
-        kids.append(groupe(n, [
-            dict(path=n + '_t', d='M-.4 -46 L.4 -46 L1.1 0 L-1.1 0 Z', fill=degrade(-46, 0, [0, '#DDEBF500'], [1, '#DDEBF540'])),
-            dict(path=n + '_g', d='M0 -5 C1.6 -2 2.7 0 2.7 2 C2.7 4 1.5 5 0 5 C-1.5 5 -2.7 4 -2.7 2 C-2.7 0 -1.6 -2 0 -5 Z', fill='#BFD6E69A'),
-            dict(ellipse=n + '_e', position=[-.8, 1.6], size=[1.4, 1.9], fill='#FFFFFFC8')], position=[x, y0], scale=e, opacity=0))
+        kids.append(groupe(n, [dessin(n + '_i', lieu, f'goutte-{i % 3}')], position=[x, y0], scale=[round(e * .8, 3), round(e * 1.1, 3)], opacity=0))
         t, evts = rd.uniform(0, 6), []
         while t < TOUR - 9:
             dur = rd.uniform(4.5, 7.5)
@@ -84,18 +84,14 @@ def gouttes(tr, pre, places, seed):
     return kids
 
 
-def papillon(tr, nom, x, y, e, couleurs, battement, vol, tour=TOUR):
-    """Un papillon (ou une phalene) : deux ailes qui battent, un trajet donne par deux expressions."""
-    clair, sombre, trait = couleurs
-    aile = lambda s: dict(path=f'{nom}_{"g" if s < 0 else "d"}', d=f'M0 -1 C{s * 3} -9 {s * 12} -11 {s * 12} -5 C{s * 12} -1 {s * 6} 0 {s * 3} 1 C{s * 8} 1 {s * 9} 6 {s * 6} 8 C{s * 3} 9 {s * 1} 5 0 2 Z',
-                          fill=dict(gradient=dict(type='radial', center=[0, 0], radius=13, stops=[[0, sombre], [.45, clair], [1, clair]])),
-                          stroke=dict(color=trait, width=.9, join='round'))
-    n = groupe(nom, [groupe(nom + '_a', [aile(-1), aile(1)]), dict(ellipse=nom + '_c', position=[0, 1], size=[1.8, 8], fill=trait)], position=[x, y], scale=e)
+def papillon(tr, ailes, nom, lieu, quoi, x, y, e, vol, tour, pas, plane, phase=0.):
+    """Un papillon (ou une phalene) : six dessins qui battent, un trajet donne par trois expressions (x, y, rotation) et le
+    sens ou il va : ses dessins regardent a gauche."""
     tr[f'{nom}.x'], tr[f'{nom}.y'] = (dict(expr=q, step='6f') for q in vol[:2])
     tr[f'{nom}.rotation'] = dict(expr=vol[2], step='8f')
-    # il bat par series, et plane entre deux
-    tr[f'{nom}_a.scaleX'] = dict(expr=f'.62+.38*cos(p*tau*{battement})*{borne(f".55+1.2*sin(p*tau*{round(tour / 3.4)})")}', step='2f')
-    return n
+    tr[f'{nom}_s.scaleX'] = dict(expr=f'max(-1,min(1,-9*{vol[3]}))', step='4f')
+    battements(ailes, nom, tour, (0, 1, 2, 3, 4, 1, 0, 5), pas, plane, phase)
+    return groupe(nom, [groupe(nom + '_s', [suite(nom, lieu, quoi, 6)])], position=[x, y], scale=e)
 
 
 def souffle(g, tr, image, boites, amp, colonnes=6, rangs=5, tours=(3, 7)):
@@ -131,9 +127,7 @@ def feu(g, tr, pose):
         ciel.append(etoile(f'det_feu_e{i}', x, y, e))
         scintille(tr, f'det_feu_e{i}', i, 9 + (i * 5) % 11)
     filante = lambda x0, y0, x1, y1: lambda q: dict(x=x0 + (x1 - x0) * q, y=y0 + (y1 - y0) * q, scaleX=.25 + .75 * math.sin(math.pi * min(1, q * 1.25)))
-    ciel.append(groupe('det_feu_filante', [
-        dict(path='det_feu_filante_t', d='M0 0 L120 -2.2 L120 2.2 Z', fill=dict(gradient=dict(type='linear', **{'from': [0, 0], 'to': [120, 0]}, stops=[[0, '#FFFFFF'], [.15, '#D8EBFFB0'], [1, '#A8CCFF00']]))),
-        halo('det_feu_filante_h', 1, 0, 8, [0, '#FFFFFF'], [.35, '#DCEBFF80'], [1, '#A8CCFF00'])], position=[400, 60], rotation=-27, opacity=0))
+    ciel.append(groupe('det_feu_filante', [dessin('det_feu_filante_i', 'feu', 'filante')], position=[400, 60], rotation=-27, opacity=0))
     passages(tr, 'det_feu_filante', [(8, .9, filante(372, 74, 150, 187), 8), (33, .8, filante(300, 60, 120, 152), 8)], 1, .2)
     pose('a_fond', ciel, apres='ciel_fond')
     # des lucioles autour de la tente et sous les arbres : elles s'allument chacune a leur rythme
@@ -161,29 +155,19 @@ def refuge(g, tr, pose):
     next(n for n in g['cherche']('refuge_fenetre')['children'] if n.get('path') == 'refuge_vitres_clip')['d'] = ' '.join(f'M{a} {b} L{c} {b} L{c} {d} L{a} {d} Z' for a, b, c, d in VITRES)
     # un chalet au loin, sa fenetre et sa fumee ; la neige que le vent arrache aux cretes
     chalet = groupe('det_ref_chalet', [
-        dict(path='det_ref_fumee', d='M0 0 C-3 -7 3 -12 0 -19 C-3 -26 4 -31 2 -40', position=[4, -11], stroke=dict(color='#F2F4F6A0', width=3, cap='round'), opacity=.6),
-        dict(path='det_ref_murs', d='M-10 8 L-10 -2 L10 -2 L10 8 Z', fill=degrade(-2, 8, [0, '#2E2830'], [1, '#54423E'])),
-        dict(path='det_ref_cheminee', d='M3 -8 L3 -13 L6 -13 L6 -8 Z', fill='#3B3034'),
-        dict(path='det_ref_toit', d='M-13 0 C-12 -4 -10 -8 -8 -9.5 C-3 -10.6 4 -10.4 8 -9.4 C10 -8 12 -4 13 0 C9 1.4 5 .2 1 1 C-4 1.8 -9 .4 -13 0 Z', fill=degrade(-10, 1, [0, '#E6E1D4'], [1, '#A9B9C4'])),
-        dict(path='det_ref_congere', d='M-14 9 C-10 5 -6 7 -2 7 C4 7 9 4 14 9 Z', fill='#CDD3CC'),
-        halo('det_ref_lueur', -3, 4, 13, [0, '#FFD07AB0'], [.4, '#FFB04A48'], [1, '#FF9A3000']),
-        rect('det_ref_vitre', -6, 2, -1, 5.6, '#FFD98A')], position=[531, 498], scale=.8)
-    tr['det_ref_lueur.opacity'] = dict(expr='.7+.16*sin(p*tau*13)+.12*sin(p*tau*31+1)', step='8f')
-    tr['det_ref_fumee.rotation'] = dict(expr='6+7*sin(p*tau*6)', step='10f')
-    tr['det_ref_fumee.scaleX'] = dict(expr='cos(p*tau*9)', step='8f')
-    tr['det_ref_fumee.opacity'] = dict(expr='.5+.25*sin(p*tau*7+2)', step='10f')
+        vapeur('det_ref_fumee', 4.8, -13.4, 34, .8, '#EEF0F2'),
+        dessin('det_ref_chalet_i', 'refuge', 'chalet'),
+        rect('det_ref_nuit', -3.9, -4.6, -1.1, -1.7, '#2A2628', opacity=0),
+        halo('det_ref_vitre', -2.5, -3.1, 10, [0, '#FFD07AA0'], [.4, '#FFB04A3C'], [1, '#FF9A3000'])], position=[531, 503])
     # quelqu'un eteint, puis rallume
-    tr['det_ref_vitre.opacity'] = [[0, 1], ['1740f', 1, 'hold'], ['1743f', .1, 'linear'], ['2280f', .1, 'hold'], ['2283f', 1, 'linear'], [f(TOUR), 1, 'hold']]
-    neige = []
-    for i, (x, y, e, r) in enumerate(((440, 363, 1, 0), (313, 388, .8, 3), (538, 360, .8, -12))):
+    for n, allume, eteint in (('vitre', 1, 0), ('nuit', 0, .9)):
+        tr[f'det_ref_{n}.opacity'] = [[0, allume], ['1740f', allume, 'hold'], ['1743f', eteint, 'linear'], ['2280f', eteint, 'hold'], ['2283f', allume, 'linear'], [f(TOUR), allume, 'hold']]
+    neige, rafales = [], {}
+    for i, (x, y, e, r, t0) in enumerate(((440, 363, .8, 0, .6), (313, 388, .62, 3, 3.1), (538, 360, .62, -12, 5.4))):
         n = f'det_ref_panache{i}'
-        neige.append(dict(path=n, position=[x, y], rotation=r, opacity=0,
-                          d=f'M-1 1 C{9 * e:.1f} {-5 * e:.1f} {26 * e:.1f} {-9 * e:.1f} {52 * e:.1f} {-8 * e:.1f} C{38 * e:.1f} {-3 * e:.1f} {20 * e:.1f} {1 * e:.1f} {2 * e:.1f} {4 * e:.1f} Z',
-                          fill=dict(gradient=dict(type='linear', **{'from': [0, 0], 'to': [54 * e, 0]}, stops=[[0, '#FFFFFFD8'], [.4, '#F4F8FF88'], [1, '#E6F0FF00']]))))
-        q = f'mod(p*{7 + i}+{i * .31:.2f},1)'
-        tr[n + '.scaleX'] = dict(expr=f'.35+.95*{q}^.6', step='8f')
-        tr[n + '.scaleY'] = dict(expr=f'.8+.5*{q}', step='8f')
-        tr[n + '.opacity'] = dict(expr=f'.85*sin(pi*{q}^.6)^1.6', step='8f')
+        neige.append(groupe(n, [suite(n, 'refuge', 'neige', 6, vide=True)], position=[x, y], rotation=r, scale=e, opacity=.85))
+        joue(rafales, n, [(0, None), *((t0 + .2 * k, k) for k in range(6)), (t0 + 1.2, None)])
+    boucle(g, 'dessins_mountainHut', 'bgRefuge', rafales, 9)
     pose('refuge_fenetre', [chalet, *neige], apres='refuge_crepuscule')
     # la cheminee rougit la couverture
     chaud = [halo('det_ref_plaid', 236, 800, 130, [0, '#FF9A4A52'], [.5, '#FF7A2E22'], [1, '#FF601400']),
@@ -200,17 +184,19 @@ def salon(g, tr, pose):
         ciel.append(etoile(f'det_sal_e{i}', X(x), Y(y), 5.5 - i % 3))
         scintille(tr, f'det_sal_e{i}', i, 7 + (i * 5) % 9)
     avion = groupe('det_sal_avion', [
-        dict(path='det_sal_avion_c', d='M-9 0 C-4 -2 6 -2 10 0 C6 1.6 -4 1.6 -9 0 Z M-1 0 L-6 5 L-3 5 L4 .5 Z M-8 0 L-11 -4 L-9 -4 L-5 0 Z', fill='#0E1D3C'),
-        halo('det_sal_avion_r', -2, 2, 8, [0, '#FF6A5A'], [.3, '#FF4A3AA0'], [1, '#FF2A1A00']),
-        halo('det_sal_avion_b', 10, 0, 6, [0, '#FFFFFF'], [.3, '#DCEBFF90'], [1, '#BBD6FF00'])], position=[X(300), Y(400)], rotation=-9, opacity=0)
+        dessin('det_sal_avion_i', 'salon', 'avion'),
+        halo('det_sal_avion_r', -21.3, -8.4, 7, [0, '#FF8A78'], [.3, '#FF4A3AA0'], [1, '#FF2A1A00']),
+        halo('det_sal_avion_b', 2.3, -11.4, 6, [0, '#FFFFFF'], [.3, '#DCEBFF90'], [1, '#BBD6FF00'])], position=[X(300), Y(400)], rotation=-13, opacity=0)
     passages(tr, 'det_sal_avion', [(5, 17, lambda q: dict(x=X(300) + (X(540) - X(300)) * q, y=Y(396) + (Y(330) - Y(396)) * q), 6)], 1, .3)
     tr['det_sal_avion_r.opacity'] = dict(expr='max(0,sin(p*tau*40))^4', step='4f')
     tr['det_sal_avion_b.opacity'] = dict(expr='.25+.75*max(0,sin(p*tau*40+2.6))^10', step='4f')
     pose('salon_piece', [*ciel, avion], apres='salon_ciel')
     # une phalene autour de l'abat-jour, et la poussiere dans sa lumiere : elles partent quand la lampe s'eteint
     x, y = X(172), Y(560)
-    lampe = [papillon(tr, 'det_sal_phalene', x, y, .95, ('#E9D9B4', '#B99A6A', '#4A3826'), 480,
-                      (f'{x}+62*sin(p*tau*7)+20*sin(p*tau*19+1)', f'{y}+44*sin(p*tau*9+.6)+16*sin(p*tau*23)', '24*sin(p*tau*7+1.4)'))]
+    ailes = {}
+    lampe = [papillon(tr, ailes, 'det_sal_phalene', 'salon', 'phalene', x, y, 1.24,
+                      (f'{x}+62*sin(p*tau*7)+14*sin(p*tau*19+1)', f'{y}+44*sin(p*tau*9+.6)+12*sin(p*tau*23)', '15*sin(p*tau*7+1.4)', 'cos(p*tau*7)'), 4, .05, (0, ((4, .1), (3, .16), (5, .12))))]
+    boucle(g, 'dessins_livingRoom', 'bgSalon', ailes, 4)
     rd = random.Random(9)
     for i in range(8):
         n, px, py = f'det_sal_p{i}', X(rd.uniform(140, 268)), Y(rd.uniform(500, 720))
@@ -228,14 +214,14 @@ def poussiere(tr, n, x, y, i, rd):
 
 def train(g, tr, pose):
     # des oiseaux qui tiennent l'allure du train, et la lumiere hachee par les arbres qui court sur la banquette
-    oiseaux = []
-    for i, (dx, dy, e) in enumerate(((0, 0, 1), (30, -13, .9), (34, 14, .88), (62, -25, .8), (69, 27, .78))):
+    oiseaux, ailes = [], {}
+    for i, (dx, dy, e) in enumerate(((0, 0, 1), (36, -17, .88), (40, 19, .84), (74, -33, .74), (82, 35, .72))):
         n = f'det_tr_o{i}'
-        aile = lambda s: dict(path=f'{n}_{"g" if s < 0 else "d"}', d=f'M0 0 C{s * 4} -7 {s * 10} -8 {s * 17} -3 C{s * 11} -4 {s * 5} -2 0 3 Z', fill='#3C5560')
-        oiseaux.append(groupe(n, [groupe(n + '_a', [aile(-1), aile(1)]), dict(ellipse=n + '_c', position=[-1, 1], size=[9, 3.4], fill='#3C5560')], position=[dx, dy], scale=e))
-        tr[n + '_a.scaleY'] = dict(expr=f'.35+.85*sin(p*tau*{96 + i * 5}+{i * 1.3})*{borne(f".5+1.3*sin(p*tau*{9 + i}+{i})")}', step='3f')
+        oiseaux.append(groupe(n, [suite(n, 'train', 'mouette', 6)], position=[dx, dy], scale=e))
+        battements(ailes, n, 6, range(6), .08, (2, ((4, .8), (3, 1.2))), i * .29)
         tr[n + '.y'] = dict(expr=f'{dy}+4*sin(p*tau*{11 + i}+{i * 1.7:.1f})', step='10f')
         tr[n + '.x'] = dict(expr=f'{dx}+5*sin(p*tau*{7 + i}+{i})', step='10f')
+    boucle(g, 'dessins_trainCompartment', 'bgTrain', ailes, 6)
     vol = lambda q: dict(x=640 - 560 * (q + .10 * math.sin(q * math.tau)), y=372 - 70 * math.sin(math.pi * q) + 12 * math.sin(q * 14))
     pose('train_dehors', [groupe('det_tr_vol', oiseaux, position=[640, 372], opacity=0)], avant='train_mer')
     passages(tr, 'det_tr_vol', [(4, 26, vol, 40)], .9, .4)
@@ -250,7 +236,7 @@ def train(g, tr, pose):
 
 def bibliotheque(g, tr, pose):
     g['cherche']('library_dehors_1')['src'] = 'assets/library-dehors-fondu.webp'      # fondus.py : plus de coupure dans le ciel
-    pose('sc_library', gouttes(tr, 'det_bib_g', ((326, 150, 520), (372, 240, 600), (436, 120, 480), (482, 210, 530), (512, 330, 640), (396, 390, 560)), 4), avant='library_nuit_6')
+    pose('sc_library', gouttes(tr, 'library', 'det_bib_g', ((326, 150, 520), (372, 240, 600), (436, 120, 480), (482, 210, 530), (512, 330, 640), (396, 390, 560)), 4), avant='library_nuit_6')
     rd = random.Random(12)
     kids = []
     for i in range(10):
@@ -258,24 +244,20 @@ def bibliotheque(g, tr, pose):
         kids.append(dict(ellipse=n, position=[round(x, 1), round(y, 1)], size=[2.8, 2.8], fill='#FFE7B4', opacity=0))
         poussiere(tr, n, round(x, 1), round(y, 1), i, rd)
     pose('sc_library', [groupe('det_bib_poussiere', kids, opacity=0, bind=dict(opacity='biblioHalo'))])
-    # une souris, derriere les livres : elle passe la tete, regarde, et disparait
-    poil, ombre, trait = '#6E6257', '#463D36', '#14100D'
-    oreille = lambda s: [dict(ellipse=f'det_bib_o{s}', position=[s * 6.4, -7.5], size=[8.4, 8.8], fill=ombre, stroke=dict(color=trait, width=1.1)),
-                         dict(ellipse=f'det_bib_r{s}', position=[s * 6.2, -7], size=[4.6, 5], fill='#9A6F68')]
-    tete = groupe('det_bib_souris', [
-        *oreille(-1), *oreille(1),
-        dict(path='det_bib_tete', d='M-8 8 C-10 0 -6 -7 0 -7 C6 -7 10 0 8 8 C5 11 -5 11 -8 8 Z', fill=poil, stroke=dict(color=trait, width=1.1)),
-        groupe('det_bib_yeux', [q for s in (-1, 1) for q in (dict(ellipse=f'det_bib_y{s}', position=[s * 3.5, -.6], size=[2.8, 3.2], fill='#0D0A08'), dict(ellipse=f'det_bib_l{s}', position=[s * 3.5 + .5, -1.4], size=[1, 1], fill='#FFE9C0'))]),
-        dict(ellipse='det_bib_nez', position=[0, 4], size=[2.2, 1.6], fill='#C98A84')], position=[650, 380])
+    # une souris, derriere les livres : ses yeux d'abord, puis elle se hisse, regarde, penche la tete et disparait
+    tete = groupe('det_bib_souris', [suite('det_bib_souris_v', 'library', 'souris', 6)], position=[634, 390])
     pose('sc_library', [dict(group='det_bib_etagere', clip='det_bib_c', children=[dict(path='det_bib_c', d='M600 341 L691 341 L691 362 L672 364 L622 364 L600 359 Z', fill='#00000000'), tete])], avant='bib_vitre')
-    haut, bas = 356, 380
-    cles = [[0, bas]]
-    for t, ferme in ((10, 6), (31, 3.2)):
-        cles += [[f(t), bas, 'hold'], [f(t + .5), haut + 6, 'outSine'], [f(t + 1.5), haut + 6, 'linear'], [f(t + 1.8), haut, 'outSine'], [f(t + ferme), haut, 'linear'], [f(t + ferme + .22), bas, 'inSine']]
+    haut, bas = 364, 390
+    FACE, GAUCHE, DROITE, CLIN, PENCHE, YEUX = range(6)
+    cles, dessins = [[0, bas]], [(0, YEUX)]
+    for t, scene in ((10, ((0, YEUX), (1.5, FACE), (2.1, CLIN), (2.2, FACE), (2.7, GAUCHE), (3.7, FACE), (4.1, DROITE), (5, PENCHE), (5.9, CLIN), (6, PENCHE), (6.5, YEUX), (7, YEUX))),
+                     (31, ((0, YEUX), (1.2, DROITE), (2.1, CLIN), (2.2, FACE), (2.9, YEUX), (3.3, YEUX)))):
+        fin = scene[-1][0]
+        cles += [[f(t), bas, 'hold'], [f(t + .4), haut, 'outSine'], [f(t + fin), haut, 'hold'], [f(t + fin + .22), bas, 'inSine']]
+        dessins += [(t + q, i) for q, i in scene]
     tr['det_bib_souris.y'] = cles + [[f(TOUR), bas, 'hold']]
-    tr['det_bib_souris.x'] = [[0, 634], [f(24), 634, 'hold'], ['1441f', 664, 'hold'], [f(TOUR), 634, 'hold']]
-    tr['det_bib_souris.rotation'] = dict(expr='9*sin(p*tau*19)*max(0,sin(p*tau*11+1))', step='6f')
-    tr['det_bib_yeux.scaleY'] = dict(expr='1-.92*max(0,sin(p*tau*22+.5))^60', step='2f')
+    tr['det_bib_souris.x'] = [[0, 634], [f(24), 634, 'hold'], ['1441f', 662, 'hold'], [f(TOUR), 634, 'hold']]
+    joue(tr, 'det_bib_souris_v', dessins)
 
 
 def cafe(g, tr, pose, lent):
@@ -287,21 +269,26 @@ def cafe(g, tr, pose, lent):
                 'M509.4 369.6 H517.8 L513 379.6 L516.4 395 L509.4 395.9 Z', fill='#36465AF2', opacity=0)
     tr['det_caf_eteint.opacity'] = [[0, 0], [f(19), 0, 'hold'], [f(19.08), 1, 'linear'], [f(36), 1, 'hold'], [f(36.08), 0, 'linear'], [f(TOUR), 0, 'hold']]
     ombre = dict(group='det_caf_fenetre', clip='det_caf_c', children=[
-        dict(path='det_caf_c', d='M490 477 L518 478 L518 520 L490 519 Z', fill='#00000000'),
-        dict(path='det_caf_ombre', d='M-8 26 C-9 10 -6 5 -3 3 C-6 -1 -5 -9 0 -9 C5 -9 6 -1 3 3 C7 5 9 10 8 26 Z', position=[476, 498], fill='#5A4A45B8')])
-    k = [[0, 476], [f(6), 476, 'hold'], [f(8), 503, 'inOutSine'], [f(13), 503, 'linear'], [f(15), 532, 'inOutSine'], [f(28), 532, 'hold'], [f(31.5), 476, 'inOutSine'], [f(TOUR), 476, 'hold']]
-    tr['det_caf_ombre.x'] = k
+        dict(path='det_caf_c', d='M492 477 H506.8 V490 H492 Z M510.4 477 H518.4 V490 H510.4 Z M492 494 H506.8 V519.6 H492 Z M510.4 494 H518.4 V519.6 H510.4 Z', fill='#00000000'),
+        groupe('det_caf_ombre', [suite('det_caf_passante', 'cafe', 'passante', 6)], position=[474, 524], opacity=.92)])
+    tr['det_caf_ombre.x'] = [[0, 474], [f(6), 474, 'hold'], [f(8), 503, 'linear'], [f(13), 503, 'hold'], [f(15), 534, 'linear'], [f(28), 534, 'hold'], [f(31.5), 474, 'linear'], [f(TOUR), 474, 'hold']]
+    # elle entre, regarde la pluie, boit son the, s'en va ; plus tard elle repasse dans l'autre sens
+    pas = lambda t0, t1, a, b: [(t0 + .36 * k, (a, b)[k % 2]) for k in range(int((t1 - t0) / .36) + 1)]
+    joue(tr, 'det_caf_passante', [(0, 0), *pas(6, 7.9, 0, 1), (8, 2), (9.6, 3), (11, 2), (12, 3), (12.7, 2), *pas(13, 15, 0, 1), *pas(28, 31.5, 4, 5)])
     pose('sc_cafe', [haut, ombre], avant='cafe_pluie_a')
     # les gouttes font des ronds sur les paves mouilles
-    ronds = []
+    ronds, eau, rd = [], {}, random.Random(5)
     for i, (x, y) in enumerate(((286, 742), (318, 724), (292, 702), (330, 742), (306, 682), (278, 720), (326, 700))):
-        n, e = f'det_caf_rond{i}', .55 + (y - 670) / 110
-        ronds.append(dict(ellipse=n, position=[x, y], size=[round(22 * e, 1), round(7.5 * e, 1)], stroke=dict(color='#DDEBF4', width=1.3), opacity=0))
-        q = f'mod(p*{27 + i * 2}+{i * .37:.2f},1)'
-        tr[n + '.scale'] = dict(expr=f'.15+.95*{borne(f"{q}*2.2")}^.6', step='3f')
-        tr[n + '.opacity'] = dict(expr=f'.8*{borne(f"1-{q}*2.2")}', step='3f')
+        n = f'det_caf_rond{i}'
+        ronds.append(groupe(n, [suite(n, 'cafe', 'rond', 6, vide=True)], position=[x, y], scale=round(.5 + (y - 670) / 130, 2), opacity=.85))
+        cles, t = [(0, None)], rd.uniform(.05, .9)
+        while t < 4.3:
+            cles += [(t + .1 * k, k) for k in range(6)] + [(t + .62, None)]
+            t += .62 + rd.uniform(.35, 1.1)
+        joue(eau, n, cles)
+    boucle(g, 'dessins_cafe', 'bgCafe', eau, 5)
     pose('sc_cafe', ronds, avant='cafe_pluie_b')
-    pose('sc_cafe', gouttes(tr, 'det_caf_g', ((290, 330, 640), (338, 200, 280), (356, 325, 560), (386, 330, 520), (440, 190, 280), (462, 325, 540), (512, 330, 620), (540, 325, 560)), 7), avant='cafe_salle_33')
+    pose('sc_cafe', gouttes(tr, 'cafe', 'det_caf_g', ((290, 330, 640), (338, 200, 280), (356, 325, 560), (386, 330, 520), (440, 190, 280), (462, 325, 540), (512, 330, 620), (540, 325, 560)), 7), avant='cafe_salle_33')
     # le chat dort, mais une oreille reste de garde
     chat = next(n for n in g['cherche']('cafe_chat')['children'][0]['children'] if 'image' in n)
     chat['mesh'] = [8, 6]
@@ -331,12 +318,17 @@ def plage(g, tr, pose, lent):
 
 
 def foret(g, tr, pose, lent):
-    pose('sc_forestCabin', [papillon(tr, 'det_for_pap', 230, 640, 1.15, ('#F8E7A6', '#E9A54E', '#4B3420'), 336,
-                                     ('236+92*sin(p*tau*3+1)+26*sin(p*tau*10)+8*sin(p*tau*29)', '610+78*sin(p*tau*4)+20*sin(p*tau*13+1)+7*sin(p*tau*31)', '20*sin(p*tau*3+2.4)+10*sin(p*tau*10)')),
-                            papillon(tr, 'det_for_pap2', 560, 640, .8, ('#EAF3F5', '#A8C7D6', '#3A4A50'), 384,
-                                     ('585+46*sin(p*tau*4)+18*sin(p*tau*11+2)', '610+64*sin(p*tau*3+2)+16*sin(p*tau*14)', '18*sin(p*tau*4+1)'))], avant='foret_rayon_a')
-    souffle(g, lent, 'forestCabin_sol_5', ((300, 240, 640, 560),), 3.6, 7, 6)
-    souffle(g, lent, 'forestCabin_branche_10', ((60, 40, 460, 330),), 3.8, 7, 5, (3, 8))
+    ailes = {}
+    pose('sc_forestCabin', [
+        papillon(tr, ailes, 'det_for_pap', 'forestCabin', 'papillon', 230, 640, 1, (
+            '236+92*sin(p*tau*3+1)+14*sin(p*tau*10)', '610+78*sin(p*tau*4)+20*sin(p*tau*13+1)+7*sin(p*tau*31)', '11*sin(p*tau*3+2.4)+7*sin(p*tau*10)', 'cos(p*tau*3+1)'),
+            6, .06, (0, ((3, .35), (2, .7), (4, .25), (2, .5)))),
+        papillon(tr, ailes, 'det_for_pap2', 'forestCabin', 'azure', 560, 640, 1, (
+            '585+46*sin(p*tau*4)+10*sin(p*tau*11+2)', '610+64*sin(p*tau*3+2)+16*sin(p*tau*14)', '11*sin(p*tau*4+1)', 'cos(p*tau*4)'),
+            6, .055, (0, ((2, .5), (4, .3), (3, .8))), .4)], avant='foret_rayon_a')
+    boucle(g, 'dessins_forestCabin', 'bgForet', ailes, 6)
+    souffle(g, lent, 'forestCabin_sol_1', ((300, 240, 640, 560),), 3.6, 7, 6)
+    souffle(g, lent, 'forestCabin_branche_6', ((60, 40, 460, 330),), 3.8, 7, 5, (3, 8))
 
 
 def vaisseau(g, tr, pose):
@@ -373,8 +365,10 @@ def serre(g, tr, pose, lent):
     tr['det_ser_lueur.opacity'] = dict(expr='.6+.2*sin(p*tau*37)+.12*sin(p*tau*83+1)+.08*sin(p*tau*131)', step='5f')
     tr['det_ser_flamme.scaleY'] = dict(expr='.92+.16*sin(p*tau*61)+.1*sin(p*tau*113+1)', step='4f')
     tr['det_ser_flamme.rotation'] = dict(expr='4*sin(p*tau*43)+3*sin(p*tau*97)', step='4f')
-    pose('sc_greenhouse', [*flamme, papillon(tr, 'det_ser_phalene', 630, 390, .85, ('#F1E6C8', '#C0A878', '#4F4430'), 480,
-                                             ('628+48*sin(p*tau*8)+16*sin(p*tau*21+1)', '392+38*sin(p*tau*11+.6)+14*sin(p*tau*25)', '24*sin(p*tau*8+1.4)'))])
+    ailes = {}
+    pose('sc_greenhouse', [*flamme, papillon(tr, ailes, 'det_ser_phalene', 'greenhouse', 'phalene', 630, 390, 1, (
+        '628+48*sin(p*tau*8)+12*sin(p*tau*21+1)', '392+38*sin(p*tau*11+.6)+12*sin(p*tau*25)', '15*sin(p*tau*8+1.4)', 'cos(p*tau*8)'), 4, .05, (0, ((5, .12), (3, .18), (4, .1))))])
+    boucle(g, 'dessins_greenhouse', 'bgSerre', ailes, 4)
     souffle(g, lent, 'greenhouse_serre_8', ((520, 370, 780, 700),), 3.2, 6, 6)
 
 
@@ -488,5 +482,6 @@ def applique(g):
         sans_cesse = {k: moitie(v) for k, v in tr.items() if isinstance(v, dict)}
         if rares:
             boucle(g, f'details_{lieu}', fond, rares)
-        boucle(g, f'frisson_{lieu}', fond, sans_cesse, TOUR // 2)
+        if sans_cesse:
+            boucle(g, f'frisson_{lieu}', fond, sans_cesse, TOUR // 2)
     tenues(g)
