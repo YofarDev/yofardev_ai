@@ -52,13 +52,14 @@ Platform minimums: Android API 24+, iOS 18+, macOS 15+. Android builds only `arm
 
 ## Preroll
 
-`ChatTtsCubit` announces each sentence 350 ms early (`SpeechPrerollEvent`, with its onset viseme) so the avatar can take a breath, and waits that out before playing. A user interruption is `TtsPlaybackService.interrupt()`, not `stop()`. Face animation: [avatar.md](avatar.md#face-and-speech-performance).
+`ChatTtsCubit` announces each sentence 350 ms early (`SpeechPrerollEvent`, with its onset viseme) so the avatar can take a breath, and waits that out before playing. Sending a message stops the reply before it, written or spoken. A user interruption is `TtsPlaybackService.interrupt()`, not `stop()`. Face animation: [avatar.md](avatar.md#face-and-speech-performance).
 
 ## Costume voice effects
 
 - `lib/core/services/audio/voice_fx/` (`VoiceFx`): pure Dart, duration-preserving. Batman, RoboCop and Singularity, picked by `AvatarCostume.voiceEffect`. Tuning constants are at the top of `voice_fx.dart`.
 - To hear a change, `tool/voice_samples_test.dart` speaks one sentence with the real voice and writes it dry and with every effect.
 - `VoiceEffectsService` writes `<name>_fx.wav` next to the dry WAV. Speech analysis reads the dry WAV (`TtsQueueService.peekAnalysisPath`).
+- `TtsScratchFiles` deletes both after playback. Its sweep clears what an earlier run left; it spares the files of this run that still wait to be played, however old.
 
 ## Foley and haptics
 

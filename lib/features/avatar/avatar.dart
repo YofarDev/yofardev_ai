@@ -28,4 +28,5 @@ export 'domain/services/npc_director.dart';
 export 'domain/services/npc_feed.dart';
 export 'domain/services/performance_director.dart';
 export 'domain/services/prop_reaction_service.dart';
+export 'domain/services/stage_place.dart';
 export 'domain/repositories/avatar_repository.dart';

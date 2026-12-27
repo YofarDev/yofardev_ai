@@ -146,6 +146,7 @@ class LlmService implements LlmServiceInterface {
     bool returnJson = false,
     bool debugLogs = false,
     List<Map<String, dynamic>>? tools,
+    bool allowToolCalls = true,
   }) {
     // Delegate to the streaming service
     return _streaming.promptModelStream(
@@ -155,6 +156,7 @@ class LlmService implements LlmServiceInterface {
       returnJson: returnJson,
       debugLogs: debugLogs,
       tools: tools,
+      allowToolCalls: allowToolCalls,
     );
   }
 

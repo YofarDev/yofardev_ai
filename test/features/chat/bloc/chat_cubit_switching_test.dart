@@ -147,11 +147,43 @@ void main() {
         language: 'en',
       ),
     );
+    // Sending stops the previous reply: the tests count what comes after.
+    streaming.stops = 0;
     return streaming.replies.last;
   }
 
   Chat listed(String id) =>
       cubit.state.chatsList.firstWhere((Chat c) => c.id == id);
+
+  test('sending stops the previous reply before the next one starts', () {
+    ask();
+    unawaited(
+      cubit.streamResponse(
+        'again',
+        onlyText: true,
+        avatar: const Avatar(),
+        currentChat: cubit.state.currentChat,
+        language: 'en',
+      ),
+    );
+    expect(streaming.stops, 1);
+    expect(cubit.state.status, ChatStatus.typing);
+  });
+
+  test('the caller of a reply cut short does not end the "typing" of the '
+      'next one', () async {
+    final _Reply first = ask();
+    final _Reply second = ask();
+    first.done.complete();
+    await pumpEventQueue();
+    cubit.resetStatus();
+    expect(cubit.state.status, ChatStatus.typing);
+
+    second.done.complete();
+    await pumpEventQueue();
+    cubit.resetStatus();
+    expect(cubit.state.status, ChatStatus.success);
+  });
 
   group('opening another chat while a reply streams', () {
     test('stops the reply, saves the choice and tells the avatar', () async {

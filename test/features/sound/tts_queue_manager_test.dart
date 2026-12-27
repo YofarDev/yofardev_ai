@@ -244,6 +244,40 @@ void main() {
       await subscription.cancel();
     });
 
+    test('sentences of one priority keep the order they came in', () async {
+      when(
+        () => mockDatasource.synthesize(
+          text: any(named: 'text'),
+          language: any(named: 'language'),
+          voiceEffect: any(named: 'voiceEffect'),
+        ),
+      ).thenAnswer((_) => Completer<String>().future);
+      for (final (String, TtsPriority) item in <(String, TtsPriority)>[
+        ('Playing.', TtsPriority.normal),
+        ('Two.', TtsPriority.normal),
+        ('Low.', TtsPriority.low),
+        ('Three.', TtsPriority.normal),
+        ('High.', TtsPriority.high),
+      ]) {
+        unawaited(
+          manager.enqueue(
+            text: item.$1,
+            language: 'en',
+            voiceEffect: VoiceEffect.none,
+            priority: item.$2,
+          ),
+        );
+      }
+      await pumpEventQueue();
+
+      expect(
+        manager.queue
+            .map((TtsQueueItem item) => item.text)
+            .where((String text) => text != 'Playing.'),
+        <String>['High.', 'Two.', 'Three.', 'Low.'],
+      );
+    });
+
     test('should clear queue', () async {
       when(
         () => mockDatasource.synthesize(

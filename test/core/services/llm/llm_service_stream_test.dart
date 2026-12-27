@@ -584,6 +584,30 @@ void main() {
       expect(sent().url.toString(), 'https://api.test.com/v1/chat/completions');
     });
 
+    test('tool_choice tells the model whether it may call a tool', () async {
+      answer(<String>['data: [DONE]']);
+      Future<Object?> choice({required bool allowToolCalls}) async {
+        await llmService
+            .promptModelStream(
+              messages: <LlmMessage>[],
+              systemPrompt: '',
+              config: config,
+              tools: <Map<String, dynamic>>[
+                <String, dynamic>{'type': 'function'},
+              ],
+              allowToolCalls: allowToolCalls,
+            )
+            .drain<void>();
+        final Map<String, dynamic> body =
+            jsonDecode(sent().body) as Map<String, dynamic>;
+        expect(body['tools'], hasLength(1));
+        return body['tool_choice'];
+      }
+
+      expect(await choice(allowToolCalls: true), 'auto');
+      expect(await choice(allowToolCalls: false), 'none');
+    });
+
     test('response_format follows the setting of the provider', () async {
       answer(<String>['data: [DONE]']);
       await run(returnJson: true);

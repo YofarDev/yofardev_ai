@@ -13,6 +13,7 @@ import 'package:yofardev_ai/features/avatar/domain/models/avatar_animation.dart'
 import 'package:yofardev_ai/features/avatar/domain/services/avatar_animation_service.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/idle_ladder.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/performance_director.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_place.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/avatar_cue_service.dart';
 import 'package:yofardev_ai/features/talking/domain/services/tts_playback_service.dart';
 
@@ -575,6 +576,93 @@ void main() {
       expect(ladder.stage, 0);
       expect(director.current.gaze, const GazeTarget.user());
       await Future<void>.delayed(const Duration(milliseconds: 150));
+    });
+  });
+
+  group('a scene event and the place', () {
+    late StagePlace place;
+    late StreamController<void> interruptions;
+
+    const AvatarAnimation wave = AvatarAnimation.sceneEvent(SceneEvent.bigWave);
+
+    setUp(() {
+      place = StagePlace();
+      interruptions = StreamController<void>.broadcast();
+      final AvatarCueService service = AvatarCueService(
+        playbackService: playbackService,
+        animationService: animationService,
+        streamingCues: streamingCuesController.stream,
+        director: director,
+        place: place,
+        interruptions: interruptions.stream,
+        now: () => currentTime,
+      );
+      addTearDown(service.dispose);
+      addTearDown(place.dispose);
+      addTearDown(interruptions.close);
+    });
+
+    Future<void> cue(SceneEvent event) {
+      playbackService.fireCues(<AvatarCue>[AvatarCue.sceneEvent(event)]);
+      return drain();
+    }
+
+    test('plays at once in a place that has it', () async {
+      place.show(AvatarScene.beach);
+      await cue(SceneEvent.bigWave);
+      expect(forwarded, <AvatarAnimation>[wave]);
+    });
+
+    test(
+      'waits for the place the reply takes him to, and plays once',
+      () async {
+        place.show(AvatarScene.cafe);
+        await cue(SceneEvent.bigWave);
+        place.show(null);
+        await drain();
+        expect(forwarded, isEmpty);
+
+        place.show(AvatarScene.beach);
+        await drain();
+        expect(forwarded, <AvatarAnimation>[wave]);
+
+        place
+          ..show(AvatarScene.cafe)
+          ..show(AvatarScene.beach);
+        await drain();
+        expect(forwarded, hasLength(1));
+      },
+    );
+
+    test('is dropped by an arrival somewhere else', () async {
+      place.show(AvatarScene.cafe);
+      await cue(SceneEvent.bigWave);
+      place
+        ..show(AvatarScene.campfire)
+        ..show(AvatarScene.beach);
+      await drain();
+      expect(forwarded, isEmpty);
+    });
+
+    test('is dropped when the place comes too late', () async {
+      place.show(AvatarScene.cafe);
+      await cue(SceneEvent.bigWave);
+      currentTime = currentTime.add(
+        AvatarCueService.arrivalWait + const Duration(milliseconds: 1),
+      );
+      place.show(AvatarScene.beach);
+      await drain();
+      expect(forwarded, isEmpty);
+    });
+
+    test('is dropped when the reply is stopped', () async {
+      place.show(AvatarScene.cafe);
+      await cue(SceneEvent.bigWave);
+      interruptions.add(null);
+      await drain();
+      place.show(AvatarScene.beach);
+      await drain();
+      expect(forwarded, isEmpty);
     });
   });
 }

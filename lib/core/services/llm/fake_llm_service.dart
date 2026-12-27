@@ -219,6 +219,7 @@ class FakeLlmService implements LlmServiceInterface {
     bool returnJson = false,
     bool debugLogs = false,
     List<Map<String, dynamic>>? tools,
+    bool allowToolCalls = true,
   }) async* {
     if (!_isActive || !hasMore) {
       AppLogger.debug(
@@ -233,6 +234,7 @@ class FakeLlmService implements LlmServiceInterface {
         returnJson: returnJson,
         debugLogs: debugLogs,
         tools: tools,
+        allowToolCalls: allowToolCalls,
       );
       return;
     }

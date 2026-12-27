@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TtsQueueItem {
 
- String get id; String get text; String get language; VoiceEffect get voiceEffect; TtsPriority get priority; DateTime get timestamp; String? get audioPath; bool get isProcessing; bool get isCompleted; List<AvatarCue> get cues;
+ String get id; String get text; String get language; VoiceEffect get voiceEffect; TtsPriority get priority; String? get audioPath; bool get isProcessing; bool get isCompleted; List<AvatarCue> get cues;
 /// Create a copy of TtsQueueItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $TtsQueueItemCopyWith<TtsQueueItem> get copyWith => _$TtsQueueItemCopyWithImpl<T
 @override
 bool operator ==(Object other) {
   final _this = this as TtsQueueItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TtsQueueItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.language, _this.language) || other.language == _this.language)&&(identical(other.voiceEffect, _this.voiceEffect) || other.voiceEffect == _this.voiceEffect)&&(identical(other.priority, _this.priority) || other.priority == _this.priority)&&(identical(other.timestamp, _this.timestamp) || other.timestamp == _this.timestamp)&&(identical(other.audioPath, _this.audioPath) || other.audioPath == _this.audioPath)&&(identical(other.isProcessing, _this.isProcessing) || other.isProcessing == _this.isProcessing)&&(identical(other.isCompleted, _this.isCompleted) || other.isCompleted == _this.isCompleted)&&const DeepCollectionEquality().equals(other.cues, _this.cues));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TtsQueueItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.language, _this.language) || other.language == _this.language)&&(identical(other.voiceEffect, _this.voiceEffect) || other.voiceEffect == _this.voiceEffect)&&(identical(other.priority, _this.priority) || other.priority == _this.priority)&&(identical(other.audioPath, _this.audioPath) || other.audioPath == _this.audioPath)&&(identical(other.isProcessing, _this.isProcessing) || other.isProcessing == _this.isProcessing)&&(identical(other.isCompleted, _this.isCompleted) || other.isCompleted == _this.isCompleted)&&const DeepCollectionEquality().equals(other.cues, _this.cues));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TtsQueueItem;
-  return Object.hash(runtimeType,_this.id,_this.text,_this.language,_this.voiceEffect,_this.priority,_this.timestamp,_this.audioPath,_this.isProcessing,_this.isCompleted,const DeepCollectionEquality().hash(_this.cues));
+  return Object.hash(runtimeType,_this.id,_this.text,_this.language,_this.voiceEffect,_this.priority,_this.audioPath,_this.isProcessing,_this.isCompleted,const DeepCollectionEquality().hash(_this.cues));
 }
 
 @override
 String toString() {
   final _this = this as TtsQueueItem;
-  return 'TtsQueueItem(id: ${_this.id}, text: ${_this.text}, language: ${_this.language}, voiceEffect: ${_this.voiceEffect}, priority: ${_this.priority}, timestamp: ${_this.timestamp}, audioPath: ${_this.audioPath}, isProcessing: ${_this.isProcessing}, isCompleted: ${_this.isCompleted}, cues: ${_this.cues})';
+  return 'TtsQueueItem(id: ${_this.id}, text: ${_this.text}, language: ${_this.language}, voiceEffect: ${_this.voiceEffect}, priority: ${_this.priority}, audioPath: ${_this.audioPath}, isProcessing: ${_this.isProcessing}, isCompleted: ${_this.isCompleted}, cues: ${_this.cues})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TtsQueueItemCopyWith<$Res>  {
   factory $TtsQueueItemCopyWith(TtsQueueItem value, $Res Function(TtsQueueItem) _then) = _$TtsQueueItemCopyWithImpl;
 @useResult
 $Res call({
- String id, String text, String language, VoiceEffect voiceEffect, TtsPriority priority, DateTime timestamp, String? audioPath, bool isProcessing, bool isCompleted, List<AvatarCue> cues
+ String id, String text, String language, VoiceEffect voiceEffect, TtsPriority priority, String? audioPath, bool isProcessing, bool isCompleted, List<AvatarCue> cues
 });
 
 
@@ -68,15 +68,14 @@ class _$TtsQueueItemCopyWithImpl<$Res>
 
 /// Create a copy of TtsQueueItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? text = null,Object? language = null,Object? voiceEffect = null,Object? priority = null,Object? timestamp = null,Object? audioPath = freezed,Object? isProcessing = null,Object? isCompleted = null,Object? cues = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? text = null,Object? language = null,Object? voiceEffect = null,Object? priority = null,Object? audioPath = freezed,Object? isProcessing = null,Object? isCompleted = null,Object? cues = null,}) {
   return _then(TtsQueueItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,language: null == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
 as String,voiceEffect: null == voiceEffect ? _self.voiceEffect : voiceEffect // ignore: cast_nullable_to_non_nullable
 as VoiceEffect,priority: null == priority ? _self.priority : priority // ignore: cast_nullable_to_non_nullable
-as TtsPriority,timestamp: null == timestamp ? _self.timestamp : timestamp // ignore: cast_nullable_to_non_nullable
-as DateTime,audioPath: freezed == audioPath ? _self.audioPath : audioPath // ignore: cast_nullable_to_non_nullable
+as TtsPriority,audioPath: freezed == audioPath ? _self.audioPath : audioPath // ignore: cast_nullable_to_non_nullable
 as String?,isProcessing: null == isProcessing ? _self.isProcessing : isProcessing // ignore: cast_nullable_to_non_nullable
 as bool,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,cues: null == cues ? _self.cues : cues // ignore: cast_nullable_to_non_nullable
@@ -162,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String text,  String language,  VoiceEffect voiceEffect,  TtsPriority priority,  DateTime timestamp,  String? audioPath,  bool isProcessing,  bool isCompleted,  List<AvatarCue> cues)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String text,  String language,  VoiceEffect voiceEffect,  TtsPriority priority,  String? audioPath,  bool isProcessing,  bool isCompleted,  List<AvatarCue> cues)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TtsQueueItem() when $default != null:
-return $default(_that.id,_that.text,_that.language,_that.voiceEffect,_that.priority,_that.timestamp,_that.audioPath,_that.isProcessing,_that.isCompleted,_that.cues);case _:
+return $default(_that.id,_that.text,_that.language,_that.voiceEffect,_that.priority,_that.audioPath,_that.isProcessing,_that.isCompleted,_that.cues);case _:
   return orElse();
 
 }
@@ -183,10 +182,10 @@ return $default(_that.id,_that.text,_that.language,_that.voiceEffect,_that.prior
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String text,  String language,  VoiceEffect voiceEffect,  TtsPriority priority,  DateTime timestamp,  String? audioPath,  bool isProcessing,  bool isCompleted,  List<AvatarCue> cues)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String text,  String language,  VoiceEffect voiceEffect,  TtsPriority priority,  String? audioPath,  bool isProcessing,  bool isCompleted,  List<AvatarCue> cues)  $default,) {final _that = this;
 switch (_that) {
 case _TtsQueueItem():
-return $default(_that.id,_that.text,_that.language,_that.voiceEffect,_that.priority,_that.timestamp,_that.audioPath,_that.isProcessing,_that.isCompleted,_that.cues);}
+return $default(_that.id,_that.text,_that.language,_that.voiceEffect,_that.priority,_that.audioPath,_that.isProcessing,_that.isCompleted,_that.cues);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -200,10 +199,10 @@ return $default(_that.id,_that.text,_that.language,_that.voiceEffect,_that.prior
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String text,  String language,  VoiceEffect voiceEffect,  TtsPriority priority,  DateTime timestamp,  String? audioPath,  bool isProcessing,  bool isCompleted,  List<AvatarCue> cues)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String text,  String language,  VoiceEffect voiceEffect,  TtsPriority priority,  String? audioPath,  bool isProcessing,  bool isCompleted,  List<AvatarCue> cues)?  $default,) {final _that = this;
 switch (_that) {
 case _TtsQueueItem() when $default != null:
-return $default(_that.id,_that.text,_that.language,_that.voiceEffect,_that.priority,_that.timestamp,_that.audioPath,_that.isProcessing,_that.isCompleted,_that.cues);case _:
+return $default(_that.id,_that.text,_that.language,_that.voiceEffect,_that.priority,_that.audioPath,_that.isProcessing,_that.isCompleted,_that.cues);case _:
   return null;
 
 }
@@ -215,7 +214,7 @@ return $default(_that.id,_that.text,_that.language,_that.voiceEffect,_that.prior
 
 
 class _TtsQueueItem implements TtsQueueItem {
-  const _TtsQueueItem({required this.id, required this.text, required this.language, required this.voiceEffect, required this.priority, required this.timestamp, this.audioPath, this.isProcessing = false, this.isCompleted = false,  List<AvatarCue> cues = const <AvatarCue>[]}): _cues = cues;
+  const _TtsQueueItem({required this.id, required this.text, required this.language, required this.voiceEffect, required this.priority, this.audioPath, this.isProcessing = false, this.isCompleted = false,  List<AvatarCue> cues = const <AvatarCue>[]}): _cues = cues;
   
 
 @override final  String id;
@@ -223,7 +222,6 @@ class _TtsQueueItem implements TtsQueueItem {
 @override final  String language;
 @override final  VoiceEffect voiceEffect;
 @override final  TtsPriority priority;
-@override final  DateTime timestamp;
 @override final  String? audioPath;
 @override@JsonKey() final  bool isProcessing;
 @override@JsonKey() final  bool isCompleted;
@@ -245,18 +243,18 @@ _$TtsQueueItemCopyWith<_TtsQueueItem> get copyWith => __$TtsQueueItemCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TtsQueueItem&&(identical(other.id, id) || other.id == id)&&(identical(other.text, text) || other.text == text)&&(identical(other.language, language) || other.language == language)&&(identical(other.voiceEffect, voiceEffect) || other.voiceEffect == voiceEffect)&&(identical(other.priority, priority) || other.priority == priority)&&(identical(other.timestamp, timestamp) || other.timestamp == timestamp)&&(identical(other.audioPath, audioPath) || other.audioPath == audioPath)&&(identical(other.isProcessing, isProcessing) || other.isProcessing == isProcessing)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&const DeepCollectionEquality().equals(other.cues, _cues));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TtsQueueItem&&(identical(other.id, id) || other.id == id)&&(identical(other.text, text) || other.text == text)&&(identical(other.language, language) || other.language == language)&&(identical(other.voiceEffect, voiceEffect) || other.voiceEffect == voiceEffect)&&(identical(other.priority, priority) || other.priority == priority)&&(identical(other.audioPath, audioPath) || other.audioPath == audioPath)&&(identical(other.isProcessing, isProcessing) || other.isProcessing == isProcessing)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&const DeepCollectionEquality().equals(other.cues, _cues));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,text,language,voiceEffect,priority,timestamp,audioPath,isProcessing,isCompleted,const DeepCollectionEquality().hash(_cues));
+    return Object.hash(runtimeType,id,text,language,voiceEffect,priority,audioPath,isProcessing,isCompleted,const DeepCollectionEquality().hash(_cues));
 }
 
 @override
 String toString() {
-    return 'TtsQueueItem(id: $id, text: $text, language: $language, voiceEffect: $voiceEffect, priority: $priority, timestamp: $timestamp, audioPath: $audioPath, isProcessing: $isProcessing, isCompleted: $isCompleted, cues: $cues)';
+    return 'TtsQueueItem(id: $id, text: $text, language: $language, voiceEffect: $voiceEffect, priority: $priority, audioPath: $audioPath, isProcessing: $isProcessing, isCompleted: $isCompleted, cues: $cues)';
 }
 
 
@@ -267,7 +265,7 @@ abstract mixin class _$TtsQueueItemCopyWith<$Res> implements $TtsQueueItemCopyWi
   factory _$TtsQueueItemCopyWith(_TtsQueueItem value, $Res Function(_TtsQueueItem) _then) = __$TtsQueueItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String text, String language, VoiceEffect voiceEffect, TtsPriority priority, DateTime timestamp, String? audioPath, bool isProcessing, bool isCompleted, List<AvatarCue> cues
+ String id, String text, String language, VoiceEffect voiceEffect, TtsPriority priority, String? audioPath, bool isProcessing, bool isCompleted, List<AvatarCue> cues
 });
 
 
@@ -284,15 +282,14 @@ class __$TtsQueueItemCopyWithImpl<$Res>
 
 /// Create a copy of TtsQueueItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? text = null,Object? language = null,Object? voiceEffect = null,Object? priority = null,Object? timestamp = null,Object? audioPath = freezed,Object? isProcessing = null,Object? isCompleted = null,Object? cues = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? text = null,Object? language = null,Object? voiceEffect = null,Object? priority = null,Object? audioPath = freezed,Object? isProcessing = null,Object? isCompleted = null,Object? cues = null,}) {
   return _then(_TtsQueueItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,language: null == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
 as String,voiceEffect: null == voiceEffect ? _self.voiceEffect : voiceEffect // ignore: cast_nullable_to_non_nullable
 as VoiceEffect,priority: null == priority ? _self.priority : priority // ignore: cast_nullable_to_non_nullable
-as TtsPriority,timestamp: null == timestamp ? _self.timestamp : timestamp // ignore: cast_nullable_to_non_nullable
-as DateTime,audioPath: freezed == audioPath ? _self.audioPath : audioPath // ignore: cast_nullable_to_non_nullable
+as TtsPriority,audioPath: freezed == audioPath ? _self.audioPath : audioPath // ignore: cast_nullable_to_non_nullable
 as String?,isProcessing: null == isProcessing ? _self.isProcessing : isProcessing // ignore: cast_nullable_to_non_nullable
 as bool,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,cues: null == cues ? _self._cues : cues // ignore: cast_nullable_to_non_nullable

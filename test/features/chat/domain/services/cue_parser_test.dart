@@ -32,7 +32,7 @@ void main() {
     });
 
     test('a scene event cue is extracted and removed from the text', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.campfire);
+      final CueParser parser = CueParser();
       final ParsedChunk result = parser.parse('Look! [s:owlHoot] Nice.');
       expect(result.text, 'Look!  Nice.');
       expect(result.cues, <AvatarCue>[
@@ -61,7 +61,7 @@ void main() {
     });
 
     test('a scene event cue split at the colon still parses', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.campfire);
+      final CueParser parser = CueParser();
       final ParsedChunk first = parser.parse('x [s:');
       expect(first.text, 'x ');
       final ParsedChunk second = parser.parse('owlHoot] y');
@@ -126,36 +126,13 @@ void main() {
     });
 
     test('an unknown scene event cue is dropped', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.beach);
+      final CueParser parser = CueParser();
       final ParsedChunk result = parser.parse('hey [s:volcano] there');
       expect(result.text, 'hey  there');
       expect(result.cues, isEmpty);
     });
 
-    test('a scene event invalid for the current scene is dropped', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.cafe);
-      final ParsedChunk result = parser.parse('wow [s:flare] nice');
-      expect(result.text, 'wow  nice');
-      expect(result.cues, isEmpty);
-    });
-
-    test('the same scene event is kept when the scene draws it', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.campfire);
-      final ParsedChunk result = parser.parse('wow [s:flare] nice');
-      expect(result.cues, <AvatarCue>[
-        const AvatarCue.sceneEvent(SceneEvent.flare),
-      ]);
-    });
-
-    test('only the events the stage plays in the scene are kept', () {
-      final CueParser parser = CueParser(currentScene: AvatarScene.beach);
-      final ParsedChunk result = parser.parse('[s:bigWave] [s:rain] [s:flare]');
-      expect(result.cues, <AvatarCue>[
-        const AvatarCue.sceneEvent(SceneEvent.bigWave),
-      ]);
-    });
-
-    test('without a current scene, valid scene events are not filtered', () {
+    test('a known scene event is kept wherever the avatar is', () {
       final CueParser parser = CueParser();
       final ParsedChunk result = parser.parse('wow [s:bigWave] nice');
       expect(result.cues, <AvatarCue>[
@@ -324,7 +301,7 @@ void main() {
       'finish delivers an unclosed cue as literal text; earlier cues rode the sentence',
       () {
         final CueSentenceCollector collector = CueSentenceCollector(
-          CueParser(currentScene: AvatarScene.campfire),
+          CueParser(),
         );
         expect(collector.add('[s:rain]'), isNull);
         expect(collector.add('Bye [g:wa'), isNotNull);

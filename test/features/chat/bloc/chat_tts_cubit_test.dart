@@ -977,6 +977,78 @@ void main() {
       expect(cubit.state.hasError, isFalse);
     });
 
+    test('an interruption while the loudness is read frees the voice, and '
+        'deletes the sentences that never played', () async {
+      when(
+        () => mockAmplitudeService.extractAmplitudes('/tmp/stuck.wav'),
+      ).thenAnswer((_) => Completer<List<int>>().future);
+      mockTtsManager
+        ..emitAudioPath('/tmp/stuck.wav')
+        ..emitAudioPath('/tmp/waiting.wav');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      await interruptionService.interrupt();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      mockTtsManager.emitAudioPath('/tmp/new.wav');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      verifyNever(() => mockPlayerService.play('/tmp/stuck.wav'));
+      verifyNever(() => mockPlayerService.play('/tmp/waiting.wav'));
+      verify(() => mockPlayerService.play('/tmp/new.wav')).called(1);
+      verify(() => mockTtsManager.deleteAudio('/tmp/stuck.wav')).called(1);
+      verify(() => mockTtsManager.deleteAudio('/tmp/waiting.wav')).called(1);
+    });
+
+    test('a loudness read that hangs is given up: the sentence plays', () {
+      fakeAsync((FakeAsync async) {
+        // The shared cubit listens outside this fake clock: build one here.
+        final MockTtsQueueService queue = MockTtsQueueService();
+        when(
+          () => queue.cueOnlyStream,
+        ).thenAnswer((_) => const Stream<List<AvatarCue>>.empty());
+        when(() => queue.consumeCues(any())).thenReturn(const <AvatarCue>[]);
+        when(() => queue.deleteAudio(any())).thenAnswer((_) async {});
+        when(
+          () => mockAmplitudeService.extractAmplitudes(any()),
+        ).thenAnswer((_) => Completer<List<int>>().future);
+        final InterruptionService interruption = InterruptionService();
+        final ChatTtsCubit own = ChatTtsCubit(
+          ttsQueueManager: queue,
+          audioAmplitudeService: mockAmplitudeService,
+          audioPlayerService: mockPlayerService,
+          interruptionService: interruption,
+          ttsPlaybackService: mockTtsPlaybackService,
+          speechPreroll: Duration.zero,
+        );
+        queue.emitAudioPath('/tmp/a.wav');
+        async.elapse(
+          ChatTtsCubit.amplitudesWait - const Duration(milliseconds: 1),
+        );
+        verifyNever(() => mockPlayerService.play(any()));
+        async.elapse(const Duration(milliseconds: 100));
+        verify(() => mockPlayerService.play('/tmp/a.wav')).called(1);
+
+        unawaited(own.close());
+        interruption.dispose();
+        queue.dispose();
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a sentence the player cannot load keeps its gestures', () async {
+      const List<AvatarCue> cues = <AvatarCue>[
+        AvatarCue.gesture(AvatarGesture.wave),
+      ];
+      when(() => mockTtsManager.consumeCues('/tmp/bad.wav')).thenReturn(cues);
+      when(
+        () => mockPlayerService.play('/tmp/bad.wav'),
+      ).thenThrow(StateError('cannot load'));
+      mockTtsManager.emitAudioPath('/tmp/bad.wav');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(mockTtsPlaybackService.firedCues, <List<AvatarCue>>[cues]);
+    });
+
     test('clears waiting sentences on interruption', () async {
       final MockTtsQueueService queue = MockTtsQueueService();
       final MockAudioAmplitudeService amplitudeService =

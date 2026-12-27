@@ -26,6 +26,7 @@ import '../../domain/models/performance_intent.dart';
 import '../../domain/services/head_target_mapper.dart';
 import '../../domain/services/journey_planner.dart';
 import '../../domain/services/performance_director.dart';
+import '../../domain/services/stage_place.dart';
 import 'avatar_state.dart';
 
 class AvatarCubit extends Cubit<AvatarState>
@@ -43,13 +44,16 @@ class AvatarCubit extends Cubit<AvatarState>
     PerformanceDirector? director,
     bool Function()? reduceMotion,
     FoleyService? foley,
+    StagePlace? place,
     this.thresholdJourneys = true,
   }) : _director = director,
        _reduceMotion = reduceMotion ?? _motionOn,
        _foley = foley,
+       _place = place,
        super(
          const AvatarState(avatar: Avatar(), avatarConfig: AvatarConfig()),
        ) {
+    _reportPlace(state);
     // Subscribe to animation events from the service
     _animationSubscription = _animationService.animations.listen(
       _handleAnimationEvent,
@@ -123,6 +127,10 @@ class AvatarCubit extends Cubit<AvatarState>
   /// The journey's app-timed foley (the book's riffles and cover land, see
   /// [_foleyLater]). Optional: without it a journey is silent.
   final FoleyService? _foley;
+
+  /// Told where the avatar is, so that a reply's scene events wait for the
+  /// place they are meant for.
+  final StagePlace? _place;
 
   static bool _motionOn() => false;
 
@@ -233,6 +241,15 @@ class AvatarCubit extends Cubit<AvatarState>
   void _handleChatChangedEvent(String chatId) {
     loadAvatar(chatId);
   }
+
+  @override
+  void onChange(Change<AvatarState> change) {
+    super.onChange(change);
+    _reportPlace(change.nextState);
+  }
+
+  void _reportPlace(AvatarState now) =>
+      _place?.show(now.journey == null ? now.scene : null);
 
   void _emitIfOpen(AvatarState newState) {
     if (isClosed) return;

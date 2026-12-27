@@ -69,12 +69,17 @@ class PhononTtsDatasource implements TtsSynthesizer {
     final ({PhononLanguage language, String voice}) voice = _voiceOf(language);
     TtsScratchFiles.ensureSweeping();
     final String path = await _outputPath();
-    await _engine.setLanguage(voice.language);
-    await _engine.setVoice(voice.voice);
-    final TTSResult result = await _engine.synthesize(text);
-    final File file = File(path);
-    await file.writeAsBytes(result.toWavBytes(), flush: true);
-    return path;
+    try {
+      await _engine.setLanguage(voice.language);
+      await _engine.setVoice(voice.voice);
+      final TTSResult result = await _engine.synthesize(text);
+      await File(path).writeAsBytes(result.toWavBytes(), flush: true);
+      return path;
+    } catch (_) {
+      // Nobody will learn this path: nothing may stay behind it.
+      await delete(path);
+      rethrow;
+    }
   }
 
   @override

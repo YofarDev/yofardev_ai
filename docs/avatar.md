@@ -97,6 +97,7 @@ Contract v6. Visemes and timing come from [voice.md](voice.md).
 - Moods are AU presets (`lib/core/models/performance/mood_presets.dart`). The `mood` enum only drives accents: blush, sweat, anger mark.
 - The performer also runs an idle life (`idle`), off in most tests.
 - `TtsPlaybackService.interrupt()` (not `stop()`) marks a user interruption.
+- A scene event in a reply (`[s:bigWave]`) plays if the place has it. If not, `AvatarCueService` holds it up to 10 s for the place the reply moves him to (`StagePlace`, told by `AvatarCubit`).
 - In the Rive file: the blink is a lid sweep on lid bones (`BlinkDrive`), the jaw drops the chin through the 3/4 outline bones, and the arms are a bone chain with skinned sleeves and an IK constraint (`rive/tools/arm_rig.py`; gestures key `HandTarget*`).
 - Evidence: `tool/face_speech_trace_test.dart` (run with `flutter test`, arguments as env vars) and `uv run rive/tools/review_face.py`. History gates accept at most 1/255 renderer noise; clamp gates are exact.
 - To pose the face by hand, use the UI lab's `face` parameter ([below](#ui-lab-debug-builds)).

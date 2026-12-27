@@ -1750,6 +1750,7 @@ void main() {
   group('the drawn stage (no threshold journeys)', () {
     late MockAvatarRepository repository;
     late AvatarCubit cubit;
+    late StagePlace place;
 
     setUp(() {
       repository = MockAvatarRepository();
@@ -1761,12 +1762,14 @@ void main() {
           ),
         ),
       );
+      place = StagePlace();
       cubit = AvatarCubit(
         repository,
         MockAvatarAnimationService(),
         MockAudioPlayerService(),
         MockAppLifecycleService(),
         PropReactionService(),
+        place: place,
         thresholdJourneys: false,
       );
     });
@@ -1779,6 +1782,7 @@ void main() {
 
       expect(cubit.state.scene, AvatarScene.beach);
       expect(cubit.state.avatar.background, AvatarScene.beach);
+      expect(place.current, AvatarScene.beach);
     });
 
     test('a change of place cuts at once and ends when it is shown', () {
@@ -1794,10 +1798,12 @@ void main() {
         expect(cubit.state.journey!.reduced, isTrue);
         expect(cubit.state.scene, AvatarScene.cafe);
         expect(cubit.state.presence, AvatarSpecials.onScreen);
+        expect(place.current, isNull, reason: 'on the move');
 
         cubit.onSceneShown(AvatarScene.cafe);
         async.flushMicrotasks();
         expect(cubit.state.journey, isNull);
+        expect(place.current, AvatarScene.cafe);
       });
     });
 

@@ -46,6 +46,16 @@ void main() {
           'Bien.',
         ],
         '1. Cut it. 2. Eat it.': <String>['1. Cut it.', '2. Eat it.'],
+        'List:\n1. One\n2. Two': <String>['List:', '1. One', '2. Two'],
+        'List:\n\n1. One.\n\n2. Two.': <String>['List:', '1. One.', '2. Two.'],
+        '- Apples\n- Pears\nDone.': <String>['- Apples', '- Pears\nDone.'],
+        'He was born in\n2019. Then he left.': <String>[
+          'He was born in\n2019.',
+          'Then he left.',
+        ],
+        'Prends un fruit, p. ex. une pomme.': <String>[
+          'Prends un fruit, p. ex. une pomme.',
+        ],
       };
       cases.forEach((String text, List<String> expected) {
         test('cuts "$text", whole or one character at a time', () {

@@ -241,28 +241,19 @@ void main() {
     ]);
   });
 
-  test(
-    'a place changed mid-reply decides which scene cues are valid',
-    () async {
-      Avatar shown = const Avatar(background: AvatarScene.campfire);
-      final Future<void> done = reply(
-        avatar: shown,
-        currentAvatar: () => shown,
-      );
-      final StreamController<LlmStreamChunk> request = await providerRequest();
-      say(request, '[s:bigWave] Off we go.');
-      await waitFor(() => queue.enqueued.length == 1);
-      expect(queue.cues, isEmpty);
-      shown = const Avatar(background: AvatarScene.beach);
-      say(request, '[s:bigWave] Look at that!');
-      end(request);
-      await done;
+  test('a scene cue meant for another place goes with its sentence', () async {
+    const Avatar shown = Avatar(background: AvatarScene.campfire);
+    final Future<void> done = reply(avatar: shown, currentAvatar: () => shown);
+    final StreamController<LlmStreamChunk> request = await providerRequest();
+    say(request, '[s:bigWave] Off to the beach.');
+    end(request);
+    await done;
 
-      expect(queue.cues, <AvatarCue>[
-        const AvatarCue.sceneEvent(SceneEvent.bigWave),
-      ]);
-    },
-  );
+    // Whether the place plays it is checked when the sentence is spoken.
+    expect(queue.cues, <AvatarCue>[
+      const AvatarCue.sceneEvent(SceneEvent.bigWave),
+    ]);
+  });
 
   test('without currentAvatar the reply avatar picks the voice', () async {
     final Future<void> done = reply(
