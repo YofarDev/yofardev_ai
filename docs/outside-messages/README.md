@@ -17,7 +17,7 @@ Facts read on **2026-12-26**, on the commit that adds this folder. If the code n
 
 **Message 2 is answered**: [the reply, sorted](replies/2-sorted.md). Its nine real holes were fixed on 2026-12-27, so the facts in the message are out of date.
 
-**Message 3 is answered**: [the reply, sorted](replies/3-sorted.md). Nothing from it is decided yet.
+**Message 3 is answered**: [the reply, sorted](replies/3-sorted.md). The calm rhythm is chosen (unlabelled films, 2026-12-27); it is not in the app yet.
 
 ## Bringing a reply back
 

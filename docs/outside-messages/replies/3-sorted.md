@@ -39,7 +39,7 @@ Right as guessed: gull, greenhouse moth, fireflies, library clock.
 
 ## Decide by trying
 
-- **How calm.** Two films of 3 minutes, unlabelled, today's and the calm one. If today's looks more alive to you, keep the rhythm and add only the reactions.
+- **How calm: decided on 2026-12-27, the calm one.** Two unlabelled films of the library, 3 minutes each, same storm: 60 looks today (plus 9 glances from the second system), 26 calm. The owner picked the calm one, without knowing which it was. One place and one draw, in silent films on a computer: the other nine places still have to be seen.
 - **Less eye contact.** On his own he would look mostly at the place. Only you can say whether that feels calm or absent.
 - **The habits**: my order would be the owl's hoot, teeth in the tunnel, the laugh at a book title, the contest with the gull. The sneeze looks like a big laugh in a still picture; it depends on the movement.
 - **Dozing after 10 minutes**: it may look like a frozen app.
@@ -60,7 +60,7 @@ Right as guessed: gull, greenhouse moth, fireflies, library clock.
 
 ## If it is yes
 
-1. Two films of one place, the library: today, and items 1 and 2 alone. You choose.
+1. ~~Two films of one place, the library: today, and items 1 and 2 alone.~~ Done: calm.
 2. The engine and the library's sheet, with the storm. Code only, without the mouse.
 3. The wider gaze, or some head in the small looks, before copying the engine elsewhere.
 4. Living room and beach, then the others, one at a time.
