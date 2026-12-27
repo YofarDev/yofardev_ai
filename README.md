@@ -13,18 +13,21 @@ Bring your own LLM: connect a cloud or local server through an OpenAI-compatible
 The stage is drawn in a retro anime style: painted places, one character, and light that falls on them from the scene around.
 
 <p align="center">
-  <img src="screenshots/campfire.jpg" width="24%" alt="The avatar by a campfire at night, with an owl on a branch" />
-  <img src="screenshots/library.jpg" width="24%" alt="A library on a rainy evening, with a grandfather clock and a lamp" />
-  <img src="screenshots/cafe.jpg" width="24%" alt="A café with rain on the window" />
-  <img src="screenshots/forest.jpg" width="24%" alt="A sunlit forest with a squirrel on a branch" />
+  <img src="screenshots/living-room.jpg" width="19%" alt="The avatar waves hello in a living room at night, a cat asleep behind" />
+  <img src="screenshots/campfire.jpg" width="19%" alt="A campfire at night, with an owl on a branch" />
+  <img src="screenshots/library.jpg" width="19%" alt="A library on a rainy evening, with a grandfather clock and a lamp" />
+  <img src="screenshots/cafe.jpg" width="19%" alt="A café with rain on the window; the avatar gives the weather" />
+  <img src="screenshots/mountain-hut.jpg" width="19%" alt="A mountain hut under the snow; the avatar looks sad and cold" />
 </p>
 <p align="center">
-  <img src="screenshots/ship.jpg" width="24%" alt="A cabin in space, looking down at the planet" />
-  <img src="screenshots/greenhouse.jpg" width="24%" alt="A greenhouse full of plants" />
-  <img src="screenshots/singularity.jpg" width="24%" alt="The Singularity costume at the campfire" />
+  <img src="screenshots/train.jpg" width="19%" alt="A train compartment, its curtains closing" />
+  <img src="screenshots/beach.jpg" width="19%" alt="A beach, with a gull taking off" />
+  <img src="screenshots/forest.jpg" width="19%" alt="A sunlit forest with a squirrel on a branch" />
+  <img src="screenshots/ship.jpg" width="19%" alt="A cabin in space, with the Singularity costume" />
+  <img src="screenshots/greenhouse.jpg" width="19%" alt="A greenhouse full of plants" />
 </p>
 
-Captures from the iOS simulator, with scripted captions.
+Frames of the app running on macOS, with scripted replies.
 
 ## Features
 

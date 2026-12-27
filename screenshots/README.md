@@ -1,8 +1,10 @@
 # README screenshots
 
-Frames of the app running in the iOS simulator (25 December 2026), extracted from screen recordings and scaled to 480 px wide, without retouching. The captions are scripted: no LLM was involved.
+Frames of the app running on macOS in a phone-shaped window (27 December 2026), extracted from the takes of the showcase film and scaled to 480 px wide, without retouching. The replies are scripted: no LLM was involved.
 
-| Images | Recording (not in the repo) |
+| Images | Take (`integration_test/film_capture_test.dart`; the recordings are not in the repo) |
 | --- | --- |
-| `library`, `cafe`, `forest`, `ship`, `greenhouse` | tour of the places |
-| `campfire`, `singularity` | tour of the costumes |
+| `library`, `mountain-hut`, `ship` | `tour` |
+| `living-room` | `hello` |
+| `cafe` | `weather` |
+| `campfire`, `train`, `beach`, `forest`, `greenhouse` | `touch_owl`, `touch_curtain`, `touch_gull`, `touch_squirrel`, `touch_plant` |
