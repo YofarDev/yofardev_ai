@@ -181,8 +181,8 @@ final Map<String, _Run> _runs = <String, _Run>{
       _reply(
         "[scene:library][mood:happy]Come in, it's pouring. "
         '[s:lightning][mood:surprised]Did you see that? '
-        '[costume:batman][mood:angry]I am the night. '
-        "[scene:beach][costume:none][mood:happy]Too dark? Let's try the beach. "
+        '[scene:mountainHut][mood:sad]Brr. Too cold. '
+        "[scene:beach][mood:happy]Let's try the beach. "
         '[scene:deepSpace][costume:singularity][mood:thinking]'
         'Or somewhere further. '
         '[scene:campfire][costume:none][mood:happy]And back home.',
@@ -633,6 +633,9 @@ Future<void> _say(
   void Function(String type, [Map<String, Object?> more]) log,
 ) async {
   final Finder field = find.byType(TextField);
+  // The binding skips a field it thinks still has the keyboard, and sending
+  // took the focus away: the second line would not be typed.
+  tester.binding.focusedEditable = null;
   // No tap: its crosshair would be in the picture.
   await tester.showKeyboard(field);
   await _settle(tester, 700);
