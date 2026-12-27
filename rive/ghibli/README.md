@@ -40,6 +40,12 @@ that rigs them into a myotion scene. Rebuild with `./build.sh` (needs `uv` and
   leaves breathe, one for the meshes (16 s). Positions are the ones read on a render: the
   module undoes the 1.05 scale of the place. `fondus.py` (by hand) makes the soft-edged
   copies of two pictures whose straight edge showed through a window.
+- `details_prep.py` (`uv run details_prep.py [preview.png]`) cuts the painted drawings of
+  those details, `ref/details-*.webp` and the squirrel's sheet, into
+  `rig/assets/<place>-det-*.webp` and `details.json`: size on screen, colour of the
+  place, anchor point. `dessins.py` plays them: one drawing at a time in a solo, wing
+  beats in bursts. An animal, an object or a drop is always one of these drawings, never
+  a shape written in Python: hand-written shapes clashed with the paintings. Run by hand.
 - `modules/90_caches.py` runs last: it puts what the avatar hides (the salute's arm and
   body, the light from the other side) in solos. At opacity 0 Rive draws nothing but
   still deforms the meshes and paths; a solo stops them. An animation that runs by
