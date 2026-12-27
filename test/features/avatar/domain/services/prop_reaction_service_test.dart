@@ -92,6 +92,17 @@ void main() {
     expect(curtain.gesture, isNull);
   });
 
+  test('the avatar plays the coffee and the kettle: no mood covers them', () {
+    for (final (AvatarScene scene, String prop) in <(AvatarScene, String)>[
+      (AvatarScene.cafe, 'espresso'),
+      (AvatarScene.mountainHut, 'kettle'),
+    ]) {
+      final PropReaction reaction = service.reactionForProp(scene, prop)!;
+      expect(reaction.mood, isNull, reason: prop);
+      expect(reaction.gesture, isNull, reason: prop);
+    }
+  });
+
   test('the later places: the stage plays every prop itself', () {
     for (final (AvatarScene scene, List<String> props)
         in <(AvatarScene, List<String>)>[

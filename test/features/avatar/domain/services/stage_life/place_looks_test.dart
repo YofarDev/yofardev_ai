@@ -1,10 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/avatar_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/beach_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/cafe_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/forest_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/greenhouse_life.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/hut_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/library_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/place_looks.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/ship_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
+import 'package:yofardev_ai/features/avatar/domain/services/stage_life/train_life.dart';
 
 const double _dt = 1 / 30;
 const int _minute = 60 * 30;
@@ -18,18 +23,24 @@ class _Seen {
 
 _Seen _watch(StagePlace place, {required int seed, int minutes = 20}) {
   final StageLifeFrame f = StageLifeFrame()..place = place;
-  final LibraryLife room = LibraryLife(seed);
-  final BeachLife beach = BeachLife(seed);
-  final ForestLife forest = ForestLife(seed);
+  final StageLifePart? life = switch (place) {
+    StagePlace.library => LibraryLife(seed),
+    StagePlace.beach => BeachLife(seed),
+    StagePlace.forestCabin => ForestLife(seed),
+    StagePlace.cafe => CafeLife(seed),
+    StagePlace.trainCompartment => TrainLife(seed),
+    StagePlace.mountainHut => HutLife(seed),
+    StagePlace.deepSpace => ShipLife(seed),
+    StagePlace.greenhouse => GreenhouseLife(seed),
+    _ => null,
+  };
   final AvatarLife avatar = AvatarLife(seed);
   final _Seen seen = _Seen()..frames = minutes * _minute;
   int side = 0;
   bool deep = false;
   for (int i = 0; i < seen.frames; i++) {
     f.begin(_dt);
-    if (place == StagePlace.library) room.advance(f);
-    if (place == StagePlace.beach) beach.advance(f);
-    if (place == StagePlace.forestCabin) forest.advance(f);
+    life?.advance(f);
     // The storm has its own tests: here, only what has no cause.
     f.events.remove(StageLifeEvent.lightning);
     avatar.advance(f);
@@ -114,6 +125,39 @@ void main() {
     expect(seen.mouths / seen.frames, lessThan(.04));
     expect(seen.furthest, lessThanOrEqualTo(.9));
   });
+
+  // Its time on the right and on the left, then at most how much of it the
+  // brows and the mouth move.
+  for (final (
+        StagePlace place,
+        double right,
+        double left,
+        double brows,
+        double mouths,
+      )
+      in <(StagePlace, double, double, double, double)>[
+        // the street, the counter and the machine; the street and the cat
+        (StagePlace.cafe, .35, .25, .16, .02),
+        // the landscape, on either side
+        (StagePlace.trainCompartment, .35, .14, .05, .03),
+        // the fire and the kettle; the snow at the window
+        (StagePlace.mountainHut, .55, .23, .12, .02),
+        // the planet and its watch; the planet and the fern
+        (StagePlace.deepSpace, .32, .37, .20, .05),
+        // the basin and the moth; the big leaf
+        (StagePlace.greenhouse, .34, .25, .22, .06),
+      ]) {
+    test('${place.name} is calm', () {
+      final _Seen seen = _watch(place, seed: 7);
+      expect(seen.right / seen.frames, closeTo(right, .12));
+      expect(seen.left / seen.frames, closeTo(left, .10));
+      // Only what happens there moves the face.
+      expect(seen.brows / seen.frames, lessThan(brows));
+      expect(seen.mouths / seen.frames, lessThan(mouths));
+      expect(seen.sighs, lessThan(30));
+      expect(seen.furthest, lessThanOrEqualTo(.9));
+    });
+  }
 
   test('the campfire keeps its small gestures and its sighs', () {
     final _Seen seen = _watch(StagePlace.campfire, seed: 1);

@@ -10,6 +10,8 @@ class FacePose {
     this.brow = 0,
     this.lid = 0,
     this.mouth = 0,
+    this.browTilt = 0,
+    this.bend = 0,
     required this.stiffness,
   });
 
@@ -25,6 +27,12 @@ class FacePose {
 
   /// A viseme.
   final int mouth;
+
+  /// The inner ends of the brows: 1 up (sorry), -1 down (cross).
+  final double browTilt;
+
+  /// The corners of the mouth: 1 up, -1 down.
+  final double bend;
 
   /// How fast the head goes there.
   final double stiffness;

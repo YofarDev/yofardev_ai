@@ -71,10 +71,8 @@ class PropReactionService {
         ),
         // cafe
         'cafe/cup': PropReaction(mood: AvatarMood.happy),
-        'cafe/espresso': PropReaction(
-          mood: AvatarMood.happy,
-          gesture: AvatarGesture.thumbsUp,
-        ),
+        // it waits for its coffee, which a mood would cover
+        'cafe/espresso': PropReaction(),
         'cafe/window': PropReaction(gesture: AvatarGesture.think),
         'cafe/fish': PropReaction(
           mood: AvatarMood.happy,
@@ -85,8 +83,9 @@ class PropReactionService {
           mood: AvatarMood.happy,
           gesture: AvatarGesture.nod,
         ),
-        // the kettle and the wind are heard from the stage
-        'mountainHut/kettle': PropReaction(mood: AvatarMood.happy),
+        // the kettle and the wind are heard from the stage, where the avatar
+        // looks at them: a mood would cover its face
+        'mountainHut/kettle': PropReaction(),
         'mountainHut/gust': PropReaction(gesture: AvatarGesture.think),
         'mountainHut/stove': PropReaction(
           mood: AvatarMood.happy,

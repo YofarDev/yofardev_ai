@@ -222,6 +222,7 @@ class StageLife {
     _frame.lampLook = _lampLookOf(_place);
     _mood.step(step, acting.mood, calm: reduceMotion);
     _avatar
+      ..calm = reduceMotion
       ..moody = !_mood.isNeutral
       ..busy = acting.speaking || acting.held
       ..advance(_frame);
@@ -446,9 +447,9 @@ class StageLife {
     n['gazeX'] = mix(n['gazeX']! * eyes, _eyesX) * _gazeX + mood.gazeX * posed;
     n['gazeY'] = mix(n['gazeY']! * eyes, -_eyesY) * _gazeY + mood.gazeY * posed;
     n['brow'] = n['brow']! * (1 - .7 * _speakWeight) + mood.brow + acting.brow;
-    n['browTilt'] = mood.browTilt;
-    n['bendL'] = mood.bendL;
-    n['bendR'] = mood.bendR;
+    n['browTilt'] = n['browTilt']! + mood.browTilt;
+    n['bendL'] = n['bendL']! + mood.bendL;
+    n['bendR'] = n['bendR']! + mood.bendR;
     n['blink'] = math.max(n['blink']!, mood.lid);
     if (acting.speaking) {
       n['viseme'] = acting.viseme.toDouble();

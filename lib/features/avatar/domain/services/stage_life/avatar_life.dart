@@ -1,12 +1,18 @@
 import 'dart:math' as math;
 
+import 'cafe_reactions.dart';
 import 'cat_greeting.dart';
 import 'face_pose.dart';
 import 'forest_reactions.dart';
+import 'greenhouse_reactions.dart';
+import 'hut_reactions.dart';
 import 'place_looks.dart';
+import 'place_reactions.dart';
+import 'ship_reactions.dart';
 import 'stage_life_frame.dart';
 import 'staring_contest.dart';
 import 'storm_reaction.dart';
+import 'train_reactions.dart';
 import 'wave_reaction.dart';
 
 // ---- settings
@@ -53,6 +59,18 @@ const double _flightHigh = 560, _flightWait = .2, _flightEnd = -1;
 const double _drowsySpeed = 5, _seaBreath = 1.2;
 // How far the eyes jump after the moth, and how long they rest.
 const double _mothX = .14, _mothY = .2, _mothMin = .45, _mothMax = 1.3;
+// The landscape: how long the eyes go with it, how far, how uneven.
+const double _rideLength = 1.1, _rideFar = .4, _rideVaries = .2;
+// The train rocks the head: how far, and how long a swing takes.
+const double _rockFar = .09, _rockLength = 1.6;
+// A snowflake: how long and how far down it is followed, and how far apart two
+// of them fall.
+const double _flakeMin = 2.6,
+    _flakeMax = 4.2,
+    _flakeDown = .5,
+    _flakeWide = .22;
+// On watch in the ship: a crisper head.
+const double _watchStiffness = 6.5;
 // How fast the eyes shut at a clap of thunder.
 const double _startleSpeed = 26;
 // Wind: nothing moves below the threshold.
@@ -119,6 +137,9 @@ class AvatarLife implements StageLifePart {
   /// The avatar speaks, or something holds its head: a storm does not interrupt.
   bool busy = false;
 
+  /// Reduced motion: the place keeps still, and nothing makes the avatar start.
+  bool calm = false;
+
   /// The avatar looks at a finger or at what was just touched.
   bool get follows => _priority;
 
@@ -139,6 +160,8 @@ class AvatarLife implements StageLifePart {
   PlaceLook? _now;
   final List<PlaceLook> _bag = <PlaceLook>[];
   double _mothIn = 0, _mothAtX = 0, _mothAtY = 0;
+  double _browTilt = 0, _bend = 0;
+  double _rideAge = 0, _rideFor = 1, _rideX = 0;
   double _titleAge = 0, _titleRest = 0, _titleShift = 0;
 
   final StormReaction _storm = StormReaction();
@@ -152,11 +175,23 @@ class AvatarLife implements StageLifePart {
       _flight ??
       _contest.pose ??
       _wave.pose ??
-      _forest.pose;
+      _forest.pose ??
+      _local?.pose;
 
   final StaringContest _contest = StaringContest();
   final WaveReaction _wave = WaveReaction();
   late final ForestReactions _forest = ForestReactions(_random);
+
+  /// The other places, each with its own reactions, and the one it is in.
+  late final Map<StagePlace, PlaceReactions> _locals =
+      <StagePlace, PlaceReactions>{
+        StagePlace.cafe: CafeReactions(_random),
+        StagePlace.trainCompartment: TrainReactions(_random),
+        StagePlace.mountainHut: HutReactions(_random),
+        StagePlace.deepSpace: ShipReactions(_random),
+        StagePlace.greenhouse: GreenhouseReactions(_random),
+      };
+  PlaceReactions? _local;
   double _nextContest = 0, _sinceWave = 0, _flightAge = 0;
   FacePose? _flight;
 
@@ -231,7 +266,8 @@ class AvatarLife implements StageLifePart {
     }
   }
 
-  bool get _staring => _contest.staring || _forest.staring;
+  bool get _staring =>
+      _contest.staring || _forest.staring || (_local?.staring ?? false);
 
   /// Another place, another way to pass the time.
   void _arrive(StagePlace place) {
@@ -251,6 +287,8 @@ class AvatarLife implements StageLifePart {
     }
     _forest.stop();
     if (place == StagePlace.forestCabin) _forest.arrive();
+    _local?.stop();
+    _local = _locals[place]?..arrive();
     _sinceWave = _waveRest;
     final bool calm = _looks != null;
     if (calm == wasCalm) return;
@@ -292,6 +330,7 @@ class AvatarLife implements StageLifePart {
     _hold = _between(look.min, look.max);
     _titleAge = 0;
     _titleShift = 0;
+    _rideAge = _rideFor;
     _titleRest = _between(_titleRestMin, _titleRestMax);
     _blinkOnJump(math.sqrt(dx * dx + dy * dy));
   }
@@ -327,10 +366,37 @@ class AvatarLife implements StageLifePart {
           _mothAtY = _between(-_mothY, _mothY);
         }
         return (x + _mothAtX, y + _mothAtY);
+      case LookEyes.rocking:
+        return (x, y);
+      case LookEyes.landscape:
+        // Drawn curtains, or a landscape that hardly moves: nothing to follow.
+        if (calm || (frame.numbers['trainRideau'] ?? 0) > 2) return (x, y);
+        if (_nextRide(dt)) {
+          _rideFor = _rideLength * _between(1 - _rideVaries, 1 + _rideVaries);
+        }
+        return (look!.eyesX - _rideFar * _rideAge / _rideFor, look.eyesY);
+      case LookEyes.snow:
+        if (calm) return (x, y);
+        if (_nextRide(dt)) {
+          _rideFor = _between(_flakeMin, _flakeMax);
+          _rideX = _between(-_flakeWide, _flakeWide);
+        }
+        return (
+          look!.eyesX + _rideX,
+          look.eyesY + _flakeDown * _rideAge / _rideFor,
+        );
       case LookEyes.pendulum:
         final double swing = frame.numbers['biblioBalancier'] ?? 0;
         return (look!.eyesX + _pendulumEyes * swing, look.eyesY);
     }
+  }
+
+  /// The eyes go with something: true when they jump to the next one.
+  bool _nextRide(double dt) {
+    _rideAge += dt;
+    if (_rideAge < _rideFor) return false;
+    _rideAge = 0;
+    return true;
   }
 
   void _nextSpot() {
@@ -446,6 +512,25 @@ class AvatarLife implements StageLifePart {
     if (blinks) _startBlink();
   }
 
+  /// The café, the train, the hut, the ship and the greenhouse.
+  void _inPlace(StageLifeFrame frame, double dt) {
+    final PlaceReactions? local = _local;
+    if (local == null) return;
+    final bool free = !_priority && !busy && !moody;
+    // Between two looks, so that it interrupts none.
+    if (local.wantsHabit && _hold <= dt && free && !calm) {
+      _aim(_Spot.viewer, _between(2, 4));
+      local.startHabit();
+    }
+    final bool blinks = local.step(
+      frame,
+      dt,
+      free: free,
+      head: (_headX.x, _headY.x, _roll.x - _headX.x * _turnLean),
+    );
+    if (blinks) _startBlink();
+  }
+
   /// The eyes, then the head, go with the gull when it flies.
   void _follow(StageLifeFrame frame, double dt, {required bool free}) {
     _flight = null;
@@ -474,12 +559,14 @@ class AvatarLife implements StageLifePart {
     _greetTheCat(frame, dt);
     _bySea(frame, dt);
     _inForest(frame, dt);
+    _inPlace(frame, dt);
     _sinceCrack += dt;
     if (frame.events.contains(StageLifeEvent.owlHoot)) {
       _owlWait = _between(.3, .6);
     }
     if (frame.events.contains(StageLifeEvent.fireCrack) &&
         _sinceCrack > _crackRest &&
+        _looks == null &&
         _spot != _Spot.fire &&
         _random.nextDouble() < _crackChance) {
       _crackWait = _between(.18, .35);
@@ -573,8 +660,13 @@ class AvatarLife implements StageLifePart {
                   tipBack)
               .clamp(-.31, .31)
               .toDouble();
-      roll = _tilt + _tx * _turnLean;
-      stiffness = _restStiffness;
+      final double rock = _now?.eyes == LookEyes.rocking && !calm
+          ? _rockFar * math.sin(2 * math.pi * frame.t / _rockLength)
+          : 0;
+      roll = _tilt + _tx * _turnLean + rock;
+      stiffness = _here == StagePlace.deepSpace
+          ? _watchStiffness
+          : _restStiffness;
       final (double eyesX, double eyesY) = _eyes(frame, dt);
       gx = eyesX.clamp(-.85, .85).toDouble();
       gy = eyesY.clamp(-.85, .85).toDouble();
@@ -660,8 +752,14 @@ class AvatarLife implements StageLifePart {
       brows = held.brow;
     }
     _brows = glide(_brows, brows, 10, dt);
+    final FacePose? held = moody ? null : _local?.pose;
+    _browTilt = glide(_browTilt, held?.browTilt ?? 0, 10, dt);
+    _bend = glide(_bend, held?.bend ?? 0, 10, dt);
     frame.numbers['viseme'] = mouth.toDouble();
     frame.numbers['brow'] = _brows;
+    frame.numbers['browTilt'] = _browTilt;
+    frame.numbers['bendL'] = _bend;
+    frame.numbers['bendR'] = _bend;
   }
 
   // ================= eyelids
@@ -712,10 +810,9 @@ class AvatarLife implements StageLifePart {
     );
     final bool yawning =
         _mimic == _Mimic.yawn && _mimicAge > .25 && _mimicAge < 2.05;
-    final double held = math.max(
-      _held?.lid ?? 0,
-      _priority || busy ? 0 : _now?.lid ?? 0,
-    );
+    final double held =
+        _local?.pose?.lid ??
+        math.max(_held?.lid ?? 0, _priority || busy ? 0 : _now?.lid ?? 0);
     _closed = glide(
       _closed,
       yawning ? .95 : math.max(held, math.max(_heavy, _squinting)),
@@ -759,7 +856,11 @@ class AvatarLife implements StageLifePart {
 
   void _breathe(StageLifeFrame frame, double dt) {
     _nextSigh -= dt;
-    if (!_storm.holdsBreath && !_forest.holdsBreath) _phase += dt / _cycle;
+    final bool holds =
+        _storm.holdsBreath ||
+        _forest.holdsBreath ||
+        (_local?.holdsBreath ?? false);
+    if (!holds) _phase += dt / _cycle;
     if (_phase >= 1) _newCycle();
     // In (40 %), out (50 %), a small pause.
     final double p = _phase;
@@ -772,7 +873,7 @@ class AvatarLife implements StageLifePart {
     // By the sea it breathes with the waves.
     final double air = _here == StagePlace.beach
         ? _seaBreath * frame.tide
-        : _forest.breath ?? _depth * shape;
+        : _forest.breath ?? _local?.breath ?? _depth * shape;
     _air = glide(_air, air, 9, dt);
     frame.numbers['avatar_souffle'] = _air;
     frame.numbers['lookY'] = (frame.numbers['lookY']! - .014 * _air)
