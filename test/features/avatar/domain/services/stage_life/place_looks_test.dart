@@ -76,6 +76,16 @@ void main() {
     });
   }
 
+  test('the living room is calm', () {
+    final _Seen seen = _watch(StagePlace.livingRoom, seed: 7);
+    // the cat, then the moth and the window
+    expect(seen.right / seen.frames, closeTo(.30, .10));
+    expect(seen.left / seen.frames, closeTo(.30, .10));
+    expect(seen.sighs, inInclusiveRange(3, 7));
+    // Only the greeting to the cat moves the brows: six seconds, now and then.
+    expect(seen.brows / seen.frames, lessThan(.06));
+  });
+
   test('the campfire keeps its small gestures and its sighs', () {
     final _Seen seen = _watch(StagePlace.campfire, seed: 1);
     expect(seen.mouths, greaterThan(0));

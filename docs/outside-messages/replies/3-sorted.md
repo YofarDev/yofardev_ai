@@ -63,5 +63,5 @@ Right as guessed: gull, greenhouse moth, fireflies, library clock.
 1. ~~Two films of one place, the library: today, and items 1 and 2 alone.~~ Done: calm.
 2. The engine and the library's sheet, with the storm. Code only, without the mouse. Looks and storm done; the hour on the clock, the laugh at a title and the shared engine are not.
 3. The wider gaze, or some head in the small looks, before copying the engine elsewhere.
-4. Living room and beach, then the others, one at a time.
+4. Living room and beach, then the others, one at a time. Living room done on 2026-12-27, on a film the owner approved: its looks and the slow blink to the cat, which answers by closing its eyes. The reactions with the eyes alone (ear, nap, city window) were left out: they hardly show on a phone.
 5. Last, what needs the drawing changed: mouse, chalet window, train birds.

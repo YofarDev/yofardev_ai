@@ -14,6 +14,8 @@ const double _strokeLength = 3.6;
 const double _beatMin = 3, _beatMax = 8;
 const double _earMin = 4, _earMax = 11;
 const double _napMin = 4, _napMax = 9;
+// The cat answers a greeting: its eyes close that long, and an ear twitches.
+const double _answerLength = 1;
 const double _cityMin = 6, _cityMax = 16;
 const int _windowCount = 6;
 
@@ -70,7 +72,7 @@ class LivingRoomLife extends CoveringLife implements LampLife {
   double _beatIn = 0, _beatAge = 9;
   double _earIn = 0, _earAge = 9;
   bool _earTwice = false;
-  double _napIn = 0, _nap = 0;
+  double _napIn = 0, _nap = 0, _answering = 0;
 
   // ---- the city
   double _cityIn = 0;
@@ -150,7 +152,18 @@ class LivingRoomLife extends CoveringLife implements LampLife {
       _napIn = _nap + _between(_napMin, _napMax);
     }
     _nap -= dt;
-    final bool closed = (happy && _stroke > .4) || _nap > 0;
+    if (frame.catWatched) {
+      _nap = 0;
+      _napIn = math.max(_napIn, 1);
+    }
+    _answering -= dt;
+    if (frame.catAnswers) {
+      frame.catAnswers = false;
+      _answering = _answerLength;
+      _napIn = math.max(_napIn, 2 * _answerLength);
+      _earIn = 0;
+    }
+    final bool closed = (happy && _stroke > .4) || _nap > 0 || _answering > 0;
     _eyes = glide(_eyes, closed ? 1 : 0, happy ? 18 : (closed ? 4 : 7), dt);
     n['salonChatYeux'] = _eyes;
     n['salonChatClos'] = ((_eyes - .7) / .25).clamp(0, 1).toDouble();

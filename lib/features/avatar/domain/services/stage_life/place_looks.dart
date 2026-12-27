@@ -13,6 +13,9 @@ enum LookEyes {
 
   /// They follow the clock's pendulum.
   pendulum,
+
+  /// Small jumps around it, after a moth.
+  moth,
 }
 
 /// One thing the avatar looks at in a place when nobody speaks to it.
@@ -28,6 +31,7 @@ class PlaceLook {
     this.eyes = LookEyes.still,
     this.eyesX = 0,
     this.eyesY = 0,
+    this.lid = 0,
   });
 
   /// Where it is: x to the right, y down, -1..1.
@@ -49,6 +53,9 @@ class PlaceLook {
   /// where they start from (the values written to the file).
   final LookEyes eyes;
   final double eyesX, eyesY;
+
+  /// How low the eyelids are, 0 (open) to 1 (closed).
+  final double lid;
 
   /// How often it comes, next to the others of its place.
   double get weight => share / ((min + max) / 2);
@@ -102,5 +109,24 @@ placeLooks = <StagePlace, List<PlaceLook>>{
     // the lamp
     PlaceLook(x: .73, y: 0, head: .45, share: .10, min: 3, max: 5),
     PlaceLook(x: 0, y: 0, share: .20, min: 4, max: 8, eyes: LookEyes.viewer),
+  ],
+  StagePlace.livingRoom: <PlaceLook>[
+    // the cat
+    PlaceLook(x: .66, y: .12, head: .55, share: .30, min: 4, max: 9),
+    // the moth around the lamp
+    PlaceLook(
+      x: -.72,
+      y: -.12,
+      head: .42,
+      share: .15,
+      min: 3,
+      max: 6,
+      eyes: LookEyes.moth,
+    ),
+    // the window behind, over the shoulder
+    PlaceLook(x: -.35, y: -.45, head: .45, share: .15, min: 4, max: 8),
+    // nothing: lost in thought
+    PlaceLook(x: .05, y: .40, head: .35, share: .15, min: 6, max: 12, lid: .3),
+    PlaceLook(x: 0, y: 0, share: .25, min: 4, max: 8, eyes: LookEyes.viewer),
   ],
 };

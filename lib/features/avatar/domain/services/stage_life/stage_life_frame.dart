@@ -109,6 +109,12 @@ class StageLifeFrame {
   /// Seconds from the last flash of lightning to its thunder.
   double thunderWait = 0;
 
+  /// The avatar greets the cat, which stays awake to see it.
+  bool catWatched = false;
+
+  /// The cat answers the greeting (until it has).
+  bool catAnswers = false;
+
   /// This frame only.
   final Set<StageLifeEvent> events = <StageLifeEvent>{};
 

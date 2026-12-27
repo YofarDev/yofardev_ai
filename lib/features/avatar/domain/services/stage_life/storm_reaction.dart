@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'face_pose.dart';
+
 /// How much of itself the avatar gives to a strike.
 enum StormSize {
   /// Up at the flash, braced, the start at the clap, a look at the user.
@@ -11,19 +13,6 @@ enum StormSize {
   /// A blink at the clap.
   blink,
 }
-
-/// Where a reaction holds the face. The head and the eyes are -1..1 (x to the
-/// right, y down), [lid] goes from 0 (open) to 1 (closed), [mouth] is a viseme.
-typedef StormPose = ({
-  double headX,
-  double headY,
-  double eyesX,
-  double eyesY,
-  double brow,
-  double lid,
-  int mouth,
-  double stiffness,
-});
 
 // ---- settings (seconds, unless said otherwise)
 // He notices the flash a little late.
@@ -86,12 +75,12 @@ class StormReaction {
   }
 
   /// The face now, or null when the reaction leaves it alone.
-  StormPose? get pose {
+  FacePose? get pose {
     if (!going || _age < _notice) return null;
     final double after = _age - _clapAt;
     return switch (_size) {
       StormSize.blink => null,
-      StormSize.glance => (
+      StormSize.glance => FacePose(
         headX: -.15 * _glanceHead,
         headY: -.26 * _glanceHead,
         eyesX: -.35,
@@ -105,9 +94,9 @@ class StormReaction {
     };
   }
 
-  StormPose _whole(double after) {
+  FacePose _whole(double after) {
     if (after < -_braceBefore) {
-      return (
+      return FacePose(
         headX: -.15,
         headY: -.26,
         eyesX: -.35,
@@ -119,7 +108,7 @@ class StormReaction {
       );
     }
     if (after < 0) {
-      return (
+      return FacePose(
         headX: -.05,
         headY: .12,
         eyesX: 0,
@@ -131,7 +120,7 @@ class StormReaction {
       );
     }
     if (after < _shut) {
-      return (
+      return FacePose(
         headX: 0,
         headY: .28,
         eyesX: 0,
@@ -143,7 +132,7 @@ class StormReaction {
       );
     }
     if (after < _relief) {
-      return (
+      return FacePose(
         headX: -.08,
         headY: -.15,
         eyesX: -.3,
@@ -154,7 +143,7 @@ class StormReaction {
         stiffness: 7,
       );
     }
-    return (
+    return FacePose(
       headX: 0,
       headY: 0,
       eyesX: 0,
