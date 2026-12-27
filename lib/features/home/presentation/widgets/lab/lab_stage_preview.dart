@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/design/design.dart';
 import '../../../../../core/models/avatar_config.dart';
+import '../../../../../core/models/avatar_mood.dart';
 import '../../../../../core/models/avatar_scene.dart';
 import '../../../../../core/models/performance/avatar_prop.dart';
 import '../../../../../core/models/performance/quality_tier.dart';
@@ -364,6 +365,9 @@ class LabRiveStage extends StatelessWidget {
         avatarConfig: const AvatarConfig(),
         scene: scene,
         prop: extras?.prop ?? AvatarProp.none,
+        mood: face == null
+            ? AvatarMood.neutral
+            : LabFace.moodOf(face!) ?? AvatarMood.neutral,
       ),
       phase: talkingState.phase,
       faceOverride: face,

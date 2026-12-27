@@ -85,7 +85,7 @@ def eye(s,m):
     return dict(group='eye_'+s,children=[
         dict(path='white_'+s,d=P(WO,m),morph=dict(shut=P(WC,m)),fill='#E3DCD4'),
         dict(group='inner_'+s,clip='white_'+s,children=[
-            dict(group='pupil_'+s,position=[f(807),1053],bind=dict(x={'from':'gazeX','map':[-1,1,f(807)-24,f(807)+24]},y={'from':'gazeY','map':[-1,1,1053-16,1053+16]}),children=[
+            dict(group='pupil_'+s,position=[f(807),1053],bind=dict(x={'from':'gazeX','map':[-1,1,f(807)-34,f(807)+34]},y={'from':'gazeY','map':[-1,1,1053-26,1053+26]}),children=[
                 dict(ellipse='iris_'+s,size=[80,107],fill='#15120E'),dict(ellipse='glint_'+s,position=[17,-4],size=[18,25],rotation=8,fill='#EDE7E0')]),
             dict(path='shade_'+s,d=P(SH,m),fill='#AFA9A8B0')]),
         dict(path='lash_'+s,d=P(LO,m),morph=dict(shut=P(LC,m)),fill='#120D0B')])
@@ -105,16 +105,25 @@ names=list(V)
 mshapes={k:mouth(*v[:4]) for k,v in V.items()}
 features=lambda kids:dict(group='fs',position=[round(-CX*FX,3),round(HY(0),3)],scale=[FX,FY],children=kids)
 def named(g,n): g=dict(g); g['group']=n; return g
-mouth_g=dict(group='mouth_t',children=[named(features([
-    dict(path='mouth',d=mshapes['sil'],morph={k:v for k,v in mshapes.items() if k!='sil'},fill='#5B211F',stroke=dict(color='#2A1812',width=9,join='round')),
+# The corners bend live (moods), on top of any speech shape: a wide still bone in
+# the middle and a short one past each corner. The automatic weights let the curve
+# handles follow only partly: weights by hand make the ends of a sad mouth wavy.
+MSKIN=dict(bones=['m_mid','m_l','m_r'],weights='auto')
+mouth_bones=[dict(bone='m_mid',position=[MX-99,MY-2],length=198)]+[
+    dict(group=n+'_t',position=[MX,MY-14],bind=dict(rotation={'from':p,'map':[-1,1,-.41*s,.41*s]}),children=[dict(bone=n,position=[-s*200,-22],length=2)])
+    for n,p,s in (('m_l','bendL',1),('m_r','bendR',-1))]
+mouth_g=dict(group='mouth_t',children=[named(features(mouth_bones+[
+    dict(path='mouth',d=mshapes['sil'],morph={k:v for k,v in mshapes.items() if k!='sil'},skin=MSKIN,fill='#5B211F',stroke=dict(color='#2A1812',width=9,join='round')),
     dict(group='mouth_in',clip='mouth',children=[
         dict(ellipse='tongue',position=[MX,MY+60],size=[190,90],fill='#CF6F63'),
         dict(rect='teeth',position=[MX,MY-40],size=[300,60],radius=[0,0,16,16],fill='#F3ECE1')]),
-    dict(path='mouth_line',d=mshapes['sil'],morph={k:v for k,v in mshapes.items() if k!='sil'},stroke=dict(color='#2A1812',width=9,join='round')),
+    dict(path='mouth_line',d=mshapes['sil'],morph={k:v for k,v in mshapes.items() if k!='sil'},skin=MSKIN,stroke=dict(color='#2A1812',width=9,join='round')),
     dict(path='lip',d=f'M{MX-30} 1567 Q{MX} 1571 {MX+30} 1567',stroke=dict(color='#2A1812',width=8,cap='round'))]),'fs_mouth')])
 # ---- head
 def brow(s):
-    n,b=fimg('brow-'+s); return dict(group='brow_g_'+s,position=n['position'],bind=dict(y={'from':'brow','map':[-1,1,n['position'][1]+7,n['position'][1]-11]},rotation={'from':'brow','map':[-1,1,(.12 if s=='l' else -.12),(-.07 if s=='l' else .07)]}),children=[{**n,'position':[0,0]}])
+    n,b=fimg('brow-'+s); return dict(group='brow_g_'+s,position=n['position'],bind=dict(y={'from':'brow','map':[-1,1,n['position'][1]+7,n['position'][1]-11]},rotation={'from':'brow','map':[-1,1,(.12 if s=='l' else -.12),(-.07 if s=='l' else .07)]}),children=[
+        # browTilt: + lifts the inner ends (worry), - drops them (anger)
+        dict(group='brow_tilt_'+s,bind=dict(rotation={'from':'browTilt','map':[-1,1,(.30 if s=='l' else -.30),(-.30 if s=='l' else .30)]}),children=[{**n,'position':[0,0]}])])
 hat=img('noel-hat',PX,PY)
 head=dict(group='head',position=[PX,PY],bind=dict(rotation={'from':'roll','map':[-1,1,-.244,.244]}),children=[
     dict(bone='turn_mid',length=40),dict(group='jaw_t',children=[dict(bone='jaw',length=20)]),dict(group='jaw_tf',children=[dict(bone='jaw_f',length=20)]),dict(bone='turn_front',length=40),dict(bone='turn_back',length=40),dict(bone='turn_edge',length=40),
@@ -201,7 +210,7 @@ sm=dict(Main=dict(layers=[loop('Breathe','breathe'),loop('Clouds','drift'),loop(
   dict(name='Outfit',entry='plain',states=dict(plain='noel_off',noel='noel_on'),transitions=[{'from':'plain','to':'noel','when':'noel'},{'from':'noel','to':'plain','when':'!noel','mix':'0.2s'}])]))
 num=lambda d=0:dict(type='number',default=d); flag=dict(type='bool',default=False)
 scene=dict(artboard='Main',size=[W,H],background='#0B0F1A',
-  viewModel=dict(name='Ghibli',properties=dict(lookX=num(),lookY=num(),roll=num(),gazeX=num(),gazeY=num(),blink=num(-1),brow=num(),viseme=num(),parallax=num(),zoom=num(1),camX=num(W/2),camY=num(H/2),wave=flag,noel=flag)),
+  viewModel=dict(name='Ghibli',properties=dict(lookX=num(),lookY=num(),roll=num(),gazeX=num(),gazeY=num(),blink=num(-1),brow=num(),browTilt=num(),bendL=num(),bendR=num(),viseme=num(),parallax=num(),zoom=num(1),camX=num(W/2),camY=num(H/2),wave=flag,noel=flag)),
   nodes=nodes,animations=anims,joysticks=[dict(name='look',x='turn',y='nod',bind=dict(x='lookX',y='lookY')),dict(name='lids',x='blink',bind=dict(x='blink'))],stateMachines=sm)
 # gen_feu.py imports this module and writes the final scene
 print('ok',len(names))

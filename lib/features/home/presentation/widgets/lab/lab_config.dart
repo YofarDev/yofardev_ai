@@ -551,6 +551,11 @@ abstract final class LabFace {
     );
   }
 
+  /// The mood whose preset [face] wears, or null.
+  static AvatarMood? moodOf(FaceFrame face) => AvatarMood.values
+      .where((AvatarMood mood) => hasMood(face, mood))
+      .firstOrNull;
+
   /// Whether [face] wears [mood]'s AU preset and side offsets.
   static bool hasMood(FaceFrame face, AvatarMood mood) {
     final ({ActionUnitSides left, ActionUnitSides right}) sides = sidesForMood(

@@ -4,7 +4,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 
 ## Contents
 
-[The Ghibli stage](#the-ghibli-stage-contract-v25) ·
+[The Ghibli stage](#the-ghibli-stage-contract-v26) ·
 [Basics](#basics) ·
 [Home stage](#home-stage) ·
 [Scene colours and theme](#scene-colours-and-theme) ·
@@ -24,7 +24,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 [Accessibility](#accessibility) ·
 [UI lab](#ui-lab-debug-builds)
 
-## The Ghibli stage (contract v25)
+## The Ghibli stage (contract v26)
 
 **What Home and the lab show since December 2026.** The rest of this page describes the older vector stage where it talks about `avatar.riv`, `scenes/*.riv`, the wardrobe, the camera's parallax, journeys, thresholds, NPCs, drags and weather: that code is still in the repository, but nothing on Home uses it.
 
@@ -35,6 +35,7 @@ How the app drives the Rive avatar and scenes. Names shared with the `.riv` file
 - The small living details (birds, drops, dust, breathing leaves…) are loops inside the file (`rive/ghibli/modules/88_details.py`), the one exception to "no logic": `StageLife` only writes `vivant`, 0 under reduced motion. `CostumeLife` times the glints: `lunettes_reflet` on the glasses, `tenue_reflet` on RoboCop's chest and Batman's emblem.
 - A change of place is a cross-fade in the file. DI passes `thresholdJourneys: false` to `AvatarCubit`; the hold ends at `onSceneShown`.
 - Gestures: `wave` is drawn; `nod`, `headshake`, `think`, `laugh` are head moves. Any other ends at once, and all of them answer `gesture_done`.
+- Moods: `MoodFace` (`stage_life/mood_life.dart`) is the table, one face per `AvatarMood`: brows and their tilt, eyelids, eyes, head, corners of the mouth, silent mouth. `MoodLife` eases from one to the next. In speech the mouth's shape, the head and the eyes belong to the speech; corners, brows and eyelids stay the mood's. A finger leads the head and the eyes. No yawn, pout or raised brows over a mood. The AU presets below no longer draw anything here: only `FacePerformer.browBeat` is added to the brows.
 - Touches at the campfire: the fire flares, a rub stirs the embers, the owl turns its head and hoots. The avatar reacts to both.
 - In the mountain hut (`HutLife`), the fire flares, the kettle swings and lets out steam, and the window calls a gust: snow outside, a draught on the flame. The LLM can call `flare` and `gust` there. On a phone the place slides to show its hearth: `cadreFor(size, place)`.
 - Touches in the living room: the lamp goes on or off (so do the `lightsOn` and `lightsOff` events) and the light on the avatar follows; the cat purrs. The lamp keeps its state when the place changes, not when the app restarts.

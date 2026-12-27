@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../../../../core/models/avatar_config.dart';
 import '../../../../../core/models/avatar_gesture.dart';
+import '../../../../../core/models/avatar_mood.dart';
 import 'avatar_life.dart';
 import 'beach_life.dart';
 import 'cafe_life.dart';
@@ -13,6 +14,7 @@ import 'greenhouse_life.dart';
 import 'hut_life.dart';
 import 'library_life.dart';
 import 'living_room_life.dart';
+import 'mood_life.dart';
 import 'owl_life.dart';
 import 'ship_life.dart';
 import 'stage_life_frame.dart';
@@ -23,6 +25,7 @@ import 'train_life.dart';
 /// [speaking] is true or a head target holds.
 class StageActing {
   const StageActing({
+    this.mood = AvatarMood.neutral,
     this.speaking = false,
     this.held = false,
     this.yaw = 0,
@@ -34,6 +37,9 @@ class StageActing {
     this.viseme = 0,
     this.blinkSerial = 0,
   });
+
+  /// Gives the face its pose ([MoodFace]).
+  final AvatarMood mood;
 
   /// The avatar talks (its mouth belongs to the speech).
   final bool speaking;
@@ -47,6 +53,8 @@ class StageActing {
   final double roll;
   final double gazeX;
   final double gazeY;
+
+  /// Added to the mood's brows (the beats of the speech).
   final double brow;
 
   /// `Viseme.index`.
@@ -61,6 +69,9 @@ const double _fadeSpeed = 6, _fadeDone = .005;
 // How fast the acting takes over and gives back.
 const double _speakSpeed = 6, _headSpeed = 5, _fingerSpeed = 8;
 const double _idleWhileActing = .15;
+// The file's eyes go further than idle and acting ask for: only a mood looks
+// that far away.
+const double _gazeX = 24 / 34, _gazeY = 16 / 26;
 // The blink the speech asks for.
 const double _blinkClose = .07, _blinkOpen = .12;
 const Set<StageSound> _campfireSounds = <StageSound>{
@@ -127,6 +138,7 @@ class StageLife {
 
   final List<StageLifePart> _campfire;
   final AvatarLife _avatar;
+  final MoodLife _mood = MoodLife();
   final HutLife _hut;
   final LivingRoomLife _room;
   final TrainLife _train;
@@ -160,9 +172,9 @@ class StageLife {
   double _fire = 0, _ground = 0, _rim = 0, _red = 0, _green = 0, _blue = 0;
 
   // ---- acting
-  double _speakWeight = 0, _headWeight = 0;
+  double _speakWeight = 0, _headWeight = 0, _moodWeight = 1;
   // Last asked head, kept while the weight fades out.
-  double _yaw = 0, _pitch = 0, _roll = 0, _gazeX = 0, _gazeY = 0;
+  double _yaw = 0, _pitch = 0, _roll = 0, _eyesX = 0, _eyesY = 0;
   int? _blinkSerial;
   double _blinkAge = _blinkClose + _blinkOpen;
 
@@ -206,7 +218,10 @@ class StageLife {
         ..advance(_frame);
     }
     _frame.lampLook = _lampLookOf(_place);
-    _avatar.advance(_frame);
+    _mood.step(step, acting.mood, calm: reduceMotion);
+    _avatar
+      ..moody = !_mood.isNeutral
+      ..advance(_frame);
     _frame.end();
     _steadyFire(step);
     _act(step, acting);
@@ -395,24 +410,48 @@ class StageLife {
       _yaw = acting.yaw;
       _pitch = acting.pitch;
       _roll = acting.roll;
-      _gazeX = acting.gazeX;
-      _gazeY = acting.gazeY;
+      _eyesX = acting.gazeX;
+      _eyesY = acting.gazeY;
     }
 
+    // A finger or a touch leads the head and the eyes, whatever the mood.
+    _moodWeight = glide(
+      _moodWeight,
+      _avatar.follows ? 0 : 1,
+      _avatar.follows ? _fingerSpeed : _headSpeed,
+      dt,
+    );
+
     final Map<String, double> n = _frame.numbers;
+    final MoodFace mood = _mood.now;
     final double w = _headWeight;
+    // The mood's head and eyes give way to the ones the acting asks for.
+    final double posed = _moodWeight * (1 - w);
     double mix(double idle, double asked) => idle + (asked - idle) * w;
-    final double scale = reduceMotion ? _stillIdle : 1;
+    final double scale =
+        (reduceMotion ? _stillIdle : 1) *
+        (1 + (mood.idleHead - 1) * _moodWeight);
+    final double eyes = 1 + (mood.idleGaze - 1) * _moodWeight;
     final double idleX = n['lookX']! * scale;
     final double idleY = n['lookY']! * scale;
     // The rig's y is down positive, the acting's pitch is up positive.
-    n['lookX'] = mix(idleX, _yaw) + _idleWhileActing * w * idleX;
-    n['lookY'] = mix(idleY, -_pitch) + _idleWhileActing * w * idleY;
-    n['roll'] = mix(n['roll']!, _roll);
-    n['gazeX'] = mix(n['gazeX']!, _gazeX);
-    n['gazeY'] = mix(n['gazeY']!, -_gazeY);
-    n['brow'] = n['brow']! * (1 - .7 * _speakWeight) + acting.brow;
-    if (acting.speaking) n['viseme'] = acting.viseme.toDouble();
+    n['lookX'] =
+        mix(idleX, _yaw) + _idleWhileActing * w * idleX + mood.yaw * posed;
+    n['lookY'] =
+        mix(idleY, -_pitch) + _idleWhileActing * w * idleY + mood.nod * posed;
+    n['roll'] = mix(n['roll']! * scale, _roll) + mood.roll * posed;
+    n['gazeX'] = mix(n['gazeX']! * eyes, _eyesX) * _gazeX + mood.gazeX * posed;
+    n['gazeY'] = mix(n['gazeY']! * eyes, -_eyesY) * _gazeY + mood.gazeY * posed;
+    n['brow'] = n['brow']! * (1 - .7 * _speakWeight) + mood.brow + acting.brow;
+    n['browTilt'] = mood.browTilt;
+    n['bendL'] = mood.bendL;
+    n['bendR'] = mood.bendR;
+    n['blink'] = math.max(n['blink']!, mood.lid);
+    if (acting.speaking) {
+      n['viseme'] = acting.viseme.toDouble();
+    } else if (!_mood.isNeutral) {
+      n['viseme'] = _mood.mouth.index.toDouble();
+    }
     _actBlink(dt, acting.blinkSerial);
   }
 
@@ -457,8 +496,8 @@ class StageLife {
     _write('lookX', _total.lookX);
     _write('lookY', _total.lookY);
     _write('roll', _total.roll);
-    _write('gazeX', _total.gazeX);
-    _write('gazeY', _total.gazeY);
+    _write('gazeX', _total.gazeX * _gazeX);
+    _write('gazeY', _total.gazeY * _gazeY);
     _write('brow', _total.brow);
     if (reduceMotion) _frame.numbers['roll'] = 0;
   }
