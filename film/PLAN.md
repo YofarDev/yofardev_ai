@@ -1,37 +1,71 @@
-# Yofardev AI — portfolio film
+# Yofardev AI: showcase film, drawn stage (GATE 1: the owner approves this before any capture)
 
-16:9, 1920×1080, 60 fps, 122.5 s. Every frame of the app is the real macOS
-app (debug build, ultra tier) recorded at 60 fps by a screen capture of its
-window; the voice is the app's own on-device Phonon (Trevor); the
-score is original (composed in `music/compose.py`, rendered with fluidsynth +
-MuseScore_General, mastered with pedalboard) and cut to the picture: 96 BPM,
-one bar = 2.5 s = 150 frames.
+16:9, 1920×1080, 60 fps, 48 bars at 96 BPM = 120 s. In English. Every frame of the
+app is the real app (macOS window) recorded live; the voice is its own on-device
+Phonon (Trevor), the sounds are its own. Replies, weather and news are scripted.
+It replaces the November 2026 film, which shows the vector avatar. No footage is reused.
 
-## Concept
+## Audience and story
 
-"Most AI assistants live in a text box. This one has a home." The film is one
-evening with the avatar, in the app's own storybook-night look (ink
-`#16121D`, Fraunces + Manrope, scene accents): it listens, it talks, it does
-things, it dresses up, it takes you places, its world is alive, it is built
-properly, it says goodnight.
+- **Who**: developers and curious people landing on the GitHub README, often muted at first.
+- **Idea**: "Somebody lives in this app." You can touch his world, and he takes you through it.
+- **First three seconds**: a tap on the living-room lamp. The room goes dark, and so does his face.
+- **Early proof**: at 13 s he waves, speaks, and his face follows what is said.
+- **Peak**: one uncut take. "Show me what you can do." In a single reply he changes place,
+  mood and costume mid-sentence.
+- **Quiet beat**: the library in the storm, no music, before the peak.
+- **Ending**: goodnight by the fire, then the wordmark, "Open source" and the repository address.
 
-## Beats (as cut: 49 bars, 122.5 s)
+## Art direction
 
-| Bars | Section | Footage |
+| Decision | Choice |
+|---|---|
+| Palette, type | Ink `#16121D`, the current place's accent; Fraunces (display), Manrope (labels), both bundled in the app |
+| Framing | A plain phone frame, large; tight crops on the hand-drawn details; the place's own colours blurred behind |
+| Signature move | The frame's light follows the scene: lamp off, the whole picture dims |
+| Motion | Cuts on touches and words. Slow pushes. One whole-picture hit (the lightning) |
+| Sound | The app's ambiences and touch sounds lead; score light, silent in the library, full in the tour |
+| Muted | Lamp, faces, touches and the tour read without sound; his lines are the app's own captions |
+
+## Beats (48 bars, 120 s)
+
+| Bars | Time | Section → music role | What we see | On-screen text | Run |
+|---|---|---|---|---|---|
+| 1–3 | 0:00 | cold → intro | Tap: lamp off, his face goes dark. Tap: light again | "Somebody lives in this app." | `lamp` |
+| 4–5 | 0:07 | title → hit | Wordmark over the lit room | "Yofardev AI" | `lamp` |
+| 6–11 | 0:12 | listen → verse | He is greeted, waves, speaks; then good news and bad news: the face changes | "He talks." / "He takes it personally." | `hello` |
+| 12–16 | 0:27 | tools → verse2 | A question about Tokyo's weather: tool chip, spoken answer | "He looks things up." | `weather` |
+| 17–23 | 0:40 | touch → groove | Quick cuts, one touch each: owl, kettle, train curtain, café window, gull, squirrel, greenhouse plant | "Go on, touch things." | `touch_*` |
+| 24–27 | 0:57 | storm → breakdown | Library at night. Rain, the pendulum, him. Lightning, then thunder | none | `storm` |
+| 28–39 | 1:07 | tour → build, climax | "Show me what you can do." One uncut take | "One reply. One take." | `tour` |
+| 40–43 | 1:37 | hood → verse | The painting comes apart into its real layers; facts | "Hand-drawn. Ten places." / "Voice on the device." / "Any LLM you like." | layers |
+| 44–48 | 1:47 | finale → finale | Campfire: "Goodnight." End card on the last chord | "Open source" + repository address | `goodnight` |
+
+## Lines
+
+| Run | User | He says |
 |---|---|---|
-| 1–4 | Cold open: "Most AI assistants live in a text box." The box types, swells into the phone: "This one has a *home*." | `film_hello` idle (cat poked) |
-| 5–6 | Title hit: Yofardev AI, light streak | `film_hello`, blurred |
-| 7–11 | It listens (gaze on the caret, lean) · it talks (wave, voice, lip-sync callouts) | `film_hello` turn 1 |
-| 12–20 | Real tools, acted out: Tokyo weather (tablet), the news (paper); typing at 1.8× | `film_hello` turns 2–3 |
-| 21–26 | It dresses up: four dimmed empty rooms light up one by one as each costume walks in, speaks (Batman and RoboCop through their voice effects) and does its signature move | `film_wardrobe` |
-| 27–32 | Ask for the beach, go there: the pop-up book | `wow3` |
-| 33–40 | The world: ten scenes, residents, four thresholds, drags, weather/clock | `scene` ×10, `tour`, `wow1`, `wow3`, `film_goodnight` |
-| 41–43 | Under the hood: numbers, stack, the real source scrolling behind | — |
-| 44–49 | Goodnight on the beach, end card on the last chord | `film_goodnight` |
+| `hello` 1 | Hey, anyone home? | Oh, hi! Come in, I was just talking to the cat. |
+| `hello` 2 | I got the job! | You did? That's wonderful! |
+| `hello` 3 | But I broke your mug. | Oh. Not the blue one. |
+| `weather` | Do I need an umbrella in Tokyo? | Eighteen degrees and light rain. So, yes. |
+| `tour` | Show me what you can do. | (library) Come in, it's pouring. (lightning, surprised) Did you see that? (Batman) I am the night. (hoodie, beach) Too dark? Let's try the beach. (spaceship, Singularity) Or somewhere further. (hoodie, campfire) And back home. |
+| `goodnight` | Goodnight! | (wave) Goodnight. I'll keep the fire going. |
 
-## Swapping the music
+## Capture
 
-`music/score.wav` is the only music input (`tools/mixfilm.py` reads it). A
-replacement follows `music/sections.json`: 96 BPM, 2.5 s bars, soft intro
-0–10 s, hit at 10 s, light groove 15–65 s, build 65–80 s, climax 80–100 s,
-breakdown 100–107.5 s, resolve with the last chord at ~115 s. See README.md.
+Backend: macOS window, proven on this app. The harness (`integration_test/wow_capture_test.dart`)
+drives the old vector scenes: it is rewritten for `RiveStageView` (touch zones, stage events,
+no journeys or drags) and must survive the removal of the old avatar.
+About 13 runs, one free 1920×1080 display, roughly 30 minutes.
+
+Must be in `main` before the captures: moods, the calm library, the new spaceship sky, the
+repainted details, and **changes of place, mood and costume within a reply** (the tour needs them).
+Not promised on screen: held props, other clothes, seasons, weather outside. They are not drawn.
+
+## Music
+
+`storybook` score, new section map, same 96 BPM. Quiet: bars 1–3 and 24–27. Loud: 28–39.
+Suno-style prompt for a drop-in: *"warm hand-drawn animation score, 96 BPM, D major, felt piano,
+pizzicato strings, clarinet, light brushes, near silence at 0:57, joyful full strings from 1:07,
+soft resolve at 1:47, instrumental"*.
