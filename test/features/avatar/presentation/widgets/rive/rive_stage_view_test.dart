@@ -5,6 +5,7 @@ import 'package:yofardev_ai/core/models/avatar_config.dart';
 import 'package:yofardev_ai/core/models/avatar_gesture.dart';
 import 'package:yofardev_ai/core/models/avatar_scene.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/stage_life_frame.dart';
+import 'package:yofardev_ai/features/avatar/presentation/bloc/avatar_state.dart';
 import 'package:yofardev_ai/features/avatar/presentation/widgets/rive/rive_stage_view.dart';
 
 import '../../../../../support/stage_harness.dart';
@@ -60,6 +61,30 @@ void main() {
     await stage.frames(tester, 3);
     expect(stage.heard.props, isEmpty);
   });
+
+  for (final (AvatarScene scene, bool idle, bool turns)
+      in <(AvatarScene, bool, bool)>[
+        (AvatarScene.library, true, false),
+        (AvatarScene.library, false, true),
+        (AvatarScene.campfire, true, true),
+      ]) {
+    testWidgets('${scene.name}: ${idle ? 'an idle glance' : 'a tool'} '
+        '${turns ? 'turns' : 'does not turn'} the head', (
+      WidgetTester tester,
+    ) async {
+      final AvatarState rest = stageState(scene: scene);
+      await stage.mount(tester, state: rest);
+      await tester.pumpWidget(
+        stage.app(rest.copyWith(headTarget: HeadTarget(.6, -.5, idle: idle))),
+      );
+      await stage.frames(tester, 36);
+      expect(
+        stage.key.currentState!.numberValue('lookX'),
+        turns ? greaterThan(.3) : lessThan(.15),
+      );
+      await stage.drain(tester);
+    });
+  }
 
   testWidgets('every costume reaches the file, which has every name written', (
     WidgetTester tester,

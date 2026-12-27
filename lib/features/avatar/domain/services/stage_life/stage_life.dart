@@ -182,7 +182,9 @@ class StageLife {
     StageActing acting = const StageActing(),
   }) {
     final double step = dt.clamp(0, .1).toDouble();
-    _frame.begin(step);
+    _frame
+      ..begin(step)
+      ..place = place;
     if (reduceMotion) {
       _frame.wind = _stillWind;
       _frame.numbers['vent'] = _stillWind;

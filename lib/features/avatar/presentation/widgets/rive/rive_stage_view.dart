@@ -14,6 +14,7 @@ import '../../../domain/models/face_frame.dart';
 import '../../../domain/models/head_pose.dart';
 import '../../../domain/services/face_performer.dart';
 import '../../../domain/services/head_motion_solver.dart';
+import '../../../domain/services/stage_life/place_looks.dart';
 import '../../../domain/services/stage_life/stage_life.dart';
 import '../../../domain/services/stage_life/stage_life_frame.dart';
 import '../../bloc/avatar_state.dart';
@@ -527,9 +528,7 @@ class RiveStageViewState extends State<RiveStageView>
       place: _nextPlace(),
       acting: StageActing(
         speaking: speaking,
-        held:
-            widget.avatarState.headTarget != HeadTarget.zero ||
-            widget.avatarState.headTarget.reading,
+        held: _headHeld,
         yaw: _turn(pose.yaw),
         pitch: _turn(pose.pitch + face.nodPitch),
         roll: face.roll.clamp(-1.0, 1.0),
@@ -547,6 +546,13 @@ class RiveStageViewState extends State<RiveStageView>
     );
     _write(frame);
     _report(frame);
+  }
+
+  /// A place with its own looks keeps the head from the idle ladder.
+  bool get _headHeld {
+    final HeadTarget target = widget.avatarState.headTarget;
+    if (target.idle && placeLooks.containsKey(_place)) return false;
+    return target != HeadTarget.zero;
   }
 
   /// The place to go to: the wanted one, or while its pictures load, the one

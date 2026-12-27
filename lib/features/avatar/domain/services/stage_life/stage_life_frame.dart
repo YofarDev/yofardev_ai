@@ -82,6 +82,9 @@ class StageLifeFrame {
   double dt = 0;
 
   // ---- inputs
+  /// The place the avatar is in or on its way to.
+  StagePlace place = StagePlace.campfire;
+
   /// Where the user makes the avatar look, -1..1 (0, 0: nobody touches).
   double fingerX = 0;
   double fingerY = 0;

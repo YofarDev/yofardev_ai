@@ -172,6 +172,7 @@ class AvatarCubit extends Cubit<AvatarState>
       intent.gaze,
       activeTool: intent.activeTool,
       prop: intent.prop,
+      idle: intent.idleStage > 0,
     );
     if (target != state.headTarget ||
         intent.prop != state.prop ||

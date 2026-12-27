@@ -2,7 +2,12 @@
 /// of `rive/CONTRACT.md` (both −1..1; +yaw turns toward the viewer's right,
 /// +pitch looks up).
 class HeadTarget {
-  const HeadTarget(this.yaw, this.pitch, {this.reading = false});
+  const HeadTarget(
+    this.yaw,
+    this.pitch, {
+    this.reading = false,
+    this.idle = false,
+  });
 
   /// Facing the viewer.
   static const HeadTarget zero = HeadTarget(0, 0);
@@ -14,19 +19,24 @@ class HeadTarget {
   /// reading saccades on top of the held look.
   final bool reading;
 
+  /// True for a look that only passes the time (the idle ladder's glances and
+  /// its prop). A place with its own looks (`placeLooks`) ignores it.
+  final bool idle;
+
   @override
   bool operator ==(Object other) =>
       other is HeadTarget &&
       other.yaw == yaw &&
       other.pitch == pitch &&
-      other.reading == reading;
+      other.reading == reading &&
+      other.idle == idle;
 
   @override
-  int get hashCode => Object.hash(yaw, pitch, reading);
+  int get hashCode => Object.hash(yaw, pitch, reading, idle);
 
   @override
   String toString() =>
-      'HeadTarget(yaw: $yaw, pitch: $pitch, reading: $reading)';
+      'HeadTarget(yaw: $yaw, pitch: $pitch, reading: $reading, idle: $idle)';
 }
 
 /// The six head-rig numbers written to `AvatarVM` each frame.
