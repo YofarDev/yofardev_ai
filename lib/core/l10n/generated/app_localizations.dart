@@ -1589,6 +1589,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call a gust of snow'**
   String get stagePropGust;
+
+  /// No description provided for @stagePropSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring up the sun'**
+  String get stagePropSun;
 }
 
 class _AppLocalizationsDelegate

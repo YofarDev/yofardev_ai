@@ -94,7 +94,9 @@ class RiveStageView extends StatefulWidget {
         },
         StagePlace.deepSpace: <StageTouch, Rect>{
           StageTouch.lamp: Rect.fromLTRB(150, 120, 225, 350),
-          StageTouch.planet: Rect.fromLTRB(226, 130, 645, 530),
+          // the horizon first, then the sky above it
+          StageTouch.sun: Rect.fromLTRB(170, 430, 645, 560),
+          StageTouch.planet: Rect.fromLTRB(226, 130, 645, 430),
         },
         StagePlace.greenhouse: <StageTouch, Rect>{
           StageTouch.lamp: Rect.fromLTRB(560, 170, 745, 430),

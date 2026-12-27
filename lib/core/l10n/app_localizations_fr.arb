@@ -248,5 +248,6 @@
   "stagePropWater": "Toucher l’eau",
   "stagePropStorm": "Appeler un éclair",
   "stagePropKettle": "Pousser la bouilloire",
-  "stagePropGust": "Appeler une bourrasque"
+  "stagePropGust": "Appeler une bourrasque",
+  "stagePropSun": "Faire lever le soleil"
 }

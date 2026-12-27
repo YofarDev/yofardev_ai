@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rive/rive.dart' show Factory;
@@ -125,18 +127,33 @@ class StageHarness {
     return size.center(Offset.zero) + (art - centre) * k;
   }
 
+  /// Closes the stage, which stops the loading and freeing of its pictures (one
+  /// at a time, dozens for some places).
+  ///
   /// Lets the pictures still being decoded arrive, then empties the static list
   /// Rive's Flutter factory keeps them in. The next file waits for that list,
   /// and a future made in this test's fake zone never answers in another one.
+  ///
+  /// Never awaited with the clock stopped: on a busy machine a picture still
+  /// being decoded would then hang the test until its ten-minute timeout.
   Future<void> drain(WidgetTester tester) async {
-    for (int i = 0; i < 30; i++) {
+    await tester.pumpWidget(const SizedBox.shrink());
+    bool drained = false;
+    for (int i = 0; i < 1000 && !(drained && i >= 30); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 5)),
       );
       await tester.pump(const Duration(milliseconds: 33));
+      if (i == 29) {
+        unawaited(
+          Factory.flutter
+              // ignore: invalid_use_of_internal_member
+              .completedDecodingFile(true)
+              .then((_) => drained = true),
+        );
+      }
     }
-    // ignore: invalid_use_of_internal_member
-    await Factory.flutter.completedDecodingFile(true);
+    expect(drained, isTrue, reason: 'pictures still being decoded');
   }
 
   /// Goes to [scene] and waits for its pictures and for the cross-fade.

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/beach_life.dart';
 import 'package:yofardev_ai/features/avatar/domain/services/stage_life/cafe_life.dart';
@@ -166,15 +168,24 @@ final List<_Case> _places = <_Case>[
         'vaisseauEtoiles',
         'vaisseauNuages',
         'vaisseauMeteore',
-        'vaisseauMeteoreT',
         'vaisseauNavette',
+        'vaisseauNavetteY',
+        'vaisseauSoleil',
+        'vaisseauSoleilX',
+        'vaisseauSoleilY',
+        'vaisseauEclat',
+        'vaisseauBond',
+        'vaisseauTraits',
         'vaisseauLampes',
         'vaisseauNuit',
         'vaisseauRadio',
       ]),
+      'vaisseauMeteoreImage': (0, 19),
+      'vaisseauMeteoreX': (-35, 35),
+      'vaisseauJet': (0, 7),
       'vaisseauChaine': (-.2, .2),
       'vaisseauChaineY': (0, 15),
-      'vaisseauFougere': (-.04, .04),
+      'vaisseauFougere': (-.05, .05),
     },
     sounds: <StageTouch, StageSound>{
       StageTouch.lamp: StageSound.click,
@@ -515,6 +526,43 @@ void main() {
       expect(f.numbers['vaisseauNavette'], 0);
       _run(ship, frame: f, frames: 30, touch: StageTouch.planet);
       expect(f.numbers['vaisseauNavette'], greaterThan(0));
+    });
+
+    test('the sun comes up, warms the avatar and goes down again', () {
+      final ShipLife ship = ShipLife(3);
+      final StageLifeFrame f = _run(ship, frames: 30);
+      final int usual = ship.lit;
+      _run(ship, frame: f, frames: 60 * 12, touch: StageTouch.sun);
+      expect(f.numbers['vaisseauSoleil'], greaterThan(.9));
+      expect(f.numbers['vaisseauSoleilX'], closeTo(.5, .02));
+      expect(ship.lit, isNot(usual));
+      _run(ship, frame: f, frames: 60 * 13);
+      expect(f.numbers['vaisseauSoleil'], 0);
+      expect(ship.lit, usual);
+    });
+
+    test('under reduced motion it only comes when asked, and holds still', () {
+      final ShipLife ship = ShipLife(3)..calm = true;
+      final StageLifeFrame f = _run(
+        ship,
+        frames: 60 * 60,
+        check: (StageLifeFrame f, int _) =>
+            expect(f.numbers['vaisseauSoleil'], 0),
+      );
+      final Set<double?> places = <double?>{};
+      double most = 0;
+      _run(
+        ship,
+        frame: f,
+        frames: 60 * 20,
+        touch: StageTouch.sun,
+        check: (StageLifeFrame f, int _) {
+          places.add(f.numbers['vaisseauSoleilX']);
+          most = math.max(most, f.numbers['vaisseauSoleil']!);
+        },
+      );
+      expect(places, hasLength(1));
+      expect(most, 1);
     });
 
     test('the rush carries the stars; not under reduced motion', () {

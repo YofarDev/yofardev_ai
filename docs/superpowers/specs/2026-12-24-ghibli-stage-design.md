@@ -20,7 +20,7 @@ the new stage replaces the old one in the app.
 | Café, rainy evening | `cafe` | rain, people in the street, steam, a cat asleep; the window fogs up and a finger wipes it; touch the machine for an espresso |
 | Beach | `beach` | clouds, waves that wet the sand, birds far away, a gull; touch the gull (it flies off and comes back) or the sea |
 | Forest cabin | `forestCabin` | wind in the branches, rays of sun, falling leaves, birds, a squirrel; touch the squirrel (it runs away) or the branch (leaves fall) |
-| Spaceship | `deepSpace` | a planet and its clouds, meteors, a shuttle, a radio, a fern; touch the lamp on its chain (day or night in the cabin) or the porthole (the shuttle goes by) |
+| Spaceship | `deepSpace` | a planet and its clouds under the Milky Way, an aurora, meteors, a shuttle, a radio, a fern; now and then the sun rises over the horizon and lights the cabin and the avatar; touch the lamp on its chain (day or night in the cabin), the horizon (the sun rises) or the sky (a meteor, then the shuttle while one falls) |
 | Greenhouse in the rain | `greenhouse` | mist, ivy, big leaves, drops in a basin, a butterfly; touch the bulb, the plant or the water |
 
 Every one of these last six rests under reduced motion: no flash, nobody passing, small sways.
@@ -74,7 +74,7 @@ greenhouse. The exact range of each is checked by `places_life_test.dart`.
 | Café `bgCafe` | `cafeNuagesA`, `cafeNuagesB` (phases), `cafePassant` (where the passer-by is), `cafePassantPas`, `cafeBuee0` to `23` (the fog, one square each), `cafeTasse`, `cafeCoule`, `cafePlein`, `cafeServie`, `cafeFumet`, `cafeVapeur` (the espresso), `cafeChatSouffle`, `cafeLampes`, `cafeReverbere` |
 | Beach `bgPlage` | `plageNuagesA` to `C` (phases), `plageVague` (0..1.5), `plageVagueB`, `plageMouille` (wet sand), `plageOiseaux`, `plageMouette` (1 on its post), `plageMouetteTete`, `plageMouetteCorps`, `plageVol` (1 in flight), `plageVolX`, `plageVolY` (px), `plageVolTaille`, `plageVolSens`, `plageVolPente`, `plageAiles` |
 | Forest `bgForet` | `foretVentA` to `C` (sways, signed), `foretRayonA`, `foretRayonB`, `foretTaches`, `foretPoussiere`, `foretLampe`, `foretOiseaux`, `foretFeuille0` to `9` + `X`, `Y`, `R`, `T` (the falling leaves), `foretEcureuil`, and + `X`, `Y`, `R`, `Pose` (0, 1, 2), `Sens`, `Queue`, `Souffle` |
-| Spaceship `bgVaisseau` | `vaisseauNuit` (the cabin's lamps out), `vaisseauLampes`, `vaisseauEtoiles`, `vaisseauNuages` (phase), `vaisseauMeteore`, `vaisseauMeteoreT`, `vaisseauNavette` (where the shuttle is), `vaisseauChaine` (radians), `vaisseauChaineY` (px), `vaisseauFougere` (radians), `vaisseauRadio` |
+| Spaceship `bgVaisseau` | `vaisseauNuit` (the cabin's lamps out), `vaisseauLampes`, `vaisseauEtoiles`, `vaisseauNuages` (phase), `vaisseauMeteore`, `vaisseauMeteoreImage` (0 to 19), `vaisseauMeteoreX` (px), `vaisseauNavette`, `vaisseauNavetteY` (where the shuttle is), `vaisseauJet` (0 to 7), `vaisseauSoleil`, `vaisseauSoleilX`, `vaisseauSoleilY`, `vaisseauEclat` (the sun), `vaisseauBond`, `vaisseauTraits` (the rush), `vaisseauChaine` (radians), `vaisseauChaineY` (px), `vaisseauFougere` (radians), `vaisseauRadio` |
 | Greenhouse `bgSerre` | `serreAmpoule` (the bulb), `serreLampe`, `serreBrumeA`, `serreBrumeB`, `serreLierre` (-1..1), `serreFeuilleA` to `C`, `serrePot` (radians), `serreGoutte`, `serreGoutteY`, `serreOndeA`, `serreOndeB` (the drop and its rings), `serrePapillonX`, `Y` (px), `R`, `serreAiles` |
 
 Costumes (the costume's life writes these): `tenue_corps` (0 the hoodie, 1 Batman, 2
