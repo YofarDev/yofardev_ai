@@ -108,7 +108,7 @@ class Calques:
     def __init__(self, lieu, boites):
         self.lieu, self.fichier, self.boites, self.tailles = lieu, boites, {}, {}
         for f in os.listdir(A):
-            if f.startswith(lieu + '-'):
+            if f.startswith(lieu + '-') and '-det-' not in f:      # -det- : details_prep.py
                 os.remove(A + f)
 
     def sauve(self, nom, col, a=None, box=None, q=86, scale=1.0, aq=80):
