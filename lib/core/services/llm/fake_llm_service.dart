@@ -120,10 +120,22 @@ class FakeLlmService implements LlmServiceInterface {
   @override
   List<LlmConfig> getAllConfigs() => _realService.getAllConfigs();
 
+  void _deactivateIfExhausted() {
+    if (!_isActive || hasMore) return;
+    AppLogger.info(
+      'FakeLlmService: script exhausted, deactivating demo mode',
+      tag: 'FakeLlmService',
+    );
+    deactivate();
+    onExhausted?.call();
+  }
+
   @override
-  LlmConfig? getCurrentConfig() =>
-      _realService.getCurrentConfig() ??
-      (hasNextResponse() ? _scriptedConfig : null);
+  LlmConfig? getCurrentConfig() {
+    _deactivateIfExhausted();
+    return _realService.getCurrentConfig() ??
+        (hasNextResponse() ? _scriptedConfig : null);
+  }
 
   @override
   ValueListenable<bool?> get configured => _realService.configured;
@@ -138,8 +150,10 @@ class FakeLlmService implements LlmServiceInterface {
   Future<void> setCurrentConfig(String id) => _realService.setCurrentConfig(id);
 
   @override
-  Future<LlmConfig?> getConfigForTask(LlmTaskType task) =>
-      _realService.getConfigForTask(task);
+  Future<LlmConfig?> getConfigForTask(LlmTaskType task) {
+    _deactivateIfExhausted();
+    return _realService.getConfigForTask(task);
+  }
 
   @override
   Future<String?> generateTitle(

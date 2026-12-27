@@ -345,8 +345,8 @@ class ChatCubit extends Cubit<ChatState> {
   /// avatar wears its outfit in its scene. The reply of the chat left behind
   /// stops.
   void openChat(Chat chat) {
-    if (state.currentChat.id == chat.id) return;
     _selectionRevision++;
+    if (state.currentChat.id == chat.id) return;
     _chatStreamingService.stopReply();
     emit(state.copyWith(currentChat: chat));
     unawaited(_chatRepository.setCurrentChatId(chat.id));
@@ -357,7 +357,10 @@ class ChatCubit extends Cubit<ChatState> {
   /// otherwise loads it (list cache first, then the repository). Makes
   /// /chats/:id self-sufficient.
   Future<void> openChatById(String chatId) async {
-    if (state.currentChat.id == chatId) return;
+    if (state.currentChat.id == chatId) {
+      _selectionRevision++;
+      return;
+    }
     final Chat? cached = getChatById(chatId);
     if (cached != null) {
       openChat(cached);

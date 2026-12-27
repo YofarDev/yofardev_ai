@@ -25,7 +25,10 @@ class StreamProcessorService {
       final List<SentenceChunk> results = chunk.when(
         text: (String content, bool _) => reply.add(content),
         error: (String message, LlmErrorKind kind) {
-          AppLogger.error('Stream error: $message', tag: 'StreamProcessor');
+          AppLogger.error(
+            'Stream error (kind=${kind.name}, messageLength=${message.length})',
+            tag: 'StreamProcessor',
+          );
           reply.abandon();
           return <SentenceChunk>[SentenceChunk.error(message, kind: kind)];
         },
